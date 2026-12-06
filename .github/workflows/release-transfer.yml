@@ -56,6 +56,14 @@ jobs:
         shell: pwsh
         run: npm ci
 
+      - name: Install the archiver's dependencies
+        # The server token test loads Project Archiver's own server, so its modules have to be
+        # installed here too: without them the test fails on a missing module rather than on
+        # anything about Transfer.
+        working-directory: src/ProjectArchiver
+        shell: pwsh
+        run: npm ci
+
       - name: Test
         working-directory: src/Transfer
         shell: pwsh
