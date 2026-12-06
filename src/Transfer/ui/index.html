@@ -111,7 +111,7 @@ html[data-font="cairo"]{--ff:"CairoArabic","Segoe UI",system-ui,sans-serif}
     <div class="card" id="destCard">
       <div class="dest"><span data-k="to"></span><span class="p" id="destPath"></span><button class="btn" id="bDest" data-k="change"></button></div>
     </div>
-    <div class="row"><button class="btn p" id="bPrimary" style="flex:1"></button><button class="btn" id="bNew"></button><button class="btn" id="bCancel"></button><button class="btn" id="bAdd" data-k="add"></button></div>
+    <div class="row"><button class="btn p" id="bPrimary" style="flex:1"></button><button class="btn" id="bRetry" data-k="retryFailed"></button><button class="btn" id="bNew"></button><button class="btn" id="bCancel"></button><button class="btn" id="bAdd" data-k="add"></button></div>
   </section>
 
   <section id="probSec" class="hide" style="display:flex;flex-direction:column;gap:8px">
@@ -185,7 +185,8 @@ const T = {
   pasteStopped:'عاد Ctrl+V إلى نسخ ويندوز بعد ثلاث محاولات فاشلة. يمكن تشغيله مرة أخرى من الإعدادات.',
   destNeeded:'اختر مكان النقل أولًا', freeSpace:'المساحة الفارغة: {s}', picked:'تم اختيار {n} عنصرًا',
   noJob:'لا توجد مهمة', errPick:'تعذّر الاختيار', waitDrive:'بانتظار عودة القرص',
-  failGeneric:'لم يتم الأمر. التفاصيل في السجل.', nothingAdded:'لا يوجد شيء في ما اخترته لأنقله.'
+  failGeneric:'لم يتم الأمر. التفاصيل في السجل.', nothingAdded:'لا يوجد شيء في ما اخترته لأنقله.',
+  notCopied:'لم يُنقل {n}', pickFolder:'اختيار مجلد'
  },
  en: {
   mini:'Mini window', showingFirst:'Showing the first {n} of {t}',
@@ -212,7 +213,8 @@ const T = {
   pasteStopped:'Ctrl+V went back to Windows copy after three failed attempts. You can turn it on again in Settings.',
   destNeeded:'Choose a destination first', freeSpace:'Free space: {s}', picked:'{n} items chosen',
   noJob:'No job', errPick:'Could not open the picker', waitDrive:'Waiting for the drive',
-  failGeneric:'That did not go through. The details are in the log.', nothingAdded:'There is nothing to copy in what you picked.'
+  failGeneric:'That did not go through. The details are in the log.', nothingAdded:'There is nothing to copy in what you picked.',
+  notCopied:'{n} not copied', pickFolder:'Choose a folder'
  }
 };
 let L = localStorage.trLang || 'ar';
@@ -390,7 +392,8 @@ function render() {
   setText($('jname'), job.state === 'done' ? T[L].done : (job.state === 'waiting' ? (job.waitingForDrive ? T[L].waitDrive : T[L].waiting) : (job.state === 'paused' ? T[L].paused : (active ? iso(active.name) : (T[L][job.state] || T[L].running)))));
   setText($('speed'), job.state === 'running' ? f(T[L].speed, { s: sp(s.speed || 0) }) : '');
   setText($('eta'), job.state === 'running' && s.eta ? f(T[L].eta, { t: dur(s.eta) }) : '');
-  setText($('cnt'), f(T[L].of, { d: iso(nf(c.copied || 0)), t: iso(nf(c.total || 0)) }));
+  const missed = (c.failed || 0) + (c.skipped || 0);
+  setText($('cnt'), f(T[L].of, { d: iso(nf(c.copied || 0)), t: iso(nf(c.total || 0)) }) + (missed ? ' · ' + f(T[L].notCopied, { n: iso(nf(missed)) }) : ''));
   setText($('destPath'), job.dest ? iso(job.dest) : '—');
   // The accent button only ever acts on the job that is on screen. When the job is over it
   // leaves the row instead of turning into "new job" under the finger that was on pause a
@@ -405,6 +408,8 @@ function render() {
   // destination the files never went to.
   setShown($('bDest'), !finished);
   setShown($('bNew'), finished);
+  setShown($('bRetry'), finished && ((c.failed || 0) + (c.skipped || 0)) > 0);
+  if (finished) $('bRetry').onclick = () => post('/api/retry');
   const bState = job.state + (job.dest ? '|d' : '|n');
   if (S.bState !== bState) {
     S.bState = bState;

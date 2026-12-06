@@ -699,7 +699,9 @@ class Transfer {
 
   retryFailed() {
     const j = this.state.job; if (!j) return;
-    for (const f of j.files) if (f.state === 'failed') { f.state = 'pending'; f.tries = 0; f.cause = null; }
+    // A skipped file is one the app gave up on, not one he decided against: trying it again
+    // is the same click as trying a failed one.
+    for (const f of j.files) if (f.state === 'failed' || f.state === 'skipped') { f.state = 'pending'; f.tries = 0; f.cause = null; f.retryOnce = null; }
     for (const p of j.problems) p.closed = true;
     if (j.state !== 'running') { j.state = 'running'; this.stopped = false; }
     this.save(true); this.push(); this.pump();
