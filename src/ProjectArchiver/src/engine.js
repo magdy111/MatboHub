@@ -205,7 +205,7 @@ async function sweepParts(dir) {
   try { names = await fsp.readdir(dir); } catch { return []; }
   const gone = [];
   for (const n of names) {
-    if (!n.endsWith('.pa.zip.part')) continue;
+    if (!/\.(pa\.)?zip\.part$/.test(n)) continue;
     try { await fsp.unlink(path.join(dir, n)); gone.push(n); } catch { /* already gone or not ours */ }
   }
   return gone;
