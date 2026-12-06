@@ -6,7 +6,7 @@
 // in the Hub, not a cosmetic problem. This script fails the release instead.
 //
 // Usage:
-//   node tools/catalog/check-entry.mjs --catalog catalog.json --id transfer --tag transfer-v1.0.2 [--assets names.txt]
+//   node tools/catalog/check-entry.mjs --catalog catalog.json --id teleport --tag teleport-v1.0.2 [--assets names.txt]
 //   node tools/catalog/check-entry.mjs --self-test
 //
 // --assets takes a file of release asset names, one per line, as produced by
@@ -191,62 +191,62 @@ export function checkEntry(entry, opts = {}) {
 
 function selfTest() {
   const base = {
-    id: 'transfer',
+    id: 'teleport',
     version: '1.0.2',
-    tag: 'transfer-v1.0.2',
-    asset: 'transfer-win-x64-1.0.2.zip',
-    icon: 'https://github.com/magdy111/MatboHub/releases/download/transfer-v1.0.2/transfer-icon-256.png',
+    tag: 'teleport-v1.0.2',
+    asset: 'teleport-win-x64-1.0.2.zip',
+    icon: 'https://github.com/magdy111/MatboHub/releases/download/teleport-v1.0.2/teleport-icon-256.png',
     screenshots: [
-      'https://github.com/magdy111/MatboHub/releases/download/transfer-v1.0.2/transfer-1-main.png',
-      'https://github.com/magdy111/MatboHub/releases/download/transfer-v1.0.2/transfer-2-failures.png'
+      'https://github.com/magdy111/MatboHub/releases/download/teleport-v1.0.2/teleport-1-main.png',
+      'https://github.com/magdy111/MatboHub/releases/download/teleport-v1.0.2/teleport-2-failures.png'
     ],
     size: 120582200,
     sha256: 'a'.repeat(64),
     prerelease: false,
     published: '2026-12-05T07:40:16.0322526Z',
-    notes: 'Transfer 1.0.2',
-    name: 'Transfer',
+    notes: 'Teleport 1.0.2',
+    name: 'Teleport',
     description: 'Copy files and folders with a queue that resumes and verifies every file.'
   };
-  const allAssets = ['transfer-icon-256.png', 'transfer-1-main.png', 'transfer-2-failures.png', 'transfer-win-x64-1.0.2.zip'];
-  const good = { tag: 'transfer-v1.0.2', id: 'transfer', assets: allAssets };
+  const allAssets = ['teleport-icon-256.png', 'teleport-1-main.png', 'teleport-2-failures.png', 'teleport-win-x64-1.0.2.zip'];
+  const good = { tag: 'teleport-v1.0.2', id: 'teleport', assets: allAssets };
   const noShots = { ...base };
   delete noShots.screenshots;
 
   const cases = [
     ['a complete entry passes', base, good, true],
-    ['a bare icon file name fails', { ...base, icon: 'transfer-icon-256.png' }, good, false],
+    ['a bare icon file name fails', { ...base, icon: 'teleport-icon-256.png' }, good, false],
     ['a missing icon fails', { ...base, icon: '' }, good, false],
     ['a missing screenshots field is allowed', noShots, good, true],
     ['an empty screenshots array is allowed', { ...base, screenshots: [] }, good, true],
     ['a repo picture icon and screenshots pass without being on the release',
-      { ...base, icon: 'https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/transfer-256.png',
-        screenshots: ['https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/transfer-1-main.png'] },
-      { ...good, assets: ['transfer-win-x64-1.0.2.zip'] }, true],
+      { ...base, icon: 'https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/teleport-256.png',
+        screenshots: ['https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/teleport-1-main.png'] },
+      { ...good, assets: ['teleport-win-x64-1.0.2.zip'] }, true],
     ['a repo picture that is not in the repo fails',
       { ...base, icon: 'https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/nothing-here.png' },
-      { ...good, assets: ['transfer-win-x64-1.0.2.zip'] }, false],
+      { ...good, assets: ['teleport-win-x64-1.0.2.zip'] }, false],
     ['a screenshot pointing at another release fails',
-      { ...base, screenshots: [base.screenshots[0].replace('transfer-v1.0.2', 'v0.1.26')] }, good, false],
-    ['a bare screenshot file name fails', { ...base, screenshots: ['transfer-1-main.png'] }, good, false],
+      { ...base, screenshots: [base.screenshots[0].replace('teleport-v1.0.2', 'v0.1.26')] }, good, false],
+    ['a bare screenshot file name fails', { ...base, screenshots: ['teleport-1-main.png'] }, good, false],
     ['a picture missing from the release fails',
-      base, { ...good, assets: ['transfer-icon-256.png'] }, false],
+      base, { ...good, assets: ['teleport-icon-256.png'] }, false],
     ['a short sha fails', { ...base, sha256: 'abc' }, good, false],
     ['empty notes fail', { ...base, notes: '   ' }, good, false],
     ['an entry with no name fails', { ...base, name: '  ' }, good, false],
     ['an entry with no description fails', { ...base, description: '' }, good, false],
-    ['a tag that is not the release tag fails', { ...base, tag: 'transfer-v1.0.1' }, good, false],
+    ['a tag that is not the release tag fails', { ...base, tag: 'teleport-v1.0.1' }, good, false],
     ['a missing entry fails', null, good, false],
     ['an entry with platform downloads passes',
-      { ...base, platforms: ['windows-x64'], downloads: { 'windows-x64': { asset: 'transfer-win-x64-1.0.2.zip', size: 1, sha256: 'b'.repeat(64) } } }, good, true],
+      { ...base, platforms: ['windows-x64'], downloads: { 'windows-x64': { asset: 'teleport-win-x64-1.0.2.zip', size: 1, sha256: 'b'.repeat(64) } } }, good, true],
     ['downloads without windows-x64 fails',
-      { ...base, platforms: ['macos-arm64'], downloads: { 'macos-arm64': { asset: 'transfer-mac-arm64-1.0.2.dmg', size: 1, sha256: 'b'.repeat(64) } } }, good, false],
+      { ...base, platforms: ['macos-arm64'], downloads: { 'macos-arm64': { asset: 'teleport-mac-arm64-1.0.2.dmg', size: 1, sha256: 'b'.repeat(64) } } }, good, false],
     ['a downloads key that is not a platform fails',
-      { ...base, platforms: ['win32', 'windows-x64'], downloads: { 'win32': { asset: 'a.zip', size: 1, sha256: 'b'.repeat(64) }, 'windows-x64': { asset: 'transfer-win-x64-1.0.2.zip', size: 1, sha256: 'b'.repeat(64) } } }, good, false],
+      { ...base, platforms: ['win32', 'windows-x64'], downloads: { 'win32': { asset: 'a.zip', size: 1, sha256: 'b'.repeat(64) }, 'windows-x64': { asset: 'teleport-win-x64-1.0.2.zip', size: 1, sha256: 'b'.repeat(64) } } }, good, false],
     ['a platform asset missing from the release fails',
-      { ...base, platforms: ['windows-x64'], downloads: { 'windows-x64': { asset: 'transfer-win-x64-9.9.9.zip', size: 1, sha256: 'b'.repeat(64) } } }, good, false],
+      { ...base, platforms: ['windows-x64'], downloads: { 'windows-x64': { asset: 'teleport-win-x64-9.9.9.zip', size: 1, sha256: 'b'.repeat(64) } } }, good, false],
     ['platforms not listing a download fails',
-      { ...base, platforms: [], downloads: { 'windows-x64': { asset: 'transfer-win-x64-1.0.2.zip', size: 1, sha256: 'b'.repeat(64) } } }, good, false]
+      { ...base, platforms: [], downloads: { 'windows-x64': { asset: 'teleport-win-x64-1.0.2.zip', size: 1, sha256: 'b'.repeat(64) } } }, good, false]
   ];
 
   let bad = 0;

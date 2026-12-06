@@ -6,7 +6,7 @@
 // find what it should replace, so a release can never leave an old version in the README.
 //
 // Usage:
-//   node tools/catalog/update-readme.mjs --app transfer --version 1.0.3 [--readme README.md]
+//   node tools/catalog/update-readme.mjs --app teleport --version 1.0.3 [--readme README.md]
 //   node tools/catalog/update-readme.mjs --check [--catalog catalog.json] [--readme README.md]
 //
 // --check compares every app's release link in the README with catalog.json and fails on

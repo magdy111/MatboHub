@@ -212,34 +212,7 @@ public static class PerfProbe
 
             if (Frames.Count < 10 || _label.Length == 0) return;
 
-            var sorted = Frames.OrderBy(f => f).ToList();
-            var median = sorted[sorted.Count / 2];
-            var p95 = sorted[Math.Min(sorted.Count - 1, (int)Math.Round(sorted.Count * 0.95))];
-            var worst = sorted[sorted.Count - 1];
-            var over = Frames.Count(f => f > Budget);
-            var overHalf = Frames.Count(f => f > Half);
-
-            // The rate each frame actually arrived at. On a fixed panel they are all one number;
-            // on a variable-rate panel they are not, and the spread is what says so.
-            var seen = Frames
-                .Select(f => f > 0 ? (int)Math.Round(1000.0 / f) : 0)
-                .Where(hz => hz > 1 && hz <= HighestBelievable)
-                .GroupBy(hz => hz)
-                .OrderByDescending(g => g.Count())
-                .Take(3)
-                .Select(g => $"{g.Key}Hz x{g.Count()}");
-
-            var rateNote = RequestedRate > 1 && RequestedRate != CurrentRate
-                ? $"requested {RequestedRate}Hz, in effect {CurrentRate}Hz"
-                : $"{CurrentRate}Hz";
-
-            // The count over budget comes first because that is the pass condition: zero frames
-            // over the budget is a locked panel, and everything after it only says by how much.
-            var line = string.Format(
-                "{0}: {1} over {2:0.0}ms ({3}) - {4}; median {5:0.0}ms, p95 {6:0.0}ms, worst {7:0.0}ms, {8} over {9:0.0}ms, {10} frames; rates seen {11}",
-                _label, over, Budget, rateNote, over == 0 ? "locked" : "stutter",
-                median, p95, worst, overHalf, Half, Frames.Count,
-                seen.Any() ? string.Join(", ", seen) : "unknown");
+            var line = PerfLine.Describe(_label, Frames, RequestedRate, CurrentRate);
 
             Measured[_label] = line;
             Log.Info("Perf " + line);

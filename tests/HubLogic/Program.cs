@@ -15,6 +15,8 @@ LibraryTextTests.All();
 IdleReadTests.All();
 DownloadEngineTests.All();
 VersionUtilTests.All();
+PerfLineTests.All();
+RenameMigrationTests.All();
 
 Console.WriteLine($"\n{T.Passed} passed, {T.Failures} failed");
 return T.Failures == 0 ? 0 : 1;

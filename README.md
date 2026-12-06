@@ -42,7 +42,7 @@ If you have an older copy called Apps Hub, run the new setup once and it replace
 |---|---|---|
 | **MatboHub** | يعرض التطبيقات المتاحة وينزّلها | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.1.34) |
 | **Project Archiver** | يجمع مشروع فيديو مع وسائطه في أرشيف واحد (تجريبي) | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.6) |
-| **Transfer** | ينسخ الملفات الكبيرة مع إيقاف مؤقت واستئناف | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/transfer-v1.0.4) |
+| **Teleport** | ينسخ الملفات الكبيرة مع إيقاف مؤقت واستئناف | [الإصدارات](https://github.com/magdy111/MatboHub/releases) |
 | **Video Assets** | يعرض صور كل مشهد ومقاطعه بجانب نصه | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/video-assets-v0.1.2) |
 
 </div>
@@ -51,7 +51,7 @@ If you have an older copy called Apps Hub, run the new setup once and it replace
 |---|---|---|
 | **MatboHub** | Shows the available apps and downloads them | [Release](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.1.34) |
 | **Project Archiver** | Packs a video project with its media into one archive (beta) | [Release](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.6) |
-| **Transfer** | Copies large files with pause and resume | [Release](https://github.com/magdy111/MatboHub/releases/tag/transfer-v1.0.4) |
+| **Teleport** | Copies large files with pause and resume | [Releases](https://github.com/magdy111/MatboHub/releases) |
 | **Video Assets** | Shows each scene's images and clips beside its script | [Release](https://github.com/magdy111/MatboHub/releases/tag/video-assets-v0.1.2) |
 
 ## التفاصيل | Details
@@ -80,17 +80,17 @@ Shows the available apps, downloads them and checks each file is intact before i
 
 Packs a Premiere Pro, After Effects or DaVinci Resolve project together with the media it uses into one archive, and restores it later. Beta. [Download](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.6)
 
-### Transfer
+### Teleport
 
-<img src="assets/icons/transfer-256.png" width="48" alt="Transfer icon">
+<img src="assets/icons/teleport-256.png" width="48" alt="Teleport icon">
 
 <div dir="rtl">
 
-ينسخ الملفات الكبيرة مع إيقاف مؤقت واستئناف، ويعرض قائمة بما فشل نسخه. [التحميل](https://github.com/magdy111/MatboHub/releases/tag/transfer-v1.0.4)
+ينسخ الملفات الكبيرة مع إيقاف مؤقت واستئناف، ويعرض قائمة بما فشل نسخه. [التحميل](https://github.com/magdy111/MatboHub/releases)
 
 </div>
 
-Copies large files with pause and resume, and lists anything that failed to copy. [Download](https://github.com/magdy111/MatboHub/releases/tag/transfer-v1.0.4)
+Copies large files with pause and resume, and lists anything that failed to copy. [Download](https://github.com/magdy111/MatboHub/releases)
 
 ### Video Assets
 

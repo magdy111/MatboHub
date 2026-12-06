@@ -31,15 +31,15 @@
       "featuresAr": [],
       "dataFolder": "ProjectArchiver"
     },
-    "transfer": {
-      "name": "Transfer",
+    "teleport": {
+      "name": "Teleport",
       "description": "Copy, verify, resume",
       "category": "Utilities",
       "categoryAr": "أدوات",
       "glyph": "\\uE7B8",
       "features": [],
       "featuresAr": [],
-      "dataFolder": "Transfer"
+      "dataFolder": "Teleport"
     },
     "video-assets": {
       "name": "Video Assets",
