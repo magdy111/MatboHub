@@ -212,9 +212,10 @@ public sealed class HeroCarousel : Grid
             StartPoint = new Windows.Foundation.Point(0, 0.5),
             EndPoint = new Windows.Foundation.Point(1, 0.5)
         };
-        shade.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(picture ? (byte)175 : (byte)70, 0, 0, 0), Offset = 0 });
-        shade.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(picture ? (byte)95 : (byte)0, 0, 0, 0), Offset = 0.5 });
-        shade.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(picture ? (byte)20 : (byte)0, 0, 0, 0), Offset = 0.82 });
+        shade.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(picture ? (byte)215 : (byte)70, 0, 0, 0), Offset = 0 });
+        shade.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(picture ? (byte)175 : (byte)0, 0, 0, 0), Offset = 0.35 });
+        shade.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(picture ? (byte)85 : (byte)0, 0, 0, 0), Offset = 0.58 });
+        shade.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(0, 0, 0, 0), Offset = 0.78 });
         shade.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(0, 0, 0, 0), Offset = 1 });
         root.Children.Add(new Border { CornerRadius = new CornerRadius(Tokens.RadiusCard), Background = shade });
 
