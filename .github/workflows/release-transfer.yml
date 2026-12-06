@@ -177,15 +177,17 @@ jobs:
           $tag = '${{ steps.v.outputs.tag }}'
           $zipName = '${{ steps.zip.outputs.name }}'
 
-          git fetch origin main --depth=1
-          git checkout -B catalog FETCH_HEAD
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-
+          # The build output and the notes are read before the branch changes: the notes file
+          # lives on the branch that was built, not on main.
           $size = (Get-Item $zipName).Length
           $sha = ((Get-Content SHA256SUMS.txt) -split '\s+')[0].ToLower()
           $notes = "Transfer $version"
           if ('${{ steps.notes.outputs.file }}') { $notes = Get-Content '${{ steps.notes.outputs.file }}' -Raw }
+
+          git fetch origin main --depth=1
+          git checkout -B catalog FETCH_HEAD
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
           $apps = @()
           if (Test-Path catalog.json) {
