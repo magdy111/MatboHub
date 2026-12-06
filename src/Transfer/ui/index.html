@@ -19,7 +19,8 @@ main::-webkit-scrollbar{width:8px}main::-webkit-scrollbar-thumb{background:#3a3a
 .row{display:flex;align-items:center;gap:var(--space-s)}
 .pct{font-size:var(--fs-display);line-height:var(--lh-display);font-weight:var(--fw-display);font-variant-numeric:tabular-nums;letter-spacing:-.5px}
 .jname{flex:1;min-width:0;color:#e8e6e3;font-size:var(--fs-title);line-height:var(--lh-title);font-weight:var(--fw-title);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.graph{display:block;width:100%;height:44px;margin:var(--space-m) 0 var(--space-s);flex:none}
+.pbar{height:6px;background:#3a3a3a;border-radius:3px;overflow:hidden;margin:var(--space-m) 0 var(--space-s);flex:none}
+.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c8703d,#e0854d);transition:width .18s}
 .meta{display:flex;gap:10px;color:#9a9a9a;font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-body);font-variant-numeric:tabular-nums}
 .meta span:last-child{margin-inline-start:auto}
 .btn{background:var(--color-surface);border:1px solid #464646;color:#e8e6e3;border-radius:var(--radius-button);padding:0 var(--space-l);height:var(--height-control);display:inline-flex;align-items:center;justify-content:center;font-family:inherit;font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-body);cursor:pointer}
@@ -105,7 +106,7 @@ html[data-font="cairo"]{--ff:"CairoArabic","Segoe UI",system-ui,sans-serif}
   <section id="jobSec" class="hide" style="display:flex;flex-direction:column;gap:10px">
     <div class="card" id="jobCard">
       <div class="row"><div class="pct" id="pct">0%</div><div class="jname" id="jname"></div></div>
-      <canvas class="graph" id="graph" aria-hidden="true"></canvas>
+      <div class="pbar"><i id="bar"></i></div>
       <div class="meta"><span id="speed"></span><span id="eta"></span><span id="cnt"></span></div>
     </div>
     <div class="card" id="destCard">
@@ -279,51 +280,6 @@ async function addPaths(paths) { if (!paths || !paths.length) return; await post
 async function pickFiles() { const r = await post('/api/pick', { kind: 'files' }); if (r.path) addPaths(r.path); }
 async function pickDest() { const r = await post('/api/pick', { kind: 'dir' }); if (r.path) await post('/api/dest', { dest: r.path }); }
 
-// ---- the speed graph
-// The engine keeps the history and sends only the points the window has not seen: the whole
-// series after a new job or a decimation, one or two points otherwise. Points are written by
-// index, so a repeated or out-of-order snapshot cannot corrupt the shape.
-function mergeSeries(s) {
-  const se = s && s.series;
-  if (!se || !se.p) return;
-  if (se.from === 0 || !S.series) S.series = [];
-  for (let i = 0; i < se.p.length; i++) S.series[se.from + i] = { p: se.p[i], v: se.v[i] };
-  S.series.length = se.from + se.p.length;
-}
-
-// Speed against progress, not against the clock: the curve stops where the job has got to,
-// so the empty track to its left is how much is left. The page is rtl, so a job grows from
-// the right edge. Four redraws a second of at most 388 points costs a fifth of a millisecond.
-function drawGraph(s) {
-  const cv = $('graph');
-  if (!cv) return;
-  const w = cv.clientWidth, h = 44;
-  if (!w) return;
-  const dpr = window.devicePixelRatio || 1;
-  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-  const c = cv.getContext('2d');
-  c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  c.clearRect(0, 0, w, h);
-  c.fillStyle = '#3a3a3a'; c.fillRect(0, h - 2, w, 2);
-  const total = (s && s.totalBytes) || 0;
-  const pts = S.series || [];
-  if (total <= 0 || pts.length < 2) return;
-  let peak = 1;
-  for (const q of pts) if (q.v > peak) peak = q.v;
-  const x = q => w - Math.min(1, q.p / total) * w;
-  const y = q => h - 3 - Math.max(0, q.v / peak) * (h - 9);
-  c.beginPath();
-  for (let i = 0; i < pts.length; i++) { const q = pts[i]; if (i) c.lineTo(x(q), y(q)); else c.moveTo(x(q), y(q)); }
-  c.lineTo(x(pts[pts.length - 1]), h - 2); c.lineTo(x(pts[0]), h - 2); c.closePath();
-  const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, 'rgba(224,133,77,.55)'); g.addColorStop(1, 'rgba(200,112,61,.10)');
-  c.fillStyle = g; c.fill();
-  c.beginPath();
-  for (let i = 0; i < pts.length; i++) { const q = pts[i]; if (i) c.lineTo(x(q), y(q)); else c.moveTo(x(q), y(q)); }
-  c.strokeStyle = '#e0854d'; c.lineWidth = 1.6; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke();
-  c.fillStyle = '#c8703d'; c.fillRect(x(pts[pts.length - 1]) - 1, 2, 2, h - 4);
-}
-
 // ---- render
 function render() {
   const s = S.snap;
@@ -338,7 +294,7 @@ function render() {
   const c = s.counts || {};
   const pctv = s.totalBytes ? Math.min(100, Math.round(s.doneBytes / s.totalBytes * 100)) : 0;
   setText($('pct'), iso(nf(pctv) + '%'));
-  mergeSeries(s); drawGraph(s);
+  if ($('bar').style.width !== pctv + '%') $('bar').style.width = pctv + '%';
   const cardClass = 'card' + (job.state === 'done' ? ' done' : (job.state === 'waiting' ? ' warnstate' : ''));
   if ($('jobCard').className !== cardClass) $('jobCard').className = cardClass;
   const active = (s.active && s.active[0]) || null;

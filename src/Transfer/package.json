@@ -6,10 +6,10 @@
   "main": "main.js",
   "license": "MIT",
   "scripts": {
-    "test": "node test/serverguard.js && node test/engine.js && node test/classify.js && node test/applog.js && node test/pastehook.js && node test/i18n.js && node test/tray.js && node test/bilingual.js && node test/transfer-small.js && node test/transfer-fixes.js && node test/transfer-append.js && node test/transfer-group.js && node test/bidi-transfer.js && node test/server-token.js && node test/graph-series.js && node scripts/build-instructions.mjs --out build/HOW-TO-AR-EN.txt",
+    "test": "node test/serverguard.js && node test/engine.js && node test/classify.js && node test/applog.js && node test/pastehook.js && node test/i18n.js && node test/tray.js && node test/bilingual.js && node test/transfer-small.js && node test/transfer-fixes.js && node test/transfer-append.js && node test/transfer-group.js && node test/bidi-transfer.js && node test/server-token.js && node scripts/build-instructions.mjs --out build/HOW-TO-AR-EN.txt",
     "build:native": "node-gyp rebuild -C native/winpaste",
     "tokens": "node scripts/sync-tokens.mjs",
-    "test:browser": "node test/browser/soft-composite.js && node test/browser/queue-repaint.js && node test/browser/primary-button.js && node test/browser/cancel-control.js && node test/browser/graph-card.js && node test/browser/dest-finished.js"
+    "test:browser": "node test/browser/soft-composite.js && node test/browser/queue-repaint.js && node test/browser/primary-button.js && node test/browser/cancel-control.js"
   },
   "devDependencies": {
     "@electron/packager": "^18.3.6",
