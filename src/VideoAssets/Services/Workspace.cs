@@ -107,7 +107,10 @@ public static class Workspace
         try
         {
             Directory.CreateDirectory(Log.DataDirectory);
-            File.WriteAllText(SettingsFile, JsonSerializer.Serialize(Settings, new JsonSerializerOptions { WriteIndented = true }));
+            var json = JsonSerializer.Serialize(Settings, new JsonSerializerOptions { WriteIndented = true });
+            var temp = SettingsFile + ".tmp";
+            File.WriteAllText(temp, json);
+            File.Move(temp, SettingsFile, overwrite: true);
             if (Current is not null) IndexService.Save(Current);
             _dirty = false;
         }
