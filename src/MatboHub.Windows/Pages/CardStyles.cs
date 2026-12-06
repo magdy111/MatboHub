@@ -168,10 +168,9 @@ public static class CardStyles
 
         if (shelf)
         {
-            // The field is the app's own colour, read from its icon. Until that arrives the
-            // card wears the neutral tile, so it is never a blank rectangle.
+            // The field is the same neutral tile every card wears. No app id tints anything on
+            // the page: the icon, the name and the art carry the app.
             card.Background = HomeSections.TileGradient();
-            IconPalette.Apply(card, row);
         }
 
         Motion.Lift(card, 1.008, 3);

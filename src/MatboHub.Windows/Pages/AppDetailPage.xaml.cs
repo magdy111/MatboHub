@@ -1549,9 +1549,8 @@ public sealed partial class AppDetailPage : Page
             });
 
             // The panel is one object, the way the Store draws it: the caption and the app's own
-            // window sitting in a field taken from that app's icon, so a row of panels for one
-            // app reads as a set. An icon with no colour in it leaves the neutral field, which
-            // is honest rather than an invented tint.
+            // window sitting in the same neutral field every card and tile wears, so a row of
+            // panels for one app reads as a set without being tinted by the app's id.
             var field = new Border
             {
                 CornerRadius = new CornerRadius(Tokens.RadiusCard),
@@ -1562,8 +1561,6 @@ public sealed partial class AppDetailPage : Page
                 VerticalAlignment = VerticalAlignment.Top,
                 Child = panel
             };
-
-            if (Row() is { } appRow) IconPalette.Apply(field, appRow);
 
             ShotsStrip.Children.Add(field);
         }

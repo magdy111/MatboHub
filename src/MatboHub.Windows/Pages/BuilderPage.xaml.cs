@@ -31,10 +31,6 @@ public sealed partial class BuilderPage : Page
     private static readonly SolidColorBrush White = new(Microsoft.UI.ColorHelper.FromArgb(255, 255, 255, 255));
 
     private static readonly string[] Glyphs = { "\uE714", "\uE7C3", "\uE8F1", "\uE7B8", "\uE8A5", "\uE8F4" };
-    private static readonly (byte R, byte G, byte B)[] Tints =
-    {
-        (0, 95, 184), (16, 124, 16), (136, 23, 152), (202, 80, 16), (0, 120, 120), (79, 84, 158)
-    };
 
     private readonly ObservableCollection<BuildRow> _rows = new();
     private readonly StringBuilder _log = new();
@@ -211,11 +207,10 @@ public sealed partial class BuilderPage : Page
 
     private static string GlyphFor(string id) => Glyphs[StableHash.Of(id) % Glyphs.Length];
 
-    private static SolidColorBrush TintFor(string id)
-    {
-        var tint = Tints[StableHash.Of(id) % Tints.Length];
-        return new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, tint.R, tint.G, tint.B));
-    }
+    // The tile behind a project's glyph is neutral, the same field the cards wear: a project is
+    // not a colour, and the glyph already says which one it is.
+    private static SolidColorBrush TintFor(string id) =>
+        new(Microsoft.UI.ColorHelper.FromArgb(255, 0x3A, 0x3A, 0x3A));
 
     private static string FriendlyTime(string iso)
     {

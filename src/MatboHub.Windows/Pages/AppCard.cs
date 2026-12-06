@@ -30,12 +30,10 @@ internal static class AppCard
         }
     }
 
-    private static readonly (Microsoft.UI.Xaml.Media.LinearGradientBrush brush, string glyph)[] Looks =
-    {
-        (Gradient("#F08A4B", "#D2501C"), "\uE7B8"),
-        (Gradient("#3DBB7C", "#1D7A48"), "\uE8B7"),
-        (Gradient("#8B6CF6", "#5A3ED0"), "\uE8D6")
-    };
+    // The drawn glyph a card wears before its icon arrives, and for good when there is none. The
+    // glyph still differs from app to app so an icon-less card is not mistaken for another one;
+    // the tile it sits on is neutral, like the card.
+    private static readonly string[] FallbackGlyphs = { "\uE7B8", "\uE8B7", "\uE8D6" };
 
     /// <summary>
     /// The card's two shapes. The square one is what every row under the first wears: a 4:3
@@ -76,8 +74,6 @@ internal static class AppCard
             VerticalContentAlignment = VerticalAlignment.Stretch,
             UseSystemFocusVisuals = false
         };
-
-        if (shelf) IconPalette.Apply(border, row);
 
         // The shape is fixed here, not left to the picture inside: a card is 4:3 in the rows
         // under the first, and the first row's card is wide on purpose.
@@ -227,15 +223,15 @@ internal static class AppCard
         // every card - so the words never depend on what the art happens to be doing.
         var art = new Grid();
 
-        // The art is the app's own colour, taken from its icon, the same way the shelf tiles
-        // take theirs. The hash-picked ground it used to wear painted every card the same warm
-        // orange whatever app it was, which is the opposite of one card per app.
+        // The ground is neutral on every card. Each app already brings its own design in its icon
+        // and its art, and a tint taken from the app made the colour look like the design itself.
+        // One neutral field means the icon, the name and the art are what tell one app from
+        // another, and the hero stays the one place on the page where colour belongs.
         var ground = new Border
         {
             CornerRadius = new CornerRadius(Tokens.RadiusCard),
-            Background = ArtGround(row)
+            Background = HomeSections.TileGradient()
         };
-        IconPalette.Apply(ground, row);
         art.Children.Add(ground);
 
         // Under the pointer the art lifts very slightly in brightness, so the whole card answers
@@ -408,18 +404,16 @@ internal static class AppCard
 
     private static FrameworkElement Icon(AppRow row)
     {
-        var look = Looks[StableHash.Of(row.Id) % Looks.Length];
-
         var host = new Border
         {
             Width = 46,
             Height = 46,
             CornerRadius = new CornerRadius(Tokens.RadiusCard),
-            Background = look.brush,
+            Background = HomeSections.TileGradient(),
             VerticalAlignment = VerticalAlignment.Center,
             Child = new FontIcon
             {
-                Glyph = look.glyph,
+                Glyph = FallbackGlyphs[StableHash.Of(row.Id) % FallbackGlyphs.Length],
                 FontSize = Tokens.IconM,
                 Foreground = new SolidColorBrush(Microsoft.UI.Colors.White)
             }
@@ -430,24 +424,6 @@ internal static class AppCard
         return host;
     }
 
-    private static LinearGradientBrush Gradient(string from, string to)
-    {
-        var brush = new LinearGradientBrush
-        {
-            StartPoint = new Windows.Foundation.Point(0, 0),
-            EndPoint = new Windows.Foundation.Point(1, 1)
-        };
-        brush.GradientStops.Add(new GradientStop { Color = Parse(from), Offset = 0 });
-        brush.GradientStops.Add(new GradientStop { Color = Parse(to), Offset = 1 });
-        return brush;
-    }
-
-    private static Windows.UI.Color Parse(string hex) => Windows.UI.Color.FromArgb(
-        255,
-        Convert.ToByte(hex.Substring(1, 2), 16),
-        Convert.ToByte(hex.Substring(3, 2), 16),
-        Convert.ToByte(hex.Substring(5, 2), 16));
-
     /// <summary>The accent edge the focus ring uses.</summary>
     private static Brush Accent() => Brush("AccentFillColorDefaultBrush", "AccentFillColorDefaultBrush");
 
@@ -456,49 +432,6 @@ internal static class AppCard
         if (Application.Current.Resources.TryGetValue(key, out var value) && value is Brush brush) return brush;
         if (Application.Current.Resources.TryGetValue(fallbackKey, out var other) && other is Brush fallback) return fallback;
         return new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-    }
-
-    /// <summary>
-    /// The ground of a card, taken from the app's own icon: two stops from its palette and a
-    /// dark third, drawn as a gradient so it is made for whatever size the card is rather than
-    /// scaled down from a bigger picture.
-    /// </summary>
-    private static Brush ArtGround(AppRow row)
-    {
-        var (light, deep) = Palette(row);
-        var brush = new LinearGradientBrush
-        {
-            StartPoint = new Windows.Foundation.Point(0, 0),
-            EndPoint = new Windows.Foundation.Point(1, 1)
-        };
-        brush.GradientStops.Add(new GradientStop { Color = light, Offset = 0 });
-        brush.GradientStops.Add(new GradientStop { Color = deep, Offset = 0.62 });
-        brush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, 0x1A, 0x1A, 0x1D), Offset = 1 });
-        return brush;
-    }
-
-    /// <summary>One soft bloom of the app's colour, so the ground has a light source.</summary>
-    private static Brush Bloom(AppRow row)
-    {
-        var (light, _) = Palette(row);
-        var brush = new RadialGradientBrush
-        {
-            Center = new Windows.Foundation.Point(0.24, 0.28),
-            GradientOrigin = new Windows.Foundation.Point(0.24, 0.28),
-            RadiusX = 0.62,
-            RadiusY = 0.9
-        };
-        brush.GradientStops.Add(new GradientStop
-        {
-            Color = Windows.UI.Color.FromArgb(150, light.R, light.G, light.B),
-            Offset = 0
-        });
-        brush.GradientStops.Add(new GradientStop
-        {
-            Color = Windows.UI.Color.FromArgb(0, light.R, light.G, light.B),
-            Offset = 1
-        });
-        return brush;
     }
 
     /// <summary>
@@ -518,13 +451,4 @@ internal static class AppCard
         return brush;
     }
 
-    /// <summary>The two colours an app's card is built from. Neutral when the icon has no colour.</summary>
-    private static (Windows.UI.Color light, Windows.UI.Color deep) Palette(AppRow row)
-    {
-        var look = Looks[StableHash.Of(row.Id) % Looks.Length];
-        var stops = look.brush.GradientStops;
-        var light = stops.Count > 0 ? stops[0].Color : Windows.UI.Color.FromArgb(255, 0x3A, 0x3A, 0x3A);
-        var deep = stops.Count > 1 ? stops[1].Color : light;
-        return (light, deep);
-    }
 }
