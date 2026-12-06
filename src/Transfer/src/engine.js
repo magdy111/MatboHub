@@ -33,6 +33,7 @@ class Transfer {
     this.samples = [];
     this.lastSave = 0;
     this.lastEmit = 0;
+    this.lastState = '';
     this.load();
   }
 
@@ -704,9 +705,14 @@ class Transfer {
     };
   }
 
+  // Four updates a second is plenty for a copy in progress, but a state change is news: a job
+  // small enough to finish inside that window would otherwise end without the window ever
+  // hearing about it, and the window would sit on the state it last saw.
   push(force) {
     const t = Date.now();
-    if (!force && t - this.lastEmit < 250) return;
+    const state = this.state.job ? this.state.job.state : '';
+    if (!force && state === this.lastState && t - this.lastEmit < 250) return;
+    this.lastState = state;
     this.lastEmit = t;
     this.emit(this.snapshot());
   }
