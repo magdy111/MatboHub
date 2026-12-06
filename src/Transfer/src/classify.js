@@ -32,6 +32,13 @@ const CAUSES = {
     en: { cause: 'Name is too long', what: 'I will shorten the file and folder names until the whole path fits, and carry on. The names at the source are not touched.', approve: 'Shorten and carry on',
           many: { cause: 'Names are too long', what: 'I will shorten the file and folder names until every path fits, and carry on. The names at the source are not touched.' } }
   },
+  'source-offline': {
+    transient: false, action: 'retry',
+    ar: { cause: 'قرص المصدر غير متصل', what: 'سأنتظر عودة قرص المصدر ثم أكمل من حيث توقفت. الملفات من الأقراص الأخرى تُنسخ في الأثناء.', approve: 'موافق، انتظر قرص المصدر',
+          many: { cause: 'قرص المصدر غير متصل', what: 'سأنتظر عودة قرص المصدر ثم أكمل من حيث توقفت. الملفات من الأقراص الأخرى تُنسخ في الأثناء.' } },
+    en: { cause: 'Source drive not connected', what: 'I will wait for the source drive, then carry on from where it stopped. Files from other drives keep copying meanwhile.', approve: 'Wait for the source drive',
+          many: { cause: 'Source drive not connected', what: 'I will wait for the source drive, then carry on from where it stopped. Files from other drives keep copying meanwhile.' } }
+  },
   'source-gone': {
     transient: false, action: 'retry', thenSkip: true,
     ar: { cause: 'الملف اختفى من المصدر', what: 'سأعيد المحاولة، وإن لم يعد سأتخطاه وأكمل.', approve: 'موافق، أعد المحاولة',

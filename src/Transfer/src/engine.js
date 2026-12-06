@@ -462,7 +462,10 @@ class Transfer {
       this.log.info(`file copied${this.verify ? ' and verified' : ''}`);
     } catch (e) {
       if (e.code === 'PAUSED') { f.state = 'pending'; this.save(); return; }
-      const cause = C.causeAt(e, j.dest);
+      let cause = C.causeAt(e, j.dest);
+      // A source drive that went away makes every file on it look "gone". That is one wait for
+      // the drive, not a thousand files to retry and skip, and it must not hold the other files.
+      if (cause === 'source-gone' && await this.sourceOffline(f)) { e.cause = 'source-offline'; cause = 'source-offline'; }
       const prop = C.proposal(e, this.lang());
       f.tries = (f.tries || 0) + 1;
       f.cause = cause;
@@ -628,6 +631,43 @@ class Transfer {
     try { await fsp.access(root); return 'folder-gone'; } catch { return 'offline'; }
   }
 
+  // The volume the source file lives on does not answer at all (as opposed to one file missing).
+  async sourceOffline(f) {
+    try {
+      const root = path.parse(path.resolve(f.src)).root;
+      await fsp.access(root);
+      return false;
+    } catch { return true; }
+  }
+
+  // "Wait for the source drive": the source volume is tried every few seconds, and when it answers
+  // the files it held carry on from the bytes they already have. Everything else keeps copying.
+  async waitForSource(j, files) {
+    this.sourceWaits = this.sourceWaits || new Set();
+    const key = files.map(f => f.id).join(',');
+    if (this.sourceWaits.has(key)) return;
+    this.sourceWaits.add(key);
+    try {
+      const every = this.driveWaitMs || 5000, tries = Math.ceil((this.driveWaitTotalMs || 3600000) / every);
+      for (let i = 0; i < tries; i++) {
+        await new Promise(r => setTimeout(r, every));
+        if (this.state.job !== j || j.state === 'cancelled' || this.stopped) return;
+        if (await this.sourceOffline(files[0])) continue;
+        for (const f of files) if (f.state === 'blocked') { f.state = 'pending'; f.tries = 0; f.cause = null; }
+        this.log.info('the source drive is back, carrying on');
+        if (j.state === 'waiting') { j.state = 'running'; this.stopped = false; }
+        this.save(true); this.push(true);
+        this.pump();
+        return;
+      }
+      this.log.warn('the source drive did not come back within the hour');
+      const card = this.problem(files[0], 'source-offline', 'retry');
+      for (const f of files) { f.state = 'blocked'; if (!card.files.includes(f.id)) card.files.push(f.id); }
+      card.closed = false;
+      this.save(true); this.push(true);
+    } finally { this.sourceWaits.delete(key); }
+  }
+
   async driveIsBack(j) { return (await this.driveState(j)) === 'there'; }
 
   // The user's click. Every one of these says what it will do before it does it.
@@ -644,6 +684,12 @@ class Transfer {
     if (p.cause === 'drive-offline' && p.action === 'retry') {
       this.save(true); this.push(true);
       this.waitForDrive(j, targets).catch(e => this.log.error('drive wait: ' + (e && e.message)));
+      return;
+    }
+    if (p.cause === 'source-offline' && p.action === 'retry') {
+      for (const f of targets) f.state = 'blocked';
+      this.save(true); this.push(true);
+      this.waitForSource(j, targets).catch(e => this.log.error('source wait: ' + (e && e.message)));
       return;
     }
     for (const f of targets) {
