@@ -48,6 +48,9 @@ jobs:
       - name: XAML resource keys check
         shell: bash
         run: node tests/hub-xaml-resources/run.js
+      - name: Second launch check
+        shell: bash
+        run: node tests/hub-second-launch/run.js
 
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v4

@@ -1,0 +1,31 @@
+// A second launch of the Hub must bring the running window forward, not open a second Hub and
+// not exit silently. This checks the wiring: the copy that loses the lock asks, the copy that
+// owns it listens and raises the window, and neither path can raise a window from a start
+// with Windows (--tray), which is meant to stay out of the way.
+const fs = require("fs");
+const path = require("path");
+
+const root = path.join(__dirname, "..", "..", "src", "MatboHub.Windows");
+const app = fs.readFileSync(path.join(root, "App.xaml.cs"), "utf8");
+const si = fs.readFileSync(path.join(root, "Services", "SingleInstance.cs"), "utf8");
+const problems = [];
+
+if (!/Local\\MatboHub\.Raise/.test(si)) problems.push("SingleInstance.cs: the event is not per user session");
+
+const lose = app.slice(app.indexOf("if (!TakeSingleInstance())"), app.indexOf("InstallService.AdoptIfInstallerCopy"));
+if (!/SingleInstance\.Raise\(\)/.test(lose)) problems.push("App.xaml.cs: the copy that loses the lock never asks the running one");
+if (!/--tray/.test(lose)) problems.push("App.xaml.cs: a start with Windows would raise a window");
+if (!/Environment\.Exit\(0\)/.test(lose)) problems.push("App.xaml.cs: the second copy does not leave");
+
+const listenAt = app.indexOf("SingleInstance.Listen");
+const win = app.slice(listenAt, app.indexOf("InstallService.AdoptIfInstallerCopy"));
+if (!/TryEnqueue\(ShowMainWindow\)/.test(win)) problems.push("App.xaml.cs: the window is not raised on the UI thread");
+const uiAt = app.indexOf("DispatcherQueue.GetForCurrentThread");
+if (uiAt < 0 || uiAt > listenAt) problems.push("App.xaml.cs: the UI queue is not captured before the listener starts");
+
+if (!/SingleInstance\.Stop\(\)/.test(app)) problems.push("App.xaml.cs: the listener is not stopped on shutdown");
+if (!/TryOpenExisting/.test(si)) problems.push("SingleInstance.cs: asking a copy that is not running must not throw");
+if (!/IsBackground = true/.test(si)) problems.push("SingleInstance.cs: the listener would keep the process alive");
+
+if (problems.length) { console.error("FAIL\n  " + problems.join("\n  ")); process.exit(1); }
+console.log("ok: a second launch raises the running window");

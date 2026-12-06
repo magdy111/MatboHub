@@ -138,10 +138,24 @@ public partial class App : Application
 
             if (!TakeSingleInstance())
             {
+                // A second launch is someone asking for the Hub, not a request for a second Hub:
+                // the copy that owns the lock brings its window forward, and this one leaves.
                 Log.Info("OnLaunched: another copy of the Hub is already running, this one exits");
+                if (!args.Arguments.Contains("--tray", StringComparison.OrdinalIgnoreCase))
+                {
+                    SingleInstance.Raise();
+                }
                 Environment.Exit(0);
                 return;
             }
+
+            // The copy that owns the lock is the one that can answer a second launch.
+            var ui = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+            SingleInstance.Listen(() =>
+            {
+                if (ui is null) return;
+                ui.TryEnqueue(ShowMainWindow);
+            });
 
             InstallService.AdoptIfInstallerCopy("matbo-hub");
 
@@ -645,6 +659,7 @@ public partial class App : Application
         _shuttingDown = true;
 
         Log.Info("MatboHub shutting down");
+        SingleInstance.Stop();
         try
         {
             _instanceMutex?.ReleaseMutex();
