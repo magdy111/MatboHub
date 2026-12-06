@@ -448,6 +448,9 @@ internal static class AppCard
     {
         var path = new Microsoft.UI.Xaml.Shapes.Path
         {
+            Width = 24,
+            Height = 24,
+            Stretch = Stretch.None,
             Stroke = new SolidColorBrush(ink),
             StrokeThickness = 2.6,
             StrokeStartLineCap = PenLineCap.Round,
@@ -456,12 +459,17 @@ internal static class AppCard
             Data = GlyphGeometry(row)
         };
 
+        // A Canvas gives the geometry a fixed 24 unit box to be drawn in. Without a box the
+        // stroke-only path measures to nothing and the disc comes out blank.
+        var box = new Canvas { Width = 24, Height = 24 };
+        box.Children.Add(path);
+
         return new Viewbox
         {
             Width = size,
             Height = size,
             Stretch = Stretch.Uniform,
-            Child = path
+            Child = box
         };
     }
 
