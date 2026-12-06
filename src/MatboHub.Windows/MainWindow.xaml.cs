@@ -903,6 +903,54 @@ public sealed partial class MainWindow : Window
 
     public void CaptureNavigate(string tag) => Navigate(tag);
 
+    /// <summary>
+    /// One question per call, each answered in the capture log. A crash leaves only the lines
+    /// that were written before it, so the last line names the step that killed the process.
+    /// </summary>
+    public void CaptureProbeFrame()
+    {
+        var transitions = ContentFrame.ContentTransitions?.Count ?? -1;
+        CaptureMode.Note($"probe 0: source={ContentFrame.CurrentSourcePageType?.Name ?? "none"} " +
+                         $"transitions={transitions} stack={ContentFrame.IsNavigationStackEnabled} " +
+                         $"size={RootGrid.ActualWidth}x{RootGrid.ActualHeight} theme={RootGrid.RequestedTheme} " +
+                         $"animations={new Windows.UI.ViewManagement.UISettings().AnimationsEnabled}");
+    }
+
+    public void CaptureProbeEmptyPage()
+    {
+        CaptureMode.Note("probe A: navigating to the empty page");
+        ContentFrame.Navigate(typeof(Pages.ProbePage));
+        CaptureMode.Note("probe A: the empty page is in the frame");
+    }
+
+    public void CaptureProbeThemesNoTransition()
+    {
+        CaptureMode.Note("probe B: navigating to the themes page with no transition");
+        ContentFrame.Navigate(typeof(Pages.ThemesPage), null, new SuppressNavigationTransitionInfo());
+        CaptureMode.Note("probe B: the themes page is in the frame");
+    }
+
+    public void CaptureProbeThemesAsContent()
+    {
+        CaptureMode.Note("probe C: the themes page as the frame's content, no navigation");
+        ContentFrame.Content = new Pages.ThemesPage();
+        CaptureMode.Note("probe C: the themes page is the content");
+    }
+
+    public void CaptureProbeSettings()
+    {
+        CaptureMode.Note("probe D: navigating to the settings page");
+        ContentFrame.Navigate(typeof(Pages.SettingsPage));
+        CaptureMode.Note("probe D: the settings page is in the frame");
+    }
+
+    public void CaptureProbeHome()
+    {
+        CaptureMode.Note("probe E: navigating back to home");
+        ContentFrame.Navigate(typeof(Pages.HomePage));
+        CaptureMode.Note("probe E: home is in the frame");
+    }
+
     /// <summary>Opens one app's page, the way the lists do.</summary>
     public void CaptureOpenApp(string id)
     {

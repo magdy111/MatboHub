@@ -179,6 +179,22 @@ public static class CaptureMode
                 // The themes page is first, and it is logged either side of the shot. Every short
                 // pass used to die at this page without writing it, and a crash leaves no note of
                 // which page it was on: the last line in the log has to say so by itself.
+                // One run answers every question at once. Each step writes its own line, and the
+                // last line before the process dies names the step that killed it.
+                window.CaptureProbeFrame();
+                await SettleAsync(200);
+                window.CaptureProbeEmptyPage();
+                await SettleAsync(700);
+                window.CaptureProbeThemesNoTransition();
+                await SettleAsync(700);
+                window.CaptureProbeThemesAsContent();
+                await SettleAsync(700);
+                window.CaptureProbeSettings();
+                await SettleAsync(700);
+                window.CaptureProbeHome();
+                await SettleAsync(700);
+                CaptureMode.Note("probes: all of them survived");
+
                 Log.Info("Capture: opening the themes page");
                 failed += await ShotAsync(window, folder, "09-themes", () => window.CaptureNavigate("themes"), 2600);
                 Log.Info("Capture: the themes page was written");
