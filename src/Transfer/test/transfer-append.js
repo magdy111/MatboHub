@@ -36,6 +36,24 @@ async function waitState(e, want, ms = 60000) {
   return e.state.job;
 }
 
+// Waits for the state the test is about, instead of sleeping a fixed time and hoping the
+// disk is slow enough to still be copying. Mid-job means the job is running with one file
+// finished and the rest still outstanding: that is the moment adding must append, and it is
+// a state the engine reports, not a duration this test guesses at.
+async function waitMidJob(e, ms = 30000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    const j = e.state.job;
+    if (j && j.state === 'running') {
+      const done = j.files.filter(f => f.state === 'done').length;
+      const left = j.files.filter(f => f.state === 'pending' || f.state === 'copying').length;
+      if (done > 0 && left > 0) return true;
+    }
+    await sleep(5);
+  }
+  return false;
+}
+
 function destFiles(dest) {
   const out = [];
   (function walk(d, rel) {
@@ -59,7 +77,8 @@ async function appendWhileRunning() {
   const id1 = await e.addSources([a], dest);
   ok('append: the first job is created', !!id1);
   await e.start();
-  await sleep(120);
+  ok('append: the job reached a real mid-job state', await waitMidJob(e),
+    e.state.job ? `${e.state.job.state}, ${e.state.job.files.filter(f => f.state === 'done').length} done` : 'no job');
 
   const before = e.state.job;
   const beforeDone = before.files.filter(f => f.state === 'done').map(f => f.id);
@@ -140,7 +159,11 @@ async function cancelCleansParts() {
   await e.addSources([a], dest);
   await e.start();
   await sleep(120);
-  const mid = e.state.job.files.filter(f => f.state === 'done').length;
+  // The snapshot is taken at the moment the cancel is sent. What lands between the snapshot
+  // and the cancel taking effect is a file that was already in flight, so the claim to prove
+  // is that every file finished before the cancel is still in the destination afterwards.
+  const doneAtCancel = e.state.job.files.filter(f => f.state === 'done').map(f => f.rel);
+  const mid = doneAtCancel.length;
   const parts = (e.state.job.parts || []).length;
   await e.cancel();
   await sleep(300);
@@ -149,7 +172,9 @@ async function cancelCleansParts() {
   ok('cancel: it really was mid-job', mid < 6, `${mid}/6 done, ${parts} part file(s) open`);
   ok('cancel: no .part is left in the destination', stray.length === 0, stray.join(','));
   ok('cancel: the job remembers no part files', (e.state.job.parts || []).length === 0, String((e.state.job.parts || []).length));
-  ok('cancel: the files that did finish are still there', files.filter(f => !f.endsWith('.part')).length === mid, files.length + ' files');
+  const kept = doneAtCancel.filter(rel => files.includes(rel));
+  ok('cancel: the files that did finish are still there', kept.length === mid,
+    `${kept.length}/${mid} kept of ${files.length} files`);
   fs.rmSync(t, { recursive: true, force: true });
 }
 
