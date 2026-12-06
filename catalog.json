@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T20:13:39.930Z",
+  "generated": "2026-12-06T20:24:42.753Z",
   "apps": [
     {
       "id": "appshub",
@@ -41,31 +41,31 @@
     },
     {
       "id": "matbo-hub",
-      "version": "0.1.53",
-      "tag": "matbo-hub-v0.1.53",
+      "version": "0.1.54",
+      "tag": "matbo-hub-v0.1.54",
       "platforms": [
         "windows-x64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.1.53.zip",
-          "size": 12391756,
-          "sha256": "2d5c21cc6e608a62e859ad50dd74a297afbafdcee590737158997cc49e7b4115",
-          "setup": "MatboHub-Setup-0.1.53.exe",
-          "setupSize": 9484941,
-          "setupSha256": "7b5c25513e32062866fa6d3037f9ea87e256869b81a6814b718bd9b6c77aaf8a"
+          "asset": "matbohub-win-x64-0.1.54.zip",
+          "size": 12391803,
+          "sha256": "fdb1cb0cd1f4cde22dc00218bb525e585845237b6124d1af0d953b6149dbcb9a",
+          "setup": "MatboHub-Setup-0.1.54.exe",
+          "setupSize": 9479280,
+          "setupSha256": "f8cc10b2dd3fdb4b0cb76a5eaa37d43573f73c7be7e56e49e871758377cb377d"
         }
       },
-      "asset": "matbohub-win-x64-0.1.53.zip",
-      "size": 12391756,
-      "sha256": "2d5c21cc6e608a62e859ad50dd74a297afbafdcee590737158997cc49e7b4115",
+      "asset": "matbohub-win-x64-0.1.54.zip",
+      "size": 12391803,
+      "sha256": "fdb1cb0cd1f4cde22dc00218bb525e585845237b6124d1af0d953b6149dbcb9a",
       "publicAsset": "",
       "publicSize": 0,
       "publicSha256": "",
       "prerelease": false,
-      "published": "2026-12-06T20:13:36Z",
-      "notes": "- After an update, a Hub that was in the tray comes back to the tray. No window opens by itself. If the window was open, it opens again as before.",
-      "notesAr": "- بعد التحديث، إذا كان التطبيق في صينية النظام فإنه يعود إليها ولا تُفتح أي نافذة من تلقاء نفسها. وإذا كانت النافذة مفتوحة فإنها تُفتح من جديد كما كان.",
+      "published": "2026-12-06T20:24:39Z",
+      "notes": "- App cards now grow a little under the pointer and come back smoothly when it leaves, in the same soft style as the rest of the Hub's motion. The card sits above its neighbours while it grows, and the grid does not move.\n- It follows the Animation switch in Settings and Windows' own animation setting.",
+      "notesAr": "- تكبر بطاقات التطبيقات قليلًا تحت المؤشر وتعود بسلاسة عند مغادرته، بالأسلوب الهادئ نفسه لبقية حركة التطبيق. تعلو البطاقة جاراتها أثناء التكبير، ولا تتحرك الشبكة.\n- تتبع مفتاح «الحركة» في الإعدادات وإعداد الحركة في ويندوز.",
       "screenshots": [],
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png",
       "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-card.png",
