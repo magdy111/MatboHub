@@ -311,10 +311,6 @@ function render() {
   // It keeps its place in the row and takes no click, so nothing slides under the finger that
   // was on pause a moment ago.
   if (b.classList.contains('gone') !== finished) { b.classList.toggle('gone', finished); b.disabled = finished; }
-  // A finished job has nowhere left to be pointed: its files are already where they went.
-  // Leaving Change live would quietly repoint a job that is over, and the card would show a
-  // destination the files never went to.
-  setShown($('bDest'), !finished);
   setShown($('bNew'), finished);
   const bState = job.state + (job.dest ? '|d' : '|n');
   if (S.bState !== bState) {
