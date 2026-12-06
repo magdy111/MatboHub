@@ -105,6 +105,10 @@ public static class CaptureMode
             // in these pictures is the shipping code's own.
             failed += await TransferShotsAsync(window, folder);
 
+            // The same transfer, seen where it was started: a tile on Apps and a card on Home
+            // both carry the strip now, because pressing Install there installs in place.
+            failed += await CardInstallShotsAsync(window, folder);
+
             window.CaptureSize(960, 820);
             await SettleAsync(1200);
 
@@ -266,6 +270,47 @@ public static class CaptureMode
         window.CapturePressCancel();
         failed += await ShotAsync(window, folder, "13-updates-transfer-toolate", () => { }, 500);
 
+        return failed;
+    }
+
+    /// <summary>
+    /// One app coming down, seen on the two pages that carry its card. The transfer is the same
+    /// real one: a source on this machine, the app's own engine, the app's own numbers.
+    /// </summary>
+    private static async Task<int> CardInstallShotsAsync(MainWindow window, string folder)
+    {
+        var failed = 0;
+        var total = 24L * 1024 * 1024;
+
+        var entry = AppRegistry.All.FirstOrDefault(e => e.Id == "project-archiver");
+        if (entry is null)
+        {
+            Log.Warn("Capture: project-archiver is not in the registry, the card install pictures are skipped");
+            return 1;
+        }
+
+        using var source = CaptureSource.Start(total, 2 * 1024 * 1024);
+
+        var release = new Models.ReleaseInfo { Version = "0.1.41", Tag = "project-archiver-v0.1.41" };
+        var asset = new Models.ReleaseAsset
+        {
+            Name = "project-archiver-win-x64-0.1.41.zip",
+            DownloadUrl = source.Url,
+            Size = total,
+            Digest = "sha256:" + source.Sha256
+        };
+
+        var temp = Path.Combine(Path.GetTempPath(), "matbohub-capture-card");
+        try { if (Directory.Exists(temp)) Directory.Delete(temp, true); } catch { }
+
+        _ = TransferService.StartAsync(entry.Id, entry.Name, "0.1.41", release, asset, temp);
+        await Task.Delay(2000);
+
+        failed += await ShotAsync(window, folder, "14-apps-tile-install", () => window.CaptureNavigate("apps"), 900);
+        failed += await ShotAsync(window, folder, "15-home-card-install", () => window.CaptureNavigate("home"), 900);
+
+        TransferService.Cancel();
+        await Task.Delay(400);
         return failed;
     }
 

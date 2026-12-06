@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Matbo.Design;
 using MatboHub.Models;
 using MatboHub.Services;
@@ -81,6 +82,8 @@ internal static class AppCard
         Grid.SetColumn(text, 1);
         grid.Children.Add(text);
 
+        var install = new CardInstall(row);
+
         // A button only exists when there is something behind it: a build to install, or an
         // app that is on the machine and can be opened. A placeholder entry gets no button.
         if (row.CanInstall || !string.IsNullOrEmpty(row.InstalledVersion))
@@ -102,12 +105,31 @@ internal static class AppCard
                 button.BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF));
             }
 
-            button.Click += (_, _) => open(row);
+            // The button installs where it is: the card shows the transfer instead of taking
+            // him to the app's page. Tapping the rest of the card still opens the app.
+            button.Click += (_, args) =>
+            {
+                args.Handled = true;
+                StartInstall(row, open);
+            };
+
             Grid.SetColumn(button, 2);
             grid.Children.Add(button);
+
+            // A transfer for this app is already running - started here, on the app page, or by
+            // the Hub itself - so the card wears the progress instead of the button.
+            if (CardInstall.IsComingDown(row.Id))
+            {
+                button.Visibility = Visibility.Collapsed;
+                install.Show();
+            }
         }
 
-        border.Content = grid;
+        var stack = new StackPanel();
+        stack.Children.Add(grid);
+        stack.Children.Add(install.Panel);
+
+        border.Content = stack;
         border.Click += (_, _) => open(row);
 
         // The lift under the pointer and the give on press, the same movement the Store uses,
@@ -129,6 +151,33 @@ internal static class AppCard
         };
 
         return border;
+    }
+
+    /// <summary>
+    /// Pressing Install on a card or a tile: the download and the install run from here, and the
+    /// card turns into the progress strip while they do. When there is nothing to install from
+    /// - no release the Hub can read - the app's page is where the reason is, so the press goes
+    /// there instead of doing nothing.
+    /// </summary>
+    private static void StartInstall(AppRow row, Action<AppRow> open)
+    {
+        var entry = AppRegistry.All.FirstOrDefault(e => string.Equals(e.Id, row.Id, StringComparison.OrdinalIgnoreCase));
+        var release = entry is null ? null : ReleasesClient.CachedFor(entry, App.Updates.Channel)?.Release;
+        var asset = entry is null || release is null ? null : release.AppAsset(entry.Id);
+
+        if (entry is null || release is null || asset is null)
+        {
+            Log.Info($"Card: nothing to install for {row.Id}, opening its page instead");
+            open(row);
+            return;
+        }
+
+        Log.Info($"Card: installing {entry.Id} {release.Version} from the card");
+        _ = InstallFlow.RunAsync(entry, release, asset);
+
+        // The card is redrawn from the transfer's own state, so it shows the strip from the
+        // first frame instead of waiting for the next progress tick.
+        App.Main?.DispatcherQueue?.TryEnqueue(ShellState.RaiseChanged);
     }
 
     /// <summary>

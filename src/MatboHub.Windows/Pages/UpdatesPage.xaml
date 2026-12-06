@@ -55,7 +55,11 @@
                             Click="TransferCancel_Click" Visibility="Collapsed" />
                 </Grid>
 
-                <ProgressBar x:Name="TransferBar" Minimum="0" Maximum="100" Value="0" />
+                <Grid x:Name="TransferTrack" Height="4" CornerRadius="2"
+                      Background="{StaticResource ProgressTrackBrush}">
+                    <Border x:Name="TransferFill" HorizontalAlignment="Left" CornerRadius="2"
+                            Background="#FF4CC2FF" />
+                </Grid>
                 <TextBlock x:Name="TransferText" Opacity="0.7" Style="{StaticResource TextCaptionStyle}" />
             </StackPanel>
         </StackPanel>

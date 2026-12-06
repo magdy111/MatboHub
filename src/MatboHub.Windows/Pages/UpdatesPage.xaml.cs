@@ -23,6 +23,10 @@ public sealed partial class UpdatesPage : Page
         FlowDirection = Localization.Direction;
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
+        TransferTrack.SizeChanged += (_, _) =>
+        {
+            if (TransferService.Current is { } state) PaintBar(state);
+        };
         SizeChanged += (_, _) =>
         {
             var narrow = ActualWidth > 0 && ActualWidth < 900;
@@ -75,8 +79,7 @@ public sealed partial class UpdatesPage : Page
         TransferPanel.Visibility = Visibility.Visible;
         TransferTitle.Text = TransferWords.Title(state);
         TransferText.Text = TransferWords.Line(state);
-        TransferBar.IsIndeterminate = state.Stage != TransferStage.Downloading || state.Total <= 0;
-        TransferBar.Value = Math.Round(state.Fraction * 100, 0);
+        PaintBar(state);
 
         if (!state.Running)
         {
@@ -93,6 +96,23 @@ public sealed partial class UpdatesPage : Page
         TransferCancel.Content = state.CancelRequested
             ? Localization.T("transfer.cancelling")
             : Localization.T("transfer.cancel");
+    }
+
+    /// <summary>
+    /// The fill, measured against the track it sits in. A step that comes after the download -
+    /// unpacking, installing - is a full track, because the file is in hand by then; a stopped
+    /// transfer keeps the fill exactly where it stopped.
+    /// </summary>
+    private void PaintBar(TransferState state)
+    {
+        var width = TransferTrack.ActualWidth;
+        if (width <= 0) return;
+
+        // A transfer that stopped keeps the fill where it stopped, on the full track.
+        var fraction = state.Stage is TransferStage.Downloading or TransferStage.Cancelled
+            ? state.Fraction
+            : 1;
+        TransferFill.Width = Math.Round(width * Math.Clamp(fraction, 0, 1));
     }
 
     /// <summary>Forgets a finished transfer a few seconds after it finished.</summary>
