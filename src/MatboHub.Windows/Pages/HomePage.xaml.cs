@@ -462,11 +462,11 @@ public sealed partial class HomePage : Page
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var heading = new TextBlock { Text = title, FontSize = Tokens.TypeTitleSize, FontWeight = Tokens.TypeTitleFontWeight };
+        var heading = new TextBlock { Text = title, FontSize = Tokens.TypeTitleSize, FontWeight = Tokens.TypeTitleFontWeight, VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(heading, 0);
         grid.Children.Add(heading);
 
-        var button = new HyperlinkButton { Content = link, Padding = new Thickness(0) };
+        var button = new HyperlinkButton { Content = link, Padding = new Thickness(0), MinHeight = 0, MinWidth = 0, VerticalAlignment = VerticalAlignment.Center };
         button.Click += (_, _) => onClick();
         Grid.SetColumn(button, 1);
         grid.Children.Add(button);

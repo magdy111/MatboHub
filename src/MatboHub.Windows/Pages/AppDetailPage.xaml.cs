@@ -22,6 +22,7 @@ public sealed partial class AppDetailPage : Page
     private RegistryEntry? _entry;
     private ReleaseInfo? _release;
     private bool _busy;
+    private bool _startedHere;
     private bool _descOpen;
     private bool _notesOpen;
     private bool _featuresOpen;
@@ -36,6 +37,15 @@ public sealed partial class AppDetailPage : Page
         // the hero, the columns and every row run right to left.
         FlowDirection = Localization.Direction;
 
+        // The transfer belongs to the app, so the bar is drawn from its state: it is read again
+        // whenever the page is shown and follows every change while it is, so leaving the page and
+        // coming back finds the bar where the download is, and a page that is gone stops listening.
+        Loaded += (_, _) =>
+        {
+            TransferService.Changed += OnTransferChanged;
+            ShowTransfer();
+        };
+        Unloaded += (_, _) => TransferService.Changed -= OnTransferChanged;
         Loaded += (_, _) =>
         {
             Localization.Apply(this);
@@ -574,13 +584,6 @@ public sealed partial class AppDetailPage : Page
         // In the profile rather than %TEMP%, so a download that stops can resume on the
         // next attempt instead of being cleaned up by Windows.
         var temp = Path.Combine(Log.DataDirectory, "downloads", $"{_entry.Id}-{_release.Version}");
-        var progress = new Progress<DownloadProgress>(report =>
-        {
-            DownloadBar.IsIndeterminate = false;
-            Motion.Progress(DownloadBar, Math.Clamp(report.Fraction * 100, 0, 100));
-            ProgressText.Text = Describe(report, asset.Size);
-        });
-
         SetBusy(true, string.Format(Localization.T("detail.downloading"), asset.Name));
         ErrorText.Visibility = Visibility.Collapsed;
         DownloadBar.IsIndeterminate = false;
@@ -589,6 +592,7 @@ public sealed partial class AppDetailPage : Page
         // The transfer belongs to the app, not to this page: leaving the page does not stop it,
         // coming back finds it still running, and a second press joins it instead of starting a
         // second one over the same files.
+        _startedHere = true;
         var download = await TransferService.StartAsync(_entry.Id, _entry.Name, _release.Version, _release, asset, temp);
 
         if (download.Cancelled)
@@ -1066,6 +1070,46 @@ public sealed partial class AppDetailPage : Page
         if (left.TotalHours >= 1) return $"{(int)left.TotalHours}h {left.Minutes}m";
         if (left.TotalMinutes >= 1) return $"{(int)left.TotalMinutes}m {left.Seconds}s";
         return $"{Math.Max(0, left.Seconds)}s";
+    }
+
+    private void OnTransferChanged() => DispatcherQueue.TryEnqueue(ShowTransfer);
+
+    /// <summary>Paints this app's running transfer, wherever it was started and whichever page instance asks.</summary>
+    private void ShowTransfer()
+    {
+        var state = TransferService.Current;
+        if (state is null || !string.Equals(state.AppId, _id, StringComparison.OrdinalIgnoreCase)) return;
+
+        if (!state.Running && state.Stage is not TransferStage.Installing)
+        {
+            // Finished while this page was away or on another path: the page that started it
+            // owns the outcome text, a page that only joined it just puts the controls back.
+            if (_busy && ProgressPanel.Visibility == Visibility.Visible && !_startedHere) SetBusy(false, "");
+            return;
+        }
+
+        _busy = true;
+        ProgressPanel.Visibility = Visibility.Visible;
+        ProgressText.Text = TransferWords.Line(state);
+        switch (state.Stage)
+        {
+            case TransferStage.Downloading:
+                DownloadBar.IsIndeterminate = false;
+                DownloadBar.Value = Math.Clamp(state.Fraction * 100, 0, 100);
+                break;
+            case TransferStage.Checking:
+                DownloadBar.IsIndeterminate = true;
+                break;
+            default:
+                DownloadBar.IsIndeterminate = false;
+                DownloadBar.Value = 100;
+                break;
+        }
+
+        CancelButton.Visibility = state.Cancellable ? Visibility.Visible : Visibility.Collapsed;
+        CancelButton.IsEnabled = !state.CancelRequested;
+        CheckButton.IsEnabled = false;
+        InstallButton.IsEnabled = false;
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e)
