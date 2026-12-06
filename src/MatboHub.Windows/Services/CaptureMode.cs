@@ -245,6 +245,20 @@ public static class CaptureMode
         catch (Exception ex)
         {
             Log.Warn($"Capture: {name} could not be written ({ex.Message})");
+
+            // A page that fails to draw has to say why in the artifact, or the only thing the
+            // next person has is a missing file and a guess.
+            try
+            {
+                var target = await StorageFolder.GetFolderFromPathAsync(folder);
+                var file = await target.CreateFileAsync(_prefix + name + "-error.txt", CreationCollisionOption.ReplaceExisting);
+                await FileIO.WriteTextAsync(file, $"{name}: {ex.GetType().Name}: {ex.Message}{Environment.NewLine}{ex.StackTrace}");
+            }
+            catch (Exception writeFailed)
+            {
+                Log.Warn($"Capture: and the reason could not be written either ({writeFailed.Message})");
+            }
+
             return 1;
         }
     }
