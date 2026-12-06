@@ -937,22 +937,19 @@ public sealed partial class AppDetailPage : Page
 
     private void OpenApp()
     {
-        var installed = InstalledStore.Load();
-        if (!installed.TryGetValue(_id, out var state) || string.IsNullOrEmpty(state.Path) || !File.Exists(state.Path))
+        if (InstallService.OpenInstalled(_id, out var error))
+        {
+            return;
+        }
+
+        if (string.IsNullOrEmpty(error))
         {
             SetStatus(InfoBarSeverity.Warning, Localization.T("detail.nothingtoopen"), Localization.T("detail.nothingtoopen.body"));
             return;
         }
 
-        try
-        {
-            Process.Start(new ProcessStartInfo { FileName = state.Path, UseShellExecute = true });
-        }
-        catch (Exception ex)
-        {
-            Log.Error("Could not start the installed app", ex);
-            ShowError($"Could not start it: {ex.Message}");
-        }
+        Log.Warn($"Could not start the installed app: {error}");
+        ShowError($"Could not start it: {error}");
     }
 
     private bool _rollbackArmed;

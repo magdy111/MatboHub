@@ -264,7 +264,7 @@ public sealed class HeroCarousel : Grid
                 Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xA8, 0x40, 0x1A))
             }
         };
-        action.Click += (_, _) => _open(row);
+        action.Click += (_, _) => AppCard.RunPrimary(row, _open);
         text.Children.Add(action);
 
         Grid.SetColumn(text, 1);

@@ -341,7 +341,7 @@ public sealed partial class HomePage : Page
                 Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xA8, 0x40, 0x1A))
             }
         };
-        action.Click += (_, _) => OpenApp(row);
+        action.Click += (_, _) => AppCard.RunPrimary(row, OpenApp);
         text.Children.Add(action);
 
         Grid.SetColumn(text, 0);

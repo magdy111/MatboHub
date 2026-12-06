@@ -595,7 +595,6 @@ public static class InstallService
         return digit;
     }
 
-    /// <summary>True only when the earlier version is really on disk, so the button tells the truth.</summary>
     /// <summary>
     /// The version a rollback would land on: the one recorded as previous, and only while its
     /// folder is still on the machine. Empty when there is no honest target.
@@ -604,7 +603,7 @@ public static class InstallService
     {
         try
         {
-            var all = Load();
+            var all = InstalledStore.Load();
             if (!all.TryGetValue(id, out var state) || string.IsNullOrEmpty(state.PreviousVersion)) return "";
             return Directory.Exists(VersionFolder(id, state.PreviousVersion)) ? state.PreviousVersion : "";
         }
@@ -612,6 +611,35 @@ public static class InstallService
         {
             Log.Warn($"Rollback: could not read the previous version of {id} ({ex.Message})");
             return "";
+        }
+    }
+
+    /// <summary>
+    /// Opens the app that is installed on this machine. It returns false when there is nothing
+    /// on disk to open, so the caller can say so or send the person to the app's page instead.
+    /// Every Open the Hub draws goes through here, so no two of them can mean different things.
+    /// </summary>
+    public static bool OpenInstalled(string id, out string error)
+    {
+        error = "";
+        try
+        {
+            var all = InstalledStore.Load();
+            if (!all.TryGetValue(id, out var state) || string.IsNullOrEmpty(state.Path) || !File.Exists(state.Path))
+            {
+                Log.Info($"Open: nothing installed to open for {id}");
+                return false;
+            }
+
+            Process.Start(new ProcessStartInfo { FileName = state.Path, UseShellExecute = true });
+            Log.Info($"Open: started {id} from {state.Path}");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            Log.Warn($"Open: {id} did not start ({ex.Message})");
+            return false;
         }
     }
 

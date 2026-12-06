@@ -127,7 +127,7 @@ internal static class AppCard
 
             // The button installs where it is: the card shows the transfer instead of taking
             // him to the app's page. Tapping the rest of the card still opens the app.
-            button.Click += (_, _) => StartInstall(row, open);
+            button.Click += (_, _) => RunPrimary(row, open);
 
             Grid.SetColumn(button, 2);
             grid.Children.Add(button);
@@ -220,8 +220,25 @@ internal static class AppCard
     /// - no release the Hub can read - the app's page is where the reason is, so the press goes
     /// there instead of doing nothing.
     /// </summary>
-    private static void StartInstall(AppRow row, Action<AppRow> open)
+    /// <summary>
+    /// The one action a card's button performs, on every surface that draws it: open the app when
+    /// it is here and current, install or update when there is a build to take, and the app's page
+    /// when there is nothing on this machine to open. A button that says Open has to open.
+    /// </summary>
+    public static void RunPrimary(AppRow row, Action<AppRow> open)
     {
+        if (!row.HasUpdate && !string.IsNullOrEmpty(row.InstalledVersion))
+        {
+            if (InstallService.OpenInstalled(row.Id, out var openError))
+            {
+                return;
+            }
+
+            Log.Warn($"Card: {row.Id} is listed as installed but nothing opened ({openError}); showing its page");
+            open(row);
+            return;
+        }
+
         var entry = AppRegistry.All.FirstOrDefault(e => string.Equals(e.Id, row.Id, StringComparison.OrdinalIgnoreCase));
         var release = entry is null ? null : ReleasesClient.CachedFor(entry, App.Updates.Channel)?.Release;
         var asset = entry is null || release is null ? null : release.AppAsset(entry.Id);

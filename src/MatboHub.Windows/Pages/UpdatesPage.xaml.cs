@@ -305,21 +305,10 @@ public sealed partial class UpdatesPage : Page
     /// <summary>The row's button: open the app when it is here and current, otherwise its page.</summary>
     private void Primary(AppRow row)
     {
-        if (!row.HasUpdate && !string.IsNullOrEmpty(row.InstalledVersion))
+        if (!row.HasUpdate && !string.IsNullOrEmpty(row.InstalledVersion) &&
+            InstallService.OpenInstalled(row.Id, out _))
         {
-            var installed = InstalledStore.Load();
-            if (installed.TryGetValue(row.Id, out var state) && !string.IsNullOrEmpty(state.Path) && File.Exists(state.Path))
-            {
-                try
-                {
-                    Process.Start(new ProcessStartInfo { FileName = state.Path, UseShellExecute = true });
-                    return;
-                }
-                catch (Exception ex)
-                {
-                    Services.Log.Warn($"Updates: {row.Id} did not start ({ex.Message})");
-                }
-            }
+            return;
         }
 
         MoreInfo(row);
