@@ -221,6 +221,7 @@ public sealed partial class AppDetailPage : Page
         _id = e.Parameter as string ?? AppRegistry.All.FirstOrDefault()?.Id ?? "";
         App.LastDetailId = _id;
         _entry = AppRegistry.All.FirstOrDefault(x => x.Id == _id);
+        PaintVersionBar();
         _ = LoadAsync();
     }
 
@@ -477,6 +478,7 @@ public sealed partial class AppDetailPage : Page
         }
 
         AvailableText.Text = _release.Version + (_release.Prerelease ? " (beta)" : "");
+        PaintVersionBar();
 
         var asset = _release.AppAsset(_entry.Id);
         SizeText.Text = asset is null ? "no Windows build in this release" : FormatSize(asset.Size);
@@ -692,6 +694,48 @@ public sealed partial class AppDetailPage : Page
 
         SetStatus(InfoBarSeverity.Success, string.Format(Localization.T("detail.installed"), _entry.Name, _release.Version),
             string.Format(Localization.T("detail.installed.at"), install.Folder));
+    }
+
+    private async void BarCheck_Click(object sender, RoutedEventArgs e)
+    {
+        // A press is always a real question, even if the last answer came a moment ago: the
+        // point of pressing is that he does not trust the last answer.
+        BarCheckButton.IsEnabled = false;
+        BarCheckState.Text = Localization.T("updates.checking");
+        try
+        {
+            await CheckAsync();
+            PaintVersionBar();
+        }
+        finally
+        {
+            BarCheckButton.IsEnabled = true;
+        }
+    }
+
+    /// <summary>The two versions, side by side, and what the last check said.</summary>
+    private void PaintVersionBar()
+    {
+        var installed = InstalledStore.Load();
+        var installedVersion = installed.TryGetValue(_id, out var state) && !string.IsNullOrEmpty(state.Version)
+            ? state.Version
+            : Localization.T("state.notinstalled");
+        BarInstalledText.Text = installedVersion;
+
+        var latest = _release?.Version ?? Row()?.AvailableVersion ?? "-";
+        BarLatestText.Text = latest;
+
+        if (BarCheckState.Text == Localization.T("updates.checking")) return;
+
+        if (_release is null)
+        {
+            BarCheckState.Text = "";
+            return;
+        }
+
+        BarCheckState.Text = installedVersion == latest
+            ? Localization.T("updates.noupdates")
+            : string.Format(Localization.T("updates.count"), latest);
     }
 
     private async void Check_Click(object sender, RoutedEventArgs e)
@@ -911,7 +955,57 @@ public sealed partial class AppDetailPage : Page
         }
     }
 
-    private async void Rollback_Click(object sender, RoutedEventArgs e)
+    private bool _rollbackArmed;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _rollbackTimer;
+
+    /// <summary>
+    /// Rollback asks before it acts. The first press arms the button and says what it would do;
+    /// a second press inside six seconds does it. Nothing else in the window can be mistaken for
+    /// that second press, and the arming lapses on its own.
+    /// </summary>
+    private void ArmOrRollback()
+    {
+        if (_rollbackArmed)
+        {
+            DisarmRollback();
+            RollbackNow();
+            return;
+        }
+
+        var target = InstallService.PreviousVersionOf(_id);
+        if (string.IsNullOrEmpty(target))
+        {
+            SetStatus(InfoBarSeverity.Warning, Localization.T("detail.rollbackfailed"),
+                Localization.T("detail.rollback.none"));
+            return;
+        }
+
+        _rollbackArmed = true;
+        RollbackButton.Content = string.Format(Localization.T("detail.rollback.confirm"), target);
+        RollbackButton.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF));
+        RollbackButton.Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x1B, 0x1B, 0x1B));
+
+        var timer = DispatcherQueue.CreateTimer();
+        timer.Interval = TimeSpan.FromSeconds(6);
+        timer.IsRepeating = false;
+        timer.Tick += (_, _) => DisarmRollback();
+        _rollbackTimer = timer;
+        timer.Start();
+    }
+
+    private void DisarmRollback()
+    {
+        _rollbackTimer?.Stop();
+        _rollbackTimer = null;
+        _rollbackArmed = false;
+        RollbackButton.Content = Localization.T("detail.rollback");
+        RollbackButton.ClearValue(Control.BackgroundProperty);
+        RollbackButton.ClearValue(Control.ForegroundProperty);
+    }
+
+    private void Rollback_Click(object sender, RoutedEventArgs e) => ArmOrRollback();
+
+    private void RollbackNow()
     {
         var result = InstallService.Rollback(_id);
         if (!result.Ok)

@@ -143,7 +143,7 @@ internal static class HomeSections
     /// chevron that opens the whole list, then a row of wide pictures that moves sideways. An
     /// empty list draws nothing at all, so a section only exists when it has something in it.
     /// </summary>
-    public static FrameworkElement? CardRow(string title, IReadOnlyList<AppRow> rows, Action<AppRow> open, Action seeAll)
+    public static FrameworkElement? CardRow(string title, IReadOnlyList<AppRow> rows, Action<AppRow> open, Action seeAll, bool wide = false)
     {
         if (rows.Count == 0) return null;
 
@@ -174,36 +174,27 @@ internal static class HomeSections
         head.Children.Add(chevron);
         stack.Children.Add(head);
 
-        // The row divides the width it has instead of laying fixed 208 px cards in the corner
-        // of a wide window. Up to four to a row, each an equal share; anything past four wraps.
-        var grid = new Grid { ColumnSpacing = Tokens.SpaceM, RowSpacing = Tokens.SpaceM };
-        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        // Every card in a row is the same size, and the size is the card's own, not a share of
+        // the window: a 4:3 rectangle in the rows under the first, and one wide card in the
+        // first row. The row scrolls sideways instead of stretching its cards, so a wide window
+        // shows more of them rather than fatter ones.
+        var strip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Tokens.SpaceM };
 
-        // A section holding one app gives it two thirds of the width and starts it from the
-        // left, rather than one narrow card in the corner of a wide row.
-        var columns = rows.Count == 1 ? 3 : Math.Min(rows.Count, 4);
-        var span = rows.Count == 1 ? 2 : 1;
-        for (var column = 0; column < columns; column++)
+        foreach (var row in rows)
         {
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            strip.Children.Add(CardStyles.Build(row, open, wide));
         }
 
-        for (var index = 0; index < rows.Count; index++)
+        var scroller = new ScrollViewer
         {
-            var band = index / columns;
-            while (grid.RowDefinitions.Count <= band)
-            {
-                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            }
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
+            HorizontalScrollMode = ScrollMode.Enabled,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            VerticalScrollMode = ScrollMode.Disabled,
+            Content = strip
+        };
 
-            var card = CardStyles.Build(rows[index], open);
-            Grid.SetColumn(card, index % columns);
-            Grid.SetRow(card, band);
-            Grid.SetColumnSpan(card, span);
-            grid.Children.Add(card);
-        }
-
-        stack.Children.Add(grid);
+        stack.Children.Add(scroller);
 
         return stack;
     }

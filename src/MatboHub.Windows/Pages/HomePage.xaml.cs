@@ -126,15 +126,27 @@ public sealed partial class HomePage : Page
 
         // The Store's home page, in its order: the hero, then titled rows of picture cards that
         // scroll sideways, then the whole list. A row with nothing in it is not drawn.
-        AddRow(HomeSections.CardRow(Localization.T("home.section.updates"),
-            App.Updates.Rows.Where(r => r.HasUpdate).ToList(), OpenApp, () => Open("updates")));
+        // The first row that actually draws is the wide one: that is the row he lands on, and
+        // wide is the treatment he chose for it. Every row under it is the 4:3 card.
+        var wideUsed = false;
+        void Row(string title, System.Collections.Generic.List<AppRow> list, Action seeAll)
+        {
+            var wide = !wideUsed;
+            var element = HomeSections.CardRow(title, list, OpenApp, seeAll, wide);
+            if (element is null) return;
+            wideUsed = true;
+            Body.Children.Add(element);
+        }
 
-        AddRow(HomeSections.CardRow(Localization.T("home.section.installed"),
-            App.Updates.Rows.Where(r => !string.IsNullOrEmpty(r.InstalledVersion)).ToList(), OpenApp, () => Open("apps")));
+        Row(Localization.T("home.section.updates"),
+            App.Updates.Rows.Where(r => r.HasUpdate).ToList(), () => Open("updates"));
+
+        Row(Localization.T("home.section.installed"),
+            App.Updates.Rows.Where(r => !string.IsNullOrEmpty(r.InstalledVersion)).ToList(), () => Open("apps"));
 
         foreach (var group in ByCategory(App.Updates.Rows))
         {
-            AddRow(HomeSections.CardRow(group.Title, group.Rows, OpenApp, () => Open("apps")));
+            Row(group.Title, group.Rows, () => Open("apps"));
         }
 
         Body.Children.Add(SectionHead(Localization.T("home.yourapps"), Localization.T("home.seeall"), () => Open("apps")));

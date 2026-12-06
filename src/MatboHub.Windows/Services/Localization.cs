@@ -262,6 +262,8 @@ public static class Localization
         ["detail.installnote"] = ("The download is checked against its SHA-256 before it installs. Installs under C:\\Program Files.", "يُفحص الملف بـ SHA-256 بعد التحميل قبل التثبيت. التثبيت في C:\\Program Files."),
         ["detail.report"] = ("Report a problem", "الإبلاغ عن مشكلة"),
         ["detail.rollback"] = ("Roll back", "الرجوع إلى النسخة السابقة"),
+        ["detail.rollback.confirm"] = ("Roll back to {0}? Press again to do it", "أرجع إلى {0}؟ اضغط مرة أخرى للتنفيذ"),
+        ["detail.rollback.none"] = ("There is no earlier version on this machine to go back to.", "لا يوجد إصدار أقدم على هذا الجهاز للرجوع إليه."),
         // panel installs
         ["detail.panels"] = ("Panels in your editor", "اللوحات في برنامج المونتاج"),
         ["detail.panels.hint"] = ("Installs the panel into the editor that is already on this machine. One permission prompt, then everything else is automatic.",

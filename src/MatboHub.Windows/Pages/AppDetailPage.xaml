@@ -119,6 +119,31 @@
 
                 <StackPanel x:Name="MainColumn" Spacing="{StaticResource SpaceL}" HorizontalAlignment="Stretch">
 
+                    <!-- The version bar: what is on this machine, what the release offers, and
+                         one button that asks the repository again without leaving the page. -->
+                    <Grid x:Name="VersionBar" ColumnSpacing="{StaticResource SpaceS}" Margin="{StaticResource MarginTopS}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource SpaceM}" VerticalAlignment="Center">
+                            <TextBlock Tag="loc:detail.installedlabel" Text="Installed" Opacity="0.65"
+                                       Style="{StaticResource TextCaptionStyle}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="BarInstalledText" Text="-" VerticalAlignment="Center"
+                                       Style="{StaticResource TextBodyStyle}" />
+                            <TextBlock Tag="loc:detail.latest" Text="Latest" Opacity="0.65" Margin="{StaticResource MarginLeftM}"
+                                       Style="{StaticResource TextCaptionStyle}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="BarLatestText" Text="-" VerticalAlignment="Center"
+                                       Style="{StaticResource TextBodyStyle}" />
+                            <TextBlock x:Name="BarCheckState" Text="" Opacity="0.7" VerticalAlignment="Center"
+                                       Style="{StaticResource TextCaptionStyle}" />
+                        </StackPanel>
+
+                        <Button x:Name="BarCheckButton" Grid.Column="1" Tag="loc:action.check" Content="Check again"
+                                Click="BarCheck_Click" VerticalAlignment="Center" />
+                    </Grid>
+
                     <!-- The pictures, straight under the hero, with an arrow that moves the row on
                          the way the Store's row does. -->
                     <StackPanel x:Name="ShotsPanel" Spacing="{StaticResource SpaceS}" Visibility="Collapsed">

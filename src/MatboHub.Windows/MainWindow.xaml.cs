@@ -26,6 +26,7 @@ public sealed partial class MainWindow : Window
 
         TrySetBackdrop();
         TryExtendTitleBar();
+        HookMinimumSize();
         ResizeAndIcon();
         SetTitleBarLogo();
 
@@ -448,10 +449,66 @@ public sealed partial class MainWindow : Window
     /// <summary>Open the apps page from anywhere.</summary>
     public void ShowApps() => Navigate("apps");
 
+    /// <summary>
+    /// The smallest window the layout is allowed to get, in logical pixels. Below this the
+    /// rail, the search box and the page's own controls start to collide, so the window simply
+    /// refuses to go smaller instead of drawing a page that cannot be read.
+    /// </summary>
+    private const int MinLogicalWidth = 860;
+    private const int MinLogicalHeight = 600;
+
+    private bool _clamping;
+
+    /// <summary>
+    /// Keeps the window at or above the minimum, in the units the screen actually uses: the
+    /// limit is logical, so at 150 or 200 percent scaling it is a larger pixel size, which is
+    /// the whole point - the layout has to hold at every scaling he runs.
+    /// </summary>
+    private void ClampToMinimum()
+    {
+        if (_clamping) return;
+
+        try
+        {
+            var scale = RootGrid.XamlRoot?.RasterizationScale ?? 1.0;
+            var minWidth = (int)Math.Round(MinLogicalWidth * scale);
+            var minHeight = (int)Math.Round(MinLogicalHeight * scale);
+            var size = AppWindow.Size;
+            if (size.Width >= minWidth && size.Height >= minHeight) return;
+
+            _clamping = true;
+            AppWindow.Resize(new Windows.Graphics.SizeInt32(
+                Math.Max(size.Width, minWidth), Math.Max(size.Height, minHeight)));
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Window: could not hold the minimum size ({ex.Message})");
+        }
+        finally
+        {
+            _clamping = false;
+        }
+    }
+
     /// <summary>The tree the capture mode renders. Only that mode uses it.</summary>
     public FrameworkElement CaptureRoot => RootGrid;
 
     /// <summary>Sizes the window for a capture, wide or narrow, and never maximised.</summary>
+    private void HookMinimumSize()
+    {
+        try
+        {
+            AppWindow.Changed += (_, args) =>
+            {
+                if (args.DidSizeChange) ClampToMinimum();
+            };
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Window: could not watch the size ({ex.Message})");
+        }
+    }
+
     public void CaptureSize(int width, int height)
     {
         try

@@ -23,7 +23,20 @@ internal static class AppCard
         (Gradient("#8B6CF6", "#5A3ED0"), "\uE8D6")
     };
 
-    public static FrameworkElement Build(AppRow row, Action<AppRow> open)
+    /// <summary>
+    /// The card's two shapes. The square one is what every row under the first wears: a 4:3
+    /// rectangle, fixed, so no two cards in a row can disagree about their height. The wide one
+    /// is the first row's own treatment and is deliberately a different shape.
+    /// </summary>
+    public const double SquareWidth = 300;
+    public const double SquareHeight = 225;
+    public const double WideWidth = 640;
+    public const double WideHeight = 200;
+
+    /// <summary>The band at the bottom of a card: a fixed height, the same on every card.</summary>
+    private const double BandHeight = 74;
+
+    public static FrameworkElement Build(AppRow row, Action<AppRow> open, bool wide = false)
     {
         // A Button, so the card is reachable with the keyboard: it takes focus, Enter and Space
         // open the app, and the focus ring is drawn here instead of the dotted default.
@@ -48,6 +61,13 @@ internal static class AppCard
         };
 
         if (shelf) IconPalette.Apply(border, row);
+
+        // The shape is fixed here, not left to the picture inside: a card is 4:3 in the rows
+        // under the first, and the first row's card is wide on purpose.
+        border.Width = wide ? WideWidth : SquareWidth;
+        border.Height = wide ? WideHeight : SquareHeight;
+        border.Padding = new Thickness(0);
+        border.CornerRadius = new CornerRadius(Tokens.RadiusCard);
 
         var grid = new Grid { ColumnSpacing = Tokens.SpaceM };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -121,11 +141,34 @@ internal static class AppCard
             }
         }
 
-        var stack = new StackPanel();
-        stack.Children.Add(grid);
-        stack.Children.Add(install.Panel);
+        // The card is art first: a ground drawn at the card's own size from the app's own
+        // colours, then a band of fixed height at the bottom that carries the icon, the name
+        // and the action. The band is a constant - same height, same gradient, same place on
+        // every card - so the words never depend on what the art happens to be doing.
+        var art = new Grid();
+        art.Children.Add(new Border
+        {
+            CornerRadius = new CornerRadius(Tokens.RadiusCard),
+            Background = ArtGround(row)
+        });
+        art.Children.Add(new Border
+        {
+            CornerRadius = new CornerRadius(Tokens.RadiusCard),
+            Background = Bloom(row)
+        });
 
-        border.Content = stack;
+        var band = new Grid { Height = BandHeight, VerticalAlignment = VerticalAlignment.Bottom, Padding = new Thickness(14, 0, 14, 0) };
+        band.Background = BandScrim();
+        band.Children.Add(grid);
+
+        art.Children.Add(band);
+
+        // The transfer strip, when this app is coming down, sits over the band rather than
+        // pushing the card taller: the card's shape is fixed.
+        install.Panel.VerticalAlignment = VerticalAlignment.Bottom;
+        art.Children.Add(install.Panel);
+
+        border.Content = art;
         // A press on the card's own button is not a press on the card: the button installs,
         // or cancels, and the app page stays shut.
         border.Click += (_, args) =>
@@ -285,5 +328,75 @@ internal static class AppCard
         if (Application.Current.Resources.TryGetValue(key, out var value) && value is Brush brush) return brush;
         if (Application.Current.Resources.TryGetValue(fallbackKey, out var other) && other is Brush fallback) return fallback;
         return new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+    }
+
+    /// <summary>
+    /// The ground of a card, taken from the app's own icon: two stops from its palette and a
+    /// dark third, drawn as a gradient so it is made for whatever size the card is rather than
+    /// scaled down from a bigger picture.
+    /// </summary>
+    private static Brush ArtGround(AppRow row)
+    {
+        var (light, deep) = Palette(row);
+        var brush = new LinearGradientBrush
+        {
+            StartPoint = new Windows.Foundation.Point(0, 0),
+            EndPoint = new Windows.Foundation.Point(1, 1)
+        };
+        brush.GradientStops.Add(new GradientStop { Color = light, Offset = 0 });
+        brush.GradientStops.Add(new GradientStop { Color = deep, Offset = 0.62 });
+        brush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, 0x1A, 0x1A, 0x1D), Offset = 1 });
+        return brush;
+    }
+
+    /// <summary>One soft bloom of the app's colour, so the ground has a light source.</summary>
+    private static Brush Bloom(AppRow row)
+    {
+        var (light, _) = Palette(row);
+        var brush = new RadialGradientBrush
+        {
+            Center = new Windows.Foundation.Point(0.24, 0.28),
+            GradientOrigin = new Windows.Foundation.Point(0.24, 0.28),
+            RadiusX = 0.62,
+            RadiusY = 0.9
+        };
+        brush.GradientStops.Add(new GradientStop
+        {
+            Color = Windows.UI.Color.FromArgb(150, light.R, light.G, light.B),
+            Offset = 0
+        });
+        brush.GradientStops.Add(new GradientStop
+        {
+            Color = Windows.UI.Color.FromArgb(0, light.R, light.G, light.B),
+            Offset = 1
+        });
+        return brush;
+    }
+
+    /// <summary>
+    /// The band: a fixed-height scrim, darkest at its bottom edge, the same on every card. It is
+    /// what makes the words legible by construction instead of by luck with the art.
+    /// </summary>
+    private static Brush BandScrim()
+    {
+        var brush = new LinearGradientBrush
+        {
+            StartPoint = new Windows.Foundation.Point(0, 0),
+            EndPoint = new Windows.Foundation.Point(0, 1)
+        };
+        brush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(0, 6, 6, 8), Offset = 0 });
+        brush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(190, 6, 6, 8), Offset = 0.45 });
+        brush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(235, 6, 6, 8), Offset = 1 });
+        return brush;
+    }
+
+    /// <summary>The two colours an app's card is built from. Neutral when the icon has no colour.</summary>
+    private static (Windows.UI.Color light, Windows.UI.Color deep) Palette(AppRow row)
+    {
+        var look = Looks[(row.Id.GetHashCode() & 0x7FFFFFFF) % Looks.Length];
+        var stops = look.brush.GradientStops;
+        var light = stops.Count > 0 ? stops[0].Color : Windows.UI.Color.FromArgb(255, 0x3A, 0x3A, 0x3A);
+        var deep = stops.Count > 1 ? stops[1].Color : light;
+        return (light, deep);
     }
 }

@@ -162,6 +162,29 @@ public static class CaptureMode
             failed += await ShotAsync(window, folder, "06-app-narrow",
                 () => window.CaptureOpenApp("project-archiver"));
             failed += await ShotAsync(window, folder, "07-builder-narrow", () => window.CaptureNavigate("builder"));
+            // The window at the widths a person actually gives it, so the layout can be seen
+            // holding - or breaking - rather than argued about.
+            foreach (var width in new[] { 1200, 1000, 880, 760, 640 })
+            {
+                var w = width;
+                failed += await ShotAsync(window, folder, $"16-home-w{w}", () =>
+                {
+                    window.CaptureSize(w, 900);
+                    window.CaptureNavigate("apps");
+                    window.CaptureNavigate("home");
+                });
+            }
+
+            foreach (var width in new[] { 880, 760 })
+            {
+                var w = width;
+                failed += await ShotAsync(window, folder, $"17-app-w{w}", () =>
+                {
+                    window.CaptureSize(w, 900);
+                    window.CaptureOpenApp("project-archiver");
+                });
+            }
+
         }
         catch (Exception ex)
         {

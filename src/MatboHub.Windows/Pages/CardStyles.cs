@@ -46,7 +46,7 @@ public static class CardStyles
     private static readonly Color DarkInk = Color.FromArgb(255, 0xF2, 0xF0, 0xED);
     private static readonly Color DarkQuiet = Color.FromArgb(255, 0xA6, 0xA2, 0x9C);
 
-    public static FrameworkElement Build(AppRow row, Action<AppRow> open)
+    public static FrameworkElement Build(AppRow row, Action<AppRow> open, bool wide = false)
     {
         var card = Current switch
         {

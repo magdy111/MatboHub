@@ -596,6 +596,25 @@ public static class InstallService
     }
 
     /// <summary>True only when the earlier version is really on disk, so the button tells the truth.</summary>
+    /// <summary>
+    /// The version a rollback would land on: the one recorded as previous, and only while its
+    /// folder is still on the machine. Empty when there is no honest target.
+    /// </summary>
+    public static string PreviousVersionOf(string id)
+    {
+        try
+        {
+            var all = Load();
+            if (!all.TryGetValue(id, out var state) || string.IsNullOrEmpty(state.PreviousVersion)) return "";
+            return Directory.Exists(VersionFolder(id, state.PreviousVersion)) ? state.PreviousVersion : "";
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Rollback: could not read the previous version of {id} ({ex.Message})");
+            return "";
+        }
+    }
+
     public static bool CanRollback(string id)
     {
         try
