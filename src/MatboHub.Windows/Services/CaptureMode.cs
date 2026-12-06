@@ -152,8 +152,15 @@ public static class CaptureMode
             // A short pass: the pages whose motion is the whole question, and nothing else.
             if (quick)
             {
+                // The short pass is what the light and tinted pages are rendered with, so it
+                // carries every page a colour can break: the lists, an app page, the settings
+                // page and the themes page itself.
                 failed += await ShotAsync(window, folder, "02-apps", () => window.CaptureNavigate("apps"));
+                failed += await ShotAsync(window, folder, "03-app-project-archiver",
+                    () => window.CaptureOpenApp("project-archiver"));
                 failed += await ShotAsync(window, folder, "08-updates", () => window.CaptureNavigate("updates"));
+                failed += await ShotAsync(window, folder, "09-themes", () => window.CaptureNavigate("themes"), 2600);
+                failed += await ShotAsync(window, folder, "10-settings", () => window.CaptureNavigate("settings"));
                 Log.Info($"Capture: short pass done, {failed} page(s) failed");
                 Environment.Exit(failed == 0 ? 0 : 2);
             }

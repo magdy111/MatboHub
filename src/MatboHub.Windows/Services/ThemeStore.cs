@@ -75,6 +75,20 @@ public static class ThemeStore
             res["ColorDangerText"] = Palette.Of(spec.DangerText);
             res["ProgressTrackBrush"] = new SolidColorBrush(Palette.Of(spec.Border));
 
+            // The stock controls - a filter chip, a switch, a focus ring - take their colour from
+            // the system accent, which is Windows' blue. The page's own accent replaces it, so a
+            // chip is not the one blue thing on a page that is not blue.
+            var accent = Palette.Of(spec.Accent);
+            res["SystemAccentColor"] = accent;
+            res["SystemAccentColorLight1"] = Palette.Of(PaletteMath.ToHex(PaletteMath.Lighten(PaletteMath.Parse(spec.Accent), 0.12)));
+            res["SystemAccentColorLight2"] = Palette.Of(PaletteMath.ToHex(PaletteMath.Lighten(PaletteMath.Parse(spec.Accent), 0.24)));
+            res["SystemAccentColorLight3"] = Palette.Of(PaletteMath.ToHex(PaletteMath.Lighten(PaletteMath.Parse(spec.Accent), 0.36)));
+            res["SystemAccentColorDark1"] = Palette.Of(PaletteMath.ToHex(PaletteMath.Darken(PaletteMath.Parse(spec.Accent), 0.12)));
+            res["SystemAccentColorDark2"] = Palette.Of(PaletteMath.ToHex(PaletteMath.Darken(PaletteMath.Parse(spec.Accent), 0.24)));
+            res["SystemAccentColorDark3"] = Palette.Of(PaletteMath.ToHex(PaletteMath.Darken(PaletteMath.Parse(spec.Accent), 0.36)));
+            res["AccentFillColorDefaultBrush"] = new SolidColorBrush(accent);
+            res["AccentTextFillColorPrimaryBrush"] = new SolidColorBrush(accent);
+
             // The one primary treatment, repainted: light pages get dark ink on a dark button,
             // dark pages keep the white one they have always had.
             if (res.TryGetValue("DefaultButtonStyle", out var baseValue) && baseValue is Style based)

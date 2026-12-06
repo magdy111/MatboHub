@@ -98,7 +98,7 @@ internal static class AppCard
         // in it keeps the neutral field and the hairline edge instead of a made-up tint.
         var shelf = CardStyles.Current == CardStyle.Shelf;
         var neutralEdge = shelf
-            ? new SolidColorBrush(Palette.CardEdge)
+            ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x3C, 0x3C, 0x3C))
             : Stroke();
 
         var border = new HandButton
@@ -148,7 +148,7 @@ internal static class AppCard
             TextTrimming = TextTrimming.CharacterEllipsis,
             MaxLines = 1,
             Foreground = shelf
-                ? (Brush)new SolidColorBrush(Palette.TextSoft)
+                ? (Brush)new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xF2, 0xF0, 0xED))
                 : null
         });
         text.Children.Add(new TextBlock
