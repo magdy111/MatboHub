@@ -220,8 +220,10 @@ public static class CaptureMode
         // report is the string the app is holding rather than a description of it.
         try
         {
+            var words = App.Tray?.Tooltip ?? "(the tray icon is not there)";
             File.WriteAllText(Path.Combine(folder, "tray-words.txt"),
-                $"while downloading: {App.Tray?.Tooltip}{Environment.NewLine}");
+                $"while downloading: {words}{Environment.NewLine}");
+            Log.Info($"Capture: the tray says \"{words}\" while a transfer runs");
         }
         catch (Exception ex)
         {
@@ -257,6 +259,10 @@ public static class CaptureMode
         }
 
         TransferService.Mark(TransferStage.Installing);
+
+        // The page draws the new step first, then the click lands on the button that was there
+        // a moment ago - the only way this state is ever met.
+        await SettleAsync(500);
         window.CapturePressCancel();
         failed += await ShotAsync(window, folder, "13-updates-transfer-toolate", () => { }, 500);
 
