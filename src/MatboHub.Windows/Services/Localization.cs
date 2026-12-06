@@ -497,9 +497,9 @@ public static class Localization
         ["health.still"] = ("{0} did not start, so you are still on {1}.", "{0} لم تبدأ، فأنت لا تزال على {1}."),
 
         // the poster on a card: a small all-caps kicker, a large title, one line under it
-        ["card.eyebrow.teleport"] = ("BIG FILES, NO RESTARTS", "ملفات كبيرة، بدون إعادة تشغيل"),
-        ["card.title.teleport"] = ("Move it once", "انقلها مرة واحدة"),
-        ["card.sub.teleport"] = ("Copy, verify, resume. If it stops, it picks up where it stopped.", "انسخ، تحقّق، وكمّل. ولو وقف يرجع من حيث وقف."),
+        ["card.eyebrow.transfer"] = ("BIG FILES, NO RESTARTS", "ملفات كبيرة، بدون إعادة تشغيل"),
+        ["card.title.transfer"] = ("Move it once", "انقلها مرة واحدة"),
+        ["card.sub.transfer"] = ("Copy, verify, resume. If it stops, it picks up where it stopped.", "انسخ، تحقّق، وكمّل. ولو وقف يرجع من حيث وقف."),
         ["card.eyebrow.project-archiver"] = ("KEEP EVERYTHING", "احتفظ بكل حاجة"),
         ["card.title.project-archiver"] = ("Your archive, rebuilt", "أرشيفك، مبني من جديد"),
         ["card.sub.project-archiver"] = ("Archive a project and restore it in one pass.", "أرشفة المشروع واسترجاعه مرة واحدة."),

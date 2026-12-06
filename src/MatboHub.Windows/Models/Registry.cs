@@ -61,7 +61,7 @@ public static class AppRegistry
     /// never offered as an app of its own: the rename is the app moving, not a second app.
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string> Retired =
-        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["transfer"] = "teleport" };
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Every app the Hub works from: the ones compiled into this build, plus any the catalog
@@ -129,8 +129,8 @@ public static class AppRegistry
         },
         new RegistryEntry
         {
-            Id = "teleport",
-            Name = "Teleport",
+            Id = "transfer",
+            Name = "Transfer",
             Description = "Copy, verify, resume",
             DescriptionLong = "Copy files and folders with a queue that resumes, verifies every file, and asks before it fixes anything.",
             Glyph = "\uE8AB",
@@ -151,8 +151,8 @@ public static class AppRegistry
                 "الفشل جملة واحدة: ما حدث، وما سيحدث بعده، وزر واحد. والملف المفتوح في برنامج آخر يُعاد تلقائيًا.",
                 "المصدر لا يُمسّ: لا يُحذف منه شيء ولا يُنقل."
             },
-            Notes = "Installs to Program Files\\MatboHub\\apps\\teleport.",
-            DataFolder = "Teleport"
+            Notes = "Installs to Program Files\\MatboHub\\apps\\transfer.",
+            DataFolder = "Transfer"
         },
         new RegistryEntry
         {

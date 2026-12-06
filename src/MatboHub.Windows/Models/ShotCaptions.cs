@@ -21,7 +21,7 @@ public static class ShotCaptions
             ("Watch the scan count what it finds", "شاهد الفحص يعدّ ما يجده"),
             ("Restore it later, exactly as it was", "استعده لاحقًا كما كان تمامًا")
         },
-        ["teleport"] = new[]
+        ["transfer"] = new[]
         {
             ("Pick the source and the destination", "اختر المصدر والوجهة"),
             ("Every file checked as it copies", "كل ملف يُفحص أثناء النسخ"),

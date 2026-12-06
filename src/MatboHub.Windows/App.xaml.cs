@@ -73,9 +73,10 @@ public partial class App : Application
         // Before the first log line: opening the log creates the new data folder, and the move
         // from the old one only runs when that folder is absent.
         Legacy.MigrateData();
-        // The app renamed from Transfer to Teleport. Its data folder, its install record and its
-        // version pointer move to the new id here, before anything reads them. Safe to run twice.
-        Legacy.MigrateRenamedApp();
+        // The rename of the file copier from Transfer to Teleport is not in this build: the app
+        // it renames has not shipped under its new name yet, and moving the install record to an
+        // id no release carries would leave the Hub listing an installed app as not installed.
+        // Legacy.MigrateRenamedApp() ships with that app's own release, and is tested either way.
         Log.Info("App: constructor, loading application resources");
         try
         {
