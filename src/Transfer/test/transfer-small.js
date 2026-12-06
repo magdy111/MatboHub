@@ -169,10 +169,15 @@ function longPathCause() {
 // w: who starts the drive wait, what the guard is for, and what happens when the folder is gone.
 async function driveWaitContract() {
   const t = fs.mkdtempSync(path.join(os.tmpdir(), 'trs-drive-'));
-  const src = path.join(t, 'src'), drive = path.join(t, 'drive'), dest = path.join(drive, 'shoot');
+  const windows = process.platform === 'win32';
+  const src = path.join(t, 'src'), drive = path.join(t, 'drive');
+  // A folder's mode bits do not make it read-only on Windows, so there the drive is made
+  // genuinely absent instead: a destination on a drive letter that does not exist. The same
+  // condition, produced rather than faked, and the same card and parking follow from it.
+  const dest = windows ? 'Q:\\shoot' : path.join(drive, 'shoot');
   fs.mkdirSync(src, { recursive: true }); fs.mkdirSync(drive, { recursive: true });
   for (let i = 0; i < 4; i++) fs.writeFileSync(path.join(src, `clip${i}.mov`), crypto.randomBytes(64 * 1024));
-  fs.chmodSync(drive, 0o555); // the drive is not writable
+  if (!windows) fs.chmodSync(drive, 0o555); // the drive is not writable
 
   const e = engineAt(t);
   e.driveWaitMs = 120;
@@ -195,6 +200,14 @@ async function driveWaitContract() {
   await e.waitForDrive(j, j.files);
   ok('drive: the guard keeps a second wait from starting', before === true && e.driveWait === true, String(e.driveWait));
 
+  if (windows) {
+    // Making the absent letter appear is not something a test can do on Windows, so the
+    // recovery half is skipped out loud instead of being asserted less and passing.
+    console.log('SKIP  drive: the wait carries on when the drive returns, and the card closes (a drive letter cannot be made to appear on Windows)');
+    fs.rmSync(t, { recursive: true, force: true });
+    return;
+  }
+
   fs.chmodSync(drive, 0o755);
   const until = Date.now() + 20000;
   while (Date.now() < until && e.state.job.state !== 'done') await sleep(100);
@@ -206,6 +219,11 @@ async function driveWaitContract() {
 
 // w2: the drive comes back to a folder that was there before and is gone now.
 async function driveFolderGone() {
+  if (process.platform === 'win32') {
+    console.log('SKIP  drive gone: the folder disappears mid-wait (a folder cannot be made unwritable on Windows)');
+    return;
+  }
+
   const t = fs.mkdtempSync(path.join(os.tmpdir(), 'trs-gone-'));
   const src = path.join(t, 'src'), drive = path.join(t, 'drive'), dest = path.join(drive, 'shoot');
   fs.mkdirSync(src, { recursive: true }); fs.mkdirSync(dest, { recursive: true });
