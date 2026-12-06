@@ -96,20 +96,9 @@ public sealed partial class MainWindow : Window
         // the window sat there as an empty shell until a click on the rail navigated by hand.
         try
         {
-            // The budget a frame has is the panel's own rate. Read once, here, where the window
-        // handle exists.
-        try
-        {
-            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
-            var info = Windows.Graphics.Display.DisplayInformation.CreateForWindowId(
-                Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hwnd));
-            if (info.RefreshRate > 1) PerfProbe.RefreshRate = info.RefreshRate;
-            Log.Info($"Perf: the panel reports {info.RefreshRate:0}Hz, so a frame has {1000.0 / info.RefreshRate:0.0}ms");
-        }
-        catch (Exception ex)
-        {
-            Log.Warn($"Perf: the refresh rate could not be read, assuming 60Hz ({ex.Message})");
-        }
+            // The budget a frame has is the panel's own rate, read from the window's display here,
+        // where the window handle exists.
+        PerfProbe.ReadRefreshRate(WinRT.Interop.WindowNative.GetWindowHandle(this));
 
         Navigate("home");
             Log.Info("MainWindow: first page navigated");

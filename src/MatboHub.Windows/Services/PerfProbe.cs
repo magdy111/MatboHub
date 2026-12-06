@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml.Media;
 
 namespace MatboHub.Services;
@@ -20,6 +21,37 @@ namespace MatboHub.Services;
 /// </summary>
 public static class PerfProbe
 {
+    [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr hwnd, IntPtr dc);
+    [DllImport("gdi32.dll")] private static extern int GetDeviceCaps(IntPtr dc, int index);
+
+    /// <summary>VREFRESH: the display's refresh rate in Hz, as the display driver reports it.</summary>
+    private const int VRefresh = 116;
+
+    /// <summary>
+    /// Reads the panel's rate from the window's own display. Nothing is assumed: a 120Hz panel
+    /// gets 8.3ms, a 60Hz panel 16.7ms. A headless or virtual display that will not answer
+    /// leaves the 60Hz default in place rather than reporting a budget it made up.
+    /// </summary>
+    public static void ReadRefreshRate(IntPtr hwnd)
+    {
+        try
+        {
+            var dc = GetDC(hwnd);
+            if (dc == IntPtr.Zero) return;
+
+            var hz = GetDeviceCaps(dc, VRefresh);
+            ReleaseDC(hwnd, dc);
+
+            if (hz > 1) RefreshRate = hz;
+            Log.Info($"Perf: the display reports {RefreshRate:0}Hz, so a frame has {1000.0 / RefreshRate:0.0}ms");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Perf: the refresh rate could not be read, keeping {RefreshRate:0}Hz ({ex.Message})");
+        }
+    }
+
     /// <summary>
     /// The panel's own rate, set once the window exists. The budget a frame has is whatever that
     /// rate allows - 16.7ms at 60Hz, 8.3ms at 120Hz - because measuring a 120Hz panel against
