@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T16:36:23.9544007Z",
+  "generated": "2026-12-06T16:52:09.0255370Z",
   "apps": [
     {
       "id": "appshub",
@@ -107,20 +107,20 @@
     },
     {
       "id": "video-assets",
-      "version": "0.1.4",
-      "tag": "video-assets-v0.1.4",
-      "asset": "videoassets-win-x64-0.1.4.zip",
+      "version": "0.1.5",
+      "tag": "video-assets-v0.1.5",
+      "asset": "videoassets-win-x64-0.1.5.zip",
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/video-assets-256.png",
       "screenshots": [
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/video-assets-1-scene.png",
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/video-assets-2-empty.png",
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/video-assets-3-notes.png"
       ],
-      "size": 11948345,
-      "sha256": "21f8c9355c33cffcb19758712bd87bb226d897dab4c4c35bcfb2d19f443ab616",
+      "size": 11955059,
+      "sha256": "8af091c32e6b817ad411a212cf6849711a29b07b35d097f8d2c1c54b25ffed5a",
       "prerelease": false,
-      "published": "2026-12-06T16:36:23.9334907Z",
-      "notes": "# 0.1.4\r\n\r\n- تُكتب الصورة المصغّرة في ملف مؤقت بجانب ذاكرتها ثم تُنقل إلى مكانها، فلا تُستخدم صورة ناقصة أبدًا.\r\n- يُكتب ملف الإعدادات في ملف مؤقت ثم يُستبدل بالقديم في خطوة واحدة، فلا يبقى ملف إعدادات نصف مكتوب.\r\n- يُحصي الفهرس المجلدات التي لم يستطع قراءتها، ويحفظ ما كان فيها بدل أن يحذفه من الفهرس.\r\n- يُعرض عدد تلك المجلدات على سطر الحالة، فيظهر أن جزءًا من المشروع لم يُقرأ بدل أن تبدو النافذة سليمة والتايلات فارغة.\r\n"
+      "published": "2026-12-06T16:52:09.0209010Z",
+      "notes": "# 0.1.5\r\n\r\n## العربية\r\n- صار التطبيق يتكلّم العربية بفصحى كاملة، مع زر تبديل بين العربية والإنجليزية داخل النافذة.\r\n- التبديل يقلب النافذة كلها: النصوص، والاتجاه من اليمين إلى اليسار، والقوائم والرسائل.\r\n- الاختيار يُحفظ، فيفتح التطبيق في المرة التالية باللغة التي اختارها.\r\n- فحص آلي يفشل البناء إذا ظهرت جملة في الواجهة بلا مقابل عربي.\r\n\r\n## إصلاحات\r\n- تُكتب الصورة المصغّرة في ملف مؤقت بجانب ذاكرتها ثم تُنقل إلى مكانها، فلا تُستخدم صورة ناقصة أبدًا.\r\n- يُكتب ملف الإعدادات في ملف مؤقت ثم يُستبدل بالقديم في خطوة واحدة.\r\n- يُحصى المجلد الذي لم يُقرأ، ويُحفظ ما كان فيه بدل حذفه من الفهرس، ويُعرض عدده على سطر الحالة.\r\n"
     }
   ]
 }

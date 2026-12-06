@@ -43,7 +43,7 @@ If you have an older copy called Apps Hub, run the new setup once and it replace
 | **MatboHub** | يعرض التطبيقات المتاحة وينزّلها | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.1.46) |
 | **Project Archiver** | يجمع مشروع فيديو مع وسائطه في أرشيف واحد (تجريبي) | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.8) |
 | **Transfer** | ينسخ الملفات الكبيرة مع إيقاف مؤقت واستئناف | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/transfer-v1.0.7) |
-| **Video Assets** | يعرض صور كل مشهد ومقاطعه بجانب نصه | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/video-assets-v0.1.4) |
+| **Video Assets** | يعرض صور كل مشهد ومقاطعه بجانب نصه | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/video-assets-v0.1.5) |
 
 </div>
 
@@ -52,7 +52,7 @@ If you have an older copy called Apps Hub, run the new setup once and it replace
 | **MatboHub** | Shows the available apps and downloads them | [Release](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.1.46) |
 | **Project Archiver** | Packs a video project with its media into one archive (beta) | [Release](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.8) |
 | **Transfer** | Copies large files with pause and resume | [Release](https://github.com/magdy111/MatboHub/releases/tag/transfer-v1.0.7) |
-| **Video Assets** | Shows each scene's images and clips beside its script | [Release](https://github.com/magdy111/MatboHub/releases/tag/video-assets-v0.1.4) |
+| **Video Assets** | Shows each scene's images and clips beside its script | [Release](https://github.com/magdy111/MatboHub/releases/tag/video-assets-v0.1.5) |
 
 ## التفاصيل | Details
 
@@ -98,8 +98,8 @@ Copies large files with pause and resume, and lists anything that failed to copy
 
 <div dir="rtl">
 
-يفتح مجلد مشروع الفيديو، ويعرض لكل مشهد صوره ومقاطعه بجانب النص والملاحظة، مع المفضلة وما استُخدم. [التحميل](https://github.com/magdy111/MatboHub/releases/tag/video-assets-v0.1.4)
+يفتح مجلد مشروع الفيديو، ويعرض لكل مشهد صوره ومقاطعه بجانب النص والملاحظة، مع المفضلة وما استُخدم. [التحميل](https://github.com/magdy111/MatboHub/releases/tag/video-assets-v0.1.5)
 
 </div>
 
-Opens a video project folder and shows each scene's images and clips beside its script and a note, with favourites and what you already used. [Download](https://github.com/magdy111/MatboHub/releases/tag/video-assets-v0.1.4)
+Opens a video project folder and shows each scene's images and clips beside its script and a note, with favourites and what you already used. [Download](https://github.com/magdy111/MatboHub/releases/tag/video-assets-v0.1.5)
