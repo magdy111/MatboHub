@@ -33,7 +33,10 @@ public sealed class ThemesPage : Page
         };
 
         Build();
-        _ = LoadAppColoursAsync();
+        // Probe, this build only: the app colours are not read at all. Every short capture pass
+        // died on this page, and this is the only work it does that no other page does. If the
+        // page renders now, the colour load is what kills the process.
+        Log.Info("Themes: built without reading the app colours");
     }
 
     private void Build()
