@@ -5,6 +5,8 @@ const { Transfer } = require('./engine'), Log = require('./applog'), C = require
 function start(opts = {}) {
   Log.init(opts.version || require('../package.json').version);
   Log.info('app started');
+  // A report that was queued while the machine was offline has waited long enough.
+  Log.flush();
   const pick = opts.pick || (async () => null);
   const settings = Log.settings();
   const engine = new Transfer({
