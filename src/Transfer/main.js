@@ -9,6 +9,12 @@ const { createPasteHook } = require('./src/pastehook');
 const { appName } = require('./src/wintext');
 const { fits } = require('./src/screens');
 
+// A compositor that is not the stock one can keep the previous frame on screen while the
+// window is resized, which shows as text drawn twice for as long as the drag lasts.
+// TR_SOFT_COMPOSITE=1 draws the window in software instead of through the GPU. The copy
+// itself runs in its own process and is not affected either way.
+if (process.env.TR_SOFT_COMPOSITE === '1') app.disableHardwareAcceleration();
+
 process.on('uncaughtException', e => Log.error('uncaught: ' + (e && e.stack || e)));
 process.on('unhandledRejection', e => Log.error('unhandled: ' + (e && e.stack || e)));
 
