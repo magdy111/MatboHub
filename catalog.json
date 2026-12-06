@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T18:25:01.168Z",
+  "generated": "2026-12-06T19:25:59.091Z",
   "apps": [
     {
       "id": "appshub",
@@ -41,31 +41,31 @@
     },
     {
       "id": "matbo-hub",
-      "version": "0.1.49",
-      "tag": "matbo-hub-v0.1.49",
+      "version": "0.1.50",
+      "tag": "matbo-hub-v0.1.50",
       "platforms": [
         "windows-x64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.1.49.zip",
-          "size": 12387510,
-          "sha256": "c00bd9a12a50fccac25bbe3659530d0653aeebcdf53e718f1aa3abb3a8d69a80",
-          "setup": "MatboHub-Setup-0.1.49.exe",
-          "setupSize": 9488364,
-          "setupSha256": "397e6d0abb96d9799bd46636f60b14e635d3b9d7324c18c039f2251ee05e9970"
+          "asset": "matbohub-win-x64-0.1.50.zip",
+          "size": 12388787,
+          "sha256": "53832c9ba42218e4d20e5ebec559b4ee0d69c071ed6ddeefbaea3f87b90724c0",
+          "setup": "MatboHub-Setup-0.1.50.exe",
+          "setupSize": 9486732,
+          "setupSha256": "95b814f6887c5000b6cbf7199d1ba055d0038458d2cf978cc77c5e79e69d080e"
         }
       },
-      "asset": "matbohub-win-x64-0.1.49.zip",
-      "size": 12387510,
-      "sha256": "c00bd9a12a50fccac25bbe3659530d0653aeebcdf53e718f1aa3abb3a8d69a80",
+      "asset": "matbohub-win-x64-0.1.50.zip",
+      "size": 12388787,
+      "sha256": "53832c9ba42218e4d20e5ebec559b4ee0d69c071ed6ddeefbaea3f87b90724c0",
       "publicAsset": "",
       "publicSize": 0,
       "publicSha256": "",
       "prerelease": false,
-      "published": "2026-12-06T18:24:57Z",
-      "notes": "- Opening the Hub again while it is already running brings its window forward instead of doing nothing. The window is shown, restored if it was minimized, and put in front.\n- A start with Windows still asks for no window, so signing in does not pop the Hub onto the screen.",
-      "notesAr": "- فتح الهَب مرة أخرى وهو يعمل يعيد نافذته إلى المقدمة بدل ألا يحدث شيء. تُعرض النافذة، وتُستعاد إن كانت مصغّرة، وتُرفع إلى الأمام.\n- التشغيل مع بدء ويندوز لا يطلب نافذة، فلا يقتحم الهَب الشاشة عند تسجيل الدخول.",
+      "published": "2026-12-06T19:25:56Z",
+      "notes": "- Every button the Hub draws now has a name a screen reader can speak, and the name follows the language on screen: Arabic names in Arabic, English names in English.\n- The language switch, the search box and the back arrow now say what they do when read aloud.\n- A check now runs on every build, so a button that loses its name is caught before it ships.",
+      "notesAr": "- لكل زر في التطبيق الآن اسم ينطقه قارئ الشاشة، ويتبع لغة الواجهة: عربي مع العربية وإنجليزي مع الإنجليزية.\n- مفتاح اللغة ومربع البحث وسهم الرجوع صار كل منها يقول وظيفته عند القراءة الصوتية.\n- أضفنا فحصًا يجري مع كل بناء، فلا يمر زر فقد اسمه إلى الإصدار.",
       "screenshots": [],
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png",
       "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-card.png",
