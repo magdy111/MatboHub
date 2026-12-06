@@ -45,6 +45,10 @@ jobs:
         shell: bash
         run: node tests/hub-strings-lint/run.js
 
+      - name: XAML resource keys check
+        shell: bash
+        run: node tests/hub-xaml-resources/run.js
+
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v4
         with:
