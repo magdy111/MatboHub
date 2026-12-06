@@ -62,15 +62,28 @@ public static class FullReport
         body.Append(Facts(included));
         body.AppendLine();
 
+        var tails = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var source in Sources())
         {
             var text = Tail(source.Path, source.Lines);
+            tails[source.Label] = text;
             if (text.Length == 0) continue;
 
             included.Add(source.Label + " - " + Count(text) + " lines");
             body.AppendLine("--- " + source.Label + " ---");
             body.AppendLine(text);
             body.AppendLine();
+        }
+
+        var numbers = Hardware.Performance(
+            tails.TryGetValue("Hub log", out var hubLog) ? hubLog : "",
+            tails.TryGetValue("Transfer log", out var transferLog) ? transferLog : "");
+        if (numbers.Count > 0)
+        {
+            body.AppendLine("--- the app's own numbers ---");
+            foreach (var line in numbers) body.AppendLine(line);
+            body.AppendLine();
+            included.Add("The app's own numbers (frame time, transfer speed)");
         }
 
         var crash = Tail(Log.StartupErrorFile, CrashLines);
@@ -124,8 +137,16 @@ public static class FullReport
         var settings = Settings();
         if (settings.Length > 0) text.AppendLine("Settings: " + settings);
 
+        var hardware = Hardware.Lines();
+        if (hardware.Count > 0)
+        {
+            text.AppendLine();
+            text.AppendLine("Hardware:");
+            foreach (var line in hardware) text.AppendLine(line);
+        }
+
         included.Add("Windows, .NET and Windows App SDK versions");
-        included.Add("The display adapter and its driver version");
+        included.Add("The processor, memory, graphics adapter and driver, board and BIOS, disks, display and whether this is a virtual machine");
         included.Add("The version of every app installed on this machine");
         included.Add("The settings that change how the Hub behaves");
 
