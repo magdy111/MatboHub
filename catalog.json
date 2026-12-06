@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T01:59:45.917Z",
+  "generated": "2026-12-06T03:18:03.7509279Z",
   "apps": [
     {
       "id": "appshub",
@@ -101,33 +101,19 @@
     },
     {
       "id": "transfer",
-      "version": "1.0.4",
-      "tag": "transfer-v1.0.4",
-      "asset": "transfer-win-x64-1.0.4.zip",
+      "version": "1.0.5",
+      "tag": "transfer-v1.0.5",
+      "asset": "transfer-win-x64-1.0.5.zip",
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/transfer-256.png",
       "screenshots": [
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/transfer-1-main.png",
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/transfer-2-failures.png"
       ],
-      "size": 121017225,
-      "sha256": "3dc4656f1ec21f6c3b55aec6667f230bcca51e68ae8ae01b3d4c3426f1243459",
+      "size": 121063824,
+      "sha256": "62a60d5b27c7a16b2174c3df0a17af27764f918f833e466d0b0125f26758c888",
       "prerelease": false,
-      "published": "2026-12-05T13:11:11.7713556Z",
-      "notes": "# Transfer 1.0.4\r\n\r\n## English\r\n\r\n- Version 1.0.3 was never published: its release failed a timing check in the test before anything went out. 1.0.4 is the same fixes, so go straight from 1.0.2.\r\n- Adding files while a job runs appends them to that job.\r\n- One problem card per cause, with a count.\r\n- A copy that stopped on a conflict no longer leaves a half-copied file.\r\n- A missing destination is reported as the drive, not the source.\r\n- The promise of one more try, then a skip, is kept.\r\n- A copy cut short by a crash is not reported as a damaged file.\r\n- Pause also stops the verification read.\r\n- A new job cannot discard one whose worker is still running.\r\n- The drive card really waits for the drive.\r\n- A job with no destination, or one ready to start, no longer says \"copying\".\r\n- Paste in Explorer with no job id is left to Windows.\r\n\r\n## العربية\r\n\r\n- الإصدار 1.0.3 لم يُنشر قط: فشل إصداره في فحص توقيت داخل الاختبار قبل أن يخرج أي شيء. الإصدار 1.0.4 يحمل الإصلاحات نفسها، فالانتقال يكون مباشرة من 1.0.2.\r\n- إضافة ملفات أثناء عمل مهمة تُلحقها بالمهمة نفسها.\r\n- بطاقة مشكلة واحدة لكل سبب، مع العدد.\r\n- النسخ الذي توقف بسبب تعارض لم يعد يترك ملفًا منسوخًا ناقصًا.\r\n- غياب الوجهة يُبلَّغ عنه كقرص، لا كمصدر.\r\n- وعد المحاولة مرة أخرى ثم التخطي يُنفَّذ كما قيل.\r\n- النسخ الذي قطعه انهيار لا يُبلَّغ عنه كملف تالف.\r\n- الإيقاف المؤقت يوقف قراءة التحقق أيضًا.\r\n- المهمة الجديدة لا تُسقط مهمة ما زال عاملها يعمل.\r\n- بطاقة القرص تنتظر القرص فعلًا.\r\n- المهمة بلا وجهة أو الجاهزة للبدء لا تقول «جارٍ النسخ».\r\n- اللصق في المستكشف دون معرّف مهمة يُترك لويندوز.\r\n",
-      "platforms": [
-        "windows-x64"
-      ],
-      "downloads": {
-        "windows-x64": {
-          "asset": "transfer-win-x64-1.0.4.zip",
-          "size": 121017225,
-          "sha256": "3dc4656f1ec21f6c3b55aec6667f230bcca51e68ae8ae01b3d4c3426f1243459"
-        }
-      },
-      "publicAsset": "",
-      "publicSize": 0,
-      "publicSha256": "",
-      "notesAr": "- الإصدار 1.0.3 لم يُنشر قط: فشل إصداره في فحص توقيت داخل الاختبار قبل أن يخرج أي شيء. الإصدار 1.0.4 يحمل الإصلاحات نفسها، فالانتقال يكون مباشرة من 1.0.2.\n- إضافة ملفات أثناء عمل مهمة تُلحقها بالمهمة نفسها.\n- بطاقة مشكلة واحدة لكل سبب، مع العدد.\n- النسخ الذي توقف بسبب تعارض لم يعد يترك ملفًا منسوخًا ناقصًا.\n- غياب الوجهة يُبلَّغ عنه كقرص، لا كمصدر.\n- وعد المحاولة مرة أخرى ثم التخطي يُنفَّذ كما قيل.\n- النسخ الذي قطعه انهيار لا يُبلَّغ عنه كملف تالف.\n- الإيقاف المؤقت يوقف قراءة التحقق أيضًا.\n- المهمة الجديدة لا تُسقط مهمة ما زال عاملها يعمل.\n- بطاقة القرص تنتظر القرص فعلًا.\n- المهمة بلا وجهة أو الجاهزة للبدء لا تقول «جارٍ النسخ».\n- اللصق في المستكشف دون معرّف مهمة يُترك لويندوز."
+      "published": "2026-12-06T03:18:03.7436573Z",
+      "notes": "# Transfer 1.0.5\r\n\r\n## English\r\n\r\n- The job card draws speed against progress instead of a plain bar, so a copy that is moving slowly and a copy that has stopped look different at a glance.\r\n- A finished job no longer offers to change its destination, so a completed transfer cannot be pointed somewhere else after the fact.\r\n- Adding files while a job runs appends them to that job.\r\n- The tests wait for the state they are about instead of a fixed sleep, so they pass on a fast disk as well as a slow one.\r\n\r\n## العربية\r\n\r\n- بطاقة المهمة ترسم السرعة مقابل التقدّم بدل شريط عادي، فيظهر الفرق بنظرة بين نسخ يسير ببطء ونسخ توقّف.\r\n- المهمة المنتهية لم تعد تعرض تغيير وجهتها، فلا يمكن تحويل نسخ مكتمل إلى مكان آخر بعد انتهائه.\r\n- إضافة ملفات أثناء عمل مهمة تُلحقها بالمهمة نفسها.\r\n- الاختبارات تنتظر الحالة التي تخصّها بدل مهلة ثابتة، فتنجح على قرص سريع كما على بطيء.\r\n"
     },
     {
       "id": "video-assets",
