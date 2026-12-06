@@ -248,16 +248,29 @@ public static class InstallService
 
             if (Directory.Exists(target))
             {
+                // Renamed aside, never deleted in place: one locked file used to leave a
+                // half-deleted folder that the pointer still named.
                 Log.Info($"Install: replacing the existing {id} {version} folder");
-                try { Directory.Delete(target, true); }
+                var aside = target + ".old-" + DateTime.UtcNow.Ticks.ToString("x");
+                try { Directory.Move(target, aside); }
                 catch (Exception ex)
                 {
                     try { Directory.Delete(staging, true); } catch (Exception) { /* cleaned on the next try */ }
                     Log.Warn($"Install: the existing {id} {version} folder is in use ({ex.GetType().Name})");
                     return new InstallResult { Message = "This version is open right now. Close it and try again" };
                 }
+                try { Directory.Move(staging, target); }
+                finally
+                {
+                    // A folder Windows still holds stays behind under this name; it is not a
+                    // version name, so the version cleanup never mistakes it for one.
+                    try { Directory.Delete(aside, true); } catch (Exception) { }
+                }
             }
-            Directory.Move(staging, target);
+            else
+            {
+                Directory.Move(staging, target);
+            }
             Log.Info($"Install: extracted into {target}");
 
             var exe = FindExe(target, id);
