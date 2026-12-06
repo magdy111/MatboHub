@@ -132,7 +132,7 @@
                                        Style="{StaticResource TextCaptionStyle}" VerticalAlignment="Center" />
                             <TextBlock x:Name="BarInstalledText" Text="-" VerticalAlignment="Center"
                                        Style="{StaticResource TextBodyStyle}" />
-                            <TextBlock Tag="loc:detail.latest" Text="Latest" Opacity="0.65" Margin="{StaticResource MarginLeftM}"
+                            <TextBlock Tag="loc:detail.latest" Text="Latest" Opacity="0.65" Margin="12,0,0,0"
                                        Style="{StaticResource TextCaptionStyle}" VerticalAlignment="Center" />
                             <TextBlock x:Name="BarLatestText" Text="-" VerticalAlignment="Center"
                                        Style="{StaticResource TextBodyStyle}" />
