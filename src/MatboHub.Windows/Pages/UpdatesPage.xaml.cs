@@ -128,7 +128,6 @@ public sealed partial class UpdatesPage : Page
     {
         TransferCancel_Click(this, new RoutedEventArgs());
     }
-    }
 
     private void TransferCancel_Click(object sender, RoutedEventArgs e)
     {
