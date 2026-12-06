@@ -41,6 +41,7 @@ async function conflictKeepsNoPart() {
   await waitState(e, ['waiting', 'done']);
   const p = e.snapshot().problems[0];
   ok('conflict: parked on a decision', !!p && p.cause === 'conflict', p && p.cause);
+  ok('conflict: nothing was copied before the answer', !listing(dest).some(f => f.endsWith('.part')), listing(dest).join(','));
   await e.approve(p.id, 'keep-both');
   const j = await waitState(e, ['done', 'waiting']);
   const files = listing(dest);
