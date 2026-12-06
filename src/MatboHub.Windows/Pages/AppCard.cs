@@ -142,7 +142,7 @@ internal static class AppCard
             // told apart by shape first; only the update face carries colour, because that is
             // the one he must not miss, and nothing here waits on a hover.
             var label = ActionLabel(row);
-            var face = row.HasUpdate ? "\uE895" : string.IsNullOrEmpty(row.InstalledVersion) ? "\uE896" : "\uE768";
+            var face = ActionGlyph(row);
 
             var glyph = new FontIcon
             {
@@ -355,6 +355,14 @@ internal static class AppCard
 
     /// <summary>The panel edge, matching <see cref="Background"/>.</summary>
     public static Brush Stroke() => new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x3C, 0x3C, 0x3C));
+
+    /// <summary>
+    /// The glyph the action wears, in all three states: a download when the app is not here, a
+    /// pair of arrows when a newer version is waiting, a play when it is installed and current.
+    /// The card draws it alone and the hero draws it with the word, so it is one symbol.
+    /// </summary>
+    public static string ActionGlyph(AppRow row) =>
+        row.HasUpdate ? "\uE895" : string.IsNullOrEmpty(row.InstalledVersion) ? "\uE896" : "\uE768";
 
     public static string ActionLabel(AppRow row)
     {
