@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-05T13:12:53.1784527Z",
+  "generated": "2026-12-06T18:25:01.168Z",
   "apps": [
     {
       "id": "appshub",
@@ -35,43 +35,47 @@
           "publicSetupSize": 9339269,
           "publicSetupSha256": "f4f8f34cda08adf19200bbc302527be51af8af97a1b73c298b413b5aa55e98a8"
         }
-      }
+      },
+      "card": "",
+      "heroCard": ""
     },
     {
       "id": "matbo-hub",
-      "version": "0.1.34",
-      "tag": "matbo-hub-v0.1.34",
+      "version": "0.1.49",
+      "tag": "matbo-hub-v0.1.49",
       "platforms": [
         "windows-x64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.1.34.zip",
-          "size": 12240270,
-          "sha256": "300c95c3a0f42843db06ccf53dc97559eff0bfbad94281a4f23054aa035be551",
-          "setup": "MatboHub-Setup-0.1.34.exe",
-          "setupSize": 9377399,
-          "setupSha256": "306cf2d568f06b50f671e1152879547dd849efac0a87dbb4ef34499f3760d51d"
+          "asset": "matbohub-win-x64-0.1.49.zip",
+          "size": 12387510,
+          "sha256": "c00bd9a12a50fccac25bbe3659530d0653aeebcdf53e718f1aa3abb3a8d69a80",
+          "setup": "MatboHub-Setup-0.1.49.exe",
+          "setupSize": 9488364,
+          "setupSha256": "397e6d0abb96d9799bd46636f60b14e635d3b9d7324c18c039f2251ee05e9970"
         }
       },
-      "asset": "matbohub-win-x64-0.1.34.zip",
-      "size": 12240270,
-      "sha256": "300c95c3a0f42843db06ccf53dc97559eff0bfbad94281a4f23054aa035be551",
+      "asset": "matbohub-win-x64-0.1.49.zip",
+      "size": 12387510,
+      "sha256": "c00bd9a12a50fccac25bbe3659530d0653aeebcdf53e718f1aa3abb3a8d69a80",
       "publicAsset": "",
       "publicSize": 0,
       "publicSha256": "",
       "prerelease": false,
-      "published": "2026-12-05T12:12:22Z",
-      "notes": "- Video Assets: a \"Panels in your editor\" section on the app page installs the panel for Premiere Pro and DaVinci Resolve if they are on the PC.",
-      "notesAr": "- Video Assets: قسم «البانلات في برنامج المونتاج» في صفحة التطبيق يثبّت البانل في Premiere Pro وDaVinci Resolve إن كانا موجودين على الجهاز.",
+      "published": "2026-12-06T18:24:57Z",
+      "notes": "- Opening the Hub again while it is already running brings its window forward instead of doing nothing. The window is shown, restored if it was minimized, and put in front.\n- A start with Windows still asks for no window, so signing in does not pop the Hub onto the screen.",
+      "notesAr": "- فتح الهَب مرة أخرى وهو يعمل يعيد نافذته إلى المقدمة بدل ألا يحدث شيء. تُعرض النافذة، وتُستعاد إن كانت مصغّرة، وتُرفع إلى الأمام.\n- التشغيل مع بدء ويندوز لا يطلب نافذة، فلا يقتحم الهَب الشاشة عند تسجيل الدخول.",
       "screenshots": [],
-      "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png"
+      "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png",
+      "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-card.png",
+      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-hero.png"
     },
     {
       "id": "project-archiver",
-      "version": "0.2.6",
-      "tag": "project-archiver-v0.2.6",
-      "asset": "projectarchiver-win-x64-0.2.6.zip",
+      "version": "0.2.8",
+      "tag": "project-archiver-v0.2.8",
+      "asset": "projectarchiver-win-x64-0.2.8.zip",
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/project-archiver-256.png",
       "screenshots": [
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/project-archiver-1-scan.png",
@@ -79,44 +83,92 @@
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/project-archiver-3-resolve.png",
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/project-archiver-4-settings.png"
       ],
-      "size": 119075370,
-      "sha256": "038a652575922671edd807476d6f9dd2b072c4e20e642ffbc15b8dd7dc55f248",
+      "size": 119083552,
+      "sha256": "639357f7841db01ec4ae620410bf6e195bd6dc02093001d1017a0e79dd64b842",
       "prerelease": false,
-      "published": "2026-12-05T13:06:50.8660494Z",
-      "notes": "# Project Archiver 0.2.6\r\n\r\n## English\r\n\r\n- Version 0.2.5 was never published: its release failed a check on one spacing value before anything went out. 0.2.6 is the same fixes with that corrected, so go straight from 0.2.4.\r\n- A failed run removes its part file and closes the output, so nothing is left behind.\r\n- Restore checks the project entry against the manifest before writing anything.\r\n- The native dialogs and the window title follow the app language.\r\n\r\n## العربية\r\n\r\n- الإصدار 0.2.5 لم يُنشر قط: فشل إصداره في فحص قيمة تباعد واحدة قبل أن يخرج أي شيء. الإصدار 0.2.6 يحمل الإصلاحات نفسها بعد تصحيح ذلك، فالانتقال يكون مباشرة من 0.2.4.\r\n- التشغيل الذي يفشل يحذف ملفه الجزئي ويغلق المخرج فلا يبقى شيء خلفه.\r\n- الاستعادة تتحقق من مدخل المشروع مقابل البيان قبل أن تكتب أي شيء.\r\n- النوافذ الأصلية وعنوان النافذة يتبعان لغة التطبيق.\r\n\n\n---\n\nProject Archiver - تعليمات التشغيل / How to use\r\n===============================================\r\n\r\nقبل البدء\r\n- نسخة تجريبية. اعمل دائمًا على نسخة من مشروعك، لا على الأصل.\r\n- التطبيق لا يحتاج إلى تثبيت ولا إلى صلاحيات مسؤول.\r\n\r\n1. فك الضغط والتشغيل\r\n- فك ضغط الملف في مجلد تستطيع الكتابة فيه، مثل سطح المكتب أو المستندات، وليس Program Files.\r\n- شغّل ProjectArchiver.exe.\r\n- عند أول تشغيل يظهر تحذير ويندوز لأن النسخة غير موقّعة: اضغط More info ثم Run anyway.\r\n\r\n2. اختيار المشروع\r\n- من صفحة \"أرشفة\"، اسحب ملف المشروع إلى المربع أو اضغط \"اختيار ملف المشروع\".\r\n- الصيغ المدعومة: ‎.prproj لـ Premiere Pro، و‎.aep و‎.aepx لـ After Effects، و‎.drp لـ DaVinci Resolve.\r\n- الضغط: بلا ضغط (الافتراضي)، أو متوازن، أو أصغر حجم. ملف المشروع نفسه يُخزَّن دائمًا بلا ضغط ليبقى بايتًا ببايت، وتقدير المساحة يبقى على الحجم قبل الضغط.\r\n- يعرض التطبيق عدد الملفات المستخدمة وغير المستخدمة والمفقودة وحجم الوسائط، ثم سطر \"ما جرى التحقق منه وعلى ماذا\". اقرأه قبل المتابعة.\r\n\r\n3. الأرشفة\r\n- اضغط \"ابدأ الأرشفة\" واختر مكان حفظ الأرشيف، وهو ملف ‎.zip.\r\n- ينسخ التطبيق الوسائط المستخدمة فقط، ويتحقق من كل ملف بعد النسخ إذا كان مفتاح التحقق مفعّلًا.\r\n- لا يعدّل ملف المشروع الأصلي ولا أي ملف وسائط.\r\n\r\n4. الاستعادة\r\n- من صفحة \"استعادة\": اختر الأرشيف، ثم مجلد الاستعادة، ثم \"ابدأ الاستعادة\".\r\n- تُكتب الوسائط داخل مجلد Media.\r\n- في Premiere Pro و After Effects يُكتب المشروع المعاد ربطه في أعلى المجلد، ويُحفظ الأصل دون تعديل في مجلد Original.\r\n- في DaVinci Resolve لا يُعدّل ملف ‎.drp إطلاقًا: يُنسخ كما هو، ثم تفتحه وتوجّه البرنامج إلى مجلد الوسائط باستخدام الملف Media-map.txt.\r\n- إذا وُجد في الوجهة ملف مختلف عن الأرشيف يتوقف التطبيق ويسألك: الاحتفاظ بالنسختين، أو الاستبدال، أو الإلغاء. لا يُستبدل شيء دون قرارك.\r\n\r\n5. الإعدادات: السجل والتقرير التلقائي\r\n- \"تسجيل ما يجري في التطبيق\": يكتب سجلًا على جهازك في المجلد ‎%LOCALAPPDATA%\\ProjectArchiver\\logs.\r\n- \"إرسال تقرير تلقائي\": عند حدوث عطل يُرسل تقريرًا قصيرًا إلى خادم خاص بنا حتى نعرف مكان المشكلة.\r\n- ما يُرسل: إصدار التطبيق، وإصدار ويندوز، والعملية، والمرحلة التي توقف عندها، والأعداد، ونطاق الحجم، وكود الخطأ ورسالته، وآخر أسطر السجل.\r\n- ما لا يُرسل: أسماء ملفاتك، ولا مساراتها، ولا اسم المستخدم، ولا اسم الجهاز، ولا أي وسائط.\r\n- أوقف المفتاح فلا يُرسل شيء إطلاقًا، ويبقى السجل على جهازك.\r\n- كل ما يكتبه التطبيق على جهازك في مجلد واحد: ‎%LOCALAPPDATA%\\ProjectArchiver.\r\n\r\n6. ما لم يُختبر بعد\r\n- لم يُفتح أي مشروع داخل Premiere Pro أو After Effects أو DaVinci Resolve.\r\n- لا ملف ‎.aepx حقيقي، ولا ملف ‎.drp يشير إلى فيديو، ولا مشاريع كبيرة (عدة جيجابايت).\r\n- إذا توقفت العملية، أرسل لنا التقرير التلقائي أو ملف السجل، وسنعرف مكان المشكلة.\r\n\r\n---------------------------------------------------------------------\r\n\r\nBefore you start\r\n- This is a beta. Always work on a copy of your project, never on the original.\r\n- The app needs no installation and no administrator rights.\r\n\r\n1. Unzip and run\r\n- Unzip the file into a folder you can write to, such as the Desktop or Documents, not Program Files.\r\n- Run ProjectArchiver.exe.\r\n- On first run Windows shows a warning because the build is not code-signed: click More info, then Run anyway.\r\n\r\n2. Choosing a project\r\n- On the Archive page, drag the project file onto the box, or click \"Choose project file\".\r\n- Supported formats: .prproj for Premiere Pro, .aep and .aepx for After Effects, .drp for DaVinci Resolve.\r\n- Compression: store (the default), balanced, or smallest. The project file itself is always stored uncompressed so it stays byte for byte, and the space estimate stays on the uncompressed size.\r\n- The app shows how many files are used, unused and missing, the media size, and a line saying what was verified and on what. Read it before you continue.\r\n\r\n3. Archiving\r\n- Click \"Start archiving\" and choose where to save the archive, a .zip file.\r\n- The app copies only the media the project uses, and verifies every file after copying if the verify switch is on.\r\n- It never modifies the original project file or any media file.\r\n\r\n4. Restoring\r\n- On the Restore page: choose the archive, choose the restore folder, then \"Start restoring\".\r\n- Media is written into a Media folder.\r\n- For Premiere Pro and After Effects the relinked project is written at the top of the folder, and the untouched original is kept in the Original folder.\r\n- For DaVinci Resolve the .drp is never modified: it is copied byte for byte, and you open it and point Resolve at the media folder using Media-map.txt.\r\n- If a file at the destination differs from the archive, the app stops and asks: keep both, replace, or cancel. Nothing is replaced without your answer.\r\n\r\n5. Settings: the log and the auto-report\r\n- \"Log what the app is doing\": writes a log on your machine in %LOCALAPPDATA%\\ProjectArchiver\\logs.\r\n- \"Send an automatic report\": when something fails, sends a short report to our own server so we can find the problem.\r\n- What it sends: app version, Windows version, the operation, the stage it reached, counts, a size range, the error code and message, and the last lines of the log.\r\n- What it does not send: your file names, your paths, your user name, your machine name, or any media.\r\n- Switch it off and nothing is sent at all; the log stays on your machine.\r\n- Everything the app writes on your machine lives in one folder: %LOCALAPPDATA%\\ProjectArchiver.\r\n\r\n6. What has not been tested yet\r\n- No project has been opened inside Premiere Pro, After Effects or DaVinci Resolve.\r\n- No real .aepx file, no .drp that references video, and no large (multi-GB) project.\r\n- If an operation fails, send us the automatic report or the log file and we will find where it broke.\r\n\r\n"
+      "published": "2026-12-06T16:28:19.0655734Z",
+      "notes": "# 0.2.8\r\n\r\n- تنظيف ملفات «.part» يتعرّف على أي ملف ينتهي بـ«.zip.part»، لا على الاسم الذي يكتبه التطبيق وحده، فلا تبقى بقايا أرشيفات أخرى في مجلد الوجهة.\r\n- الاستعادة تحذف ملف «.part» الذي تركه استعادة توقفت في منتصفها، بدل أن يبقى نسخة ثانية من الأرشيف.\r\n- تعرض النافذة «جارٍ القراءة…» أثناء فحص المشروع، فلا تبدو واقفة بلا سبب على المشاريع الكبيرة.\r\n\n\n---\n\nProject Archiver - تعليمات التشغيل / How to use\r\n===============================================\r\n\r\nقبل البدء\r\n- نسخة تجريبية. اعمل دائمًا على نسخة من مشروعك، لا على الأصل.\r\n- التطبيق لا يحتاج إلى تثبيت ولا إلى صلاحيات مسؤول.\r\n\r\n1. فك الضغط والتشغيل\r\n- فك ضغط الملف في مجلد تستطيع الكتابة فيه، مثل سطح المكتب أو المستندات، وليس Program Files.\r\n- شغّل ProjectArchiver.exe.\r\n- عند أول تشغيل يظهر تحذير ويندوز لأن النسخة غير موقّعة: اضغط More info ثم Run anyway.\r\n\r\n2. اختيار المشروع\r\n- من صفحة \"أرشفة\"، اسحب ملف المشروع إلى المربع أو اضغط \"اختيار ملف المشروع\".\r\n- الصيغ المدعومة: ‎.prproj لـ Premiere Pro، و‎.aep و‎.aepx لـ After Effects، و‎.drp لـ DaVinci Resolve.\r\n- الضغط: بلا ضغط (الافتراضي)، أو متوازن، أو أصغر حجم. ملف المشروع نفسه يُخزَّن دائمًا بلا ضغط ليبقى بايتًا ببايت، وتقدير المساحة يبقى على الحجم قبل الضغط.\r\n- يعرض التطبيق عدد الملفات المستخدمة وغير المستخدمة والمفقودة وحجم الوسائط، ثم سطر \"ما جرى التحقق منه وعلى ماذا\". اقرأه قبل المتابعة.\r\n\r\n3. الأرشفة\r\n- اضغط \"ابدأ الأرشفة\" واختر مكان حفظ الأرشيف، وهو ملف ‎.zip.\r\n- ينسخ التطبيق الوسائط المستخدمة فقط، ويتحقق من كل ملف بعد النسخ إذا كان مفتاح التحقق مفعّلًا.\r\n- لا يعدّل ملف المشروع الأصلي ولا أي ملف وسائط.\r\n\r\n4. الاستعادة\r\n- من صفحة \"استعادة\": اختر الأرشيف، ثم مجلد الاستعادة، ثم \"ابدأ الاستعادة\".\r\n- تُكتب الوسائط داخل مجلد Media.\r\n- في Premiere Pro و After Effects يُكتب المشروع المعاد ربطه في أعلى المجلد، ويُحفظ الأصل دون تعديل في مجلد Original.\r\n- في DaVinci Resolve لا يُعدّل ملف ‎.drp إطلاقًا: يُنسخ كما هو، ثم تفتحه وتوجّه البرنامج إلى مجلد الوسائط باستخدام الملف Media-map.txt.\r\n- إذا وُجد في الوجهة ملف مختلف عن الأرشيف يتوقف التطبيق ويسألك: الاحتفاظ بالنسختين، أو الاستبدال، أو الإلغاء. لا يُستبدل شيء دون قرارك.\r\n\r\n5. الإعدادات: السجل والتقرير التلقائي\r\n- \"تسجيل ما يجري في التطبيق\": يكتب سجلًا على جهازك في المجلد ‎%LOCALAPPDATA%\\ProjectArchiver\\logs.\r\n- \"إرسال تقرير تلقائي\": عند حدوث عطل يُرسل تقريرًا قصيرًا إلى خادم خاص بنا حتى نعرف مكان المشكلة.\r\n- ما يُرسل: إصدار التطبيق، وإصدار ويندوز، والعملية، والمرحلة التي توقف عندها، والأعداد، ونطاق الحجم، وكود الخطأ ورسالته، وآخر أسطر السجل.\r\n- ما لا يُرسل: أسماء ملفاتك، ولا مساراتها، ولا اسم المستخدم، ولا اسم الجهاز، ولا أي وسائط.\r\n- أوقف المفتاح فلا يُرسل شيء إطلاقًا، ويبقى السجل على جهازك.\r\n- كل ما يكتبه التطبيق على جهازك في مجلد واحد: ‎%LOCALAPPDATA%\\ProjectArchiver.\r\n\r\n6. ما لم يُختبر بعد\r\n- لم يُفتح أي مشروع داخل Premiere Pro أو After Effects أو DaVinci Resolve.\r\n- لا ملف ‎.aepx حقيقي، ولا ملف ‎.drp يشير إلى فيديو، ولا مشاريع كبيرة (عدة جيجابايت).\r\n- إذا توقفت العملية، أرسل لنا التقرير التلقائي أو ملف السجل، وسنعرف مكان المشكلة.\r\n\r\n---------------------------------------------------------------------\r\n\r\nBefore you start\r\n- This is a beta. Always work on a copy of your project, never on the original.\r\n- The app needs no installation and no administrator rights.\r\n\r\n1. Unzip and run\r\n- Unzip the file into a folder you can write to, such as the Desktop or Documents, not Program Files.\r\n- Run ProjectArchiver.exe.\r\n- On first run Windows shows a warning because the build is not code-signed: click More info, then Run anyway.\r\n\r\n2. Choosing a project\r\n- On the Archive page, drag the project file onto the box, or click \"Choose project file\".\r\n- Supported formats: .prproj for Premiere Pro, .aep and .aepx for After Effects, .drp for DaVinci Resolve.\r\n- Compression: store (the default), balanced, or smallest. The project file itself is always stored uncompressed so it stays byte for byte, and the space estimate stays on the uncompressed size.\r\n- The app shows how many files are used, unused and missing, the media size, and a line saying what was verified and on what. Read it before you continue.\r\n\r\n3. Archiving\r\n- Click \"Start archiving\" and choose where to save the archive, a .zip file.\r\n- The app copies only the media the project uses, and verifies every file after copying if the verify switch is on.\r\n- It never modifies the original project file or any media file.\r\n\r\n4. Restoring\r\n- On the Restore page: choose the archive, choose the restore folder, then \"Start restoring\".\r\n- Media is written into a Media folder.\r\n- For Premiere Pro and After Effects the relinked project is written at the top of the folder, and the untouched original is kept in the Original folder.\r\n- For DaVinci Resolve the .drp is never modified: it is copied byte for byte, and you open it and point Resolve at the media folder using Media-map.txt.\r\n- If a file at the destination differs from the archive, the app stops and asks: keep both, replace, or cancel. Nothing is replaced without your answer.\r\n\r\n5. Settings: the log and the auto-report\r\n- \"Log what the app is doing\": writes a log on your machine in %LOCALAPPDATA%\\ProjectArchiver\\logs.\r\n- \"Send an automatic report\": when something fails, sends a short report to our own server so we can find the problem.\r\n- What it sends: app version, Windows version, the operation, the stage it reached, counts, a size range, the error code and message, and the last lines of the log.\r\n- What it does not send: your file names, your paths, your user name, your machine name, or any media.\r\n- Switch it off and nothing is sent at all; the log stays on your machine.\r\n- Everything the app writes on your machine lives in one folder: %LOCALAPPDATA%\\ProjectArchiver.\r\n\r\n6. What has not been tested yet\r\n- No project has been opened inside Premiere Pro, After Effects or DaVinci Resolve.\r\n- No real .aepx file, no .drp that references video, and no large (multi-GB) project.\r\n- If an operation fails, send us the automatic report or the log file and we will find where it broke.\r\n\r\n",
+      "platforms": [
+        "windows-x64"
+      ],
+      "downloads": {
+        "windows-x64": {
+          "asset": "projectarchiver-win-x64-0.2.8.zip",
+          "size": 119083552,
+          "sha256": "639357f7841db01ec4ae620410bf6e195bd6dc02093001d1017a0e79dd64b842"
+        }
+      },
+      "publicAsset": "",
+      "publicSize": 0,
+      "publicSha256": "",
+      "notesAr": "",
+      "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/project-archiver-card.png",
+      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/project-archiver-hero.png"
     },
     {
       "id": "transfer",
-      "version": "1.0.4",
-      "tag": "transfer-v1.0.4",
-      "asset": "transfer-win-x64-1.0.4.zip",
+      "version": "1.0.7",
+      "tag": "transfer-v1.0.7",
+      "asset": "transfer-win-x64-1.0.7.zip",
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/transfer-256.png",
       "screenshots": [
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/transfer-1-main.png",
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/transfer-2-failures.png"
       ],
-      "size": 121017225,
-      "sha256": "3dc4656f1ec21f6c3b55aec6667f230bcca51e68ae8ae01b3d4c3426f1243459",
+      "size": 121064576,
+      "sha256": "9f426af4492fd752cb3aff8d7cd444311680ff05284f66faf1968dd9682e1e76",
       "prerelease": false,
-      "published": "2026-12-05T13:11:11.7713556Z",
-      "notes": "# Transfer 1.0.4\r\n\r\n## English\r\n\r\n- Version 1.0.3 was never published: its release failed a timing check in the test before anything went out. 1.0.4 is the same fixes, so go straight from 1.0.2.\r\n- Adding files while a job runs appends them to that job.\r\n- One problem card per cause, with a count.\r\n- A copy that stopped on a conflict no longer leaves a half-copied file.\r\n- A missing destination is reported as the drive, not the source.\r\n- The promise of one more try, then a skip, is kept.\r\n- A copy cut short by a crash is not reported as a damaged file.\r\n- Pause also stops the verification read.\r\n- A new job cannot discard one whose worker is still running.\r\n- The drive card really waits for the drive.\r\n- A job with no destination, or one ready to start, no longer says \"copying\".\r\n- Paste in Explorer with no job id is left to Windows.\r\n\r\n## العربية\r\n\r\n- الإصدار 1.0.3 لم يُنشر قط: فشل إصداره في فحص توقيت داخل الاختبار قبل أن يخرج أي شيء. الإصدار 1.0.4 يحمل الإصلاحات نفسها، فالانتقال يكون مباشرة من 1.0.2.\r\n- إضافة ملفات أثناء عمل مهمة تُلحقها بالمهمة نفسها.\r\n- بطاقة مشكلة واحدة لكل سبب، مع العدد.\r\n- النسخ الذي توقف بسبب تعارض لم يعد يترك ملفًا منسوخًا ناقصًا.\r\n- غياب الوجهة يُبلَّغ عنه كقرص، لا كمصدر.\r\n- وعد المحاولة مرة أخرى ثم التخطي يُنفَّذ كما قيل.\r\n- النسخ الذي قطعه انهيار لا يُبلَّغ عنه كملف تالف.\r\n- الإيقاف المؤقت يوقف قراءة التحقق أيضًا.\r\n- المهمة الجديدة لا تُسقط مهمة ما زال عاملها يعمل.\r\n- بطاقة القرص تنتظر القرص فعلًا.\r\n- المهمة بلا وجهة أو الجاهزة للبدء لا تقول «جارٍ النسخ».\r\n- اللصق في المستكشف دون معرّف مهمة يُترك لويندوز.\r\n"
+      "published": "2026-12-06T16:28:31Z",
+      "notes": "# 1.0.7\n\n- يُفحص اسم الملف في الوجهة قبل بدء النقل، فلا يُنقل ملف كامل ثم يُرفض بعد ذلك.\n- تُعدّ الملفات التي لم تُنقل وتُعرض على الشاشة، ومعها زر «إعادة المحاولة» يعيد الملفات الفاشلة والمتروكة إلى قائمة الانتظار.\n- زر «اختيار مجلد» بجانب زر الإضافة، فلا يبقى إضافة مجلد معتمدًا على السحب فقط.\n- التقرير الذي يُكتب أثناء انقطاع الشبكة يُرسل عند التشغيل التالي بدل أن يضيع.\n- تعود بطاقة القرص إلى الظهور إذا انتهت مدة الانتظار، فلا تبقى قائمة النقل معلّقة على بطاقة لا جواب لها.\n- لوحة الإعدادات تحبس التركيز داخلها ويغلقها زر Escape، وتصبح الصفحة التي تحتها غير قابلة للتفاعل.\n",
+      "platforms": [
+        "windows-x64"
+      ],
+      "downloads": {
+        "windows-x64": {
+          "asset": "transfer-win-x64-1.0.7.zip",
+          "size": 121064576,
+          "sha256": "9f426af4492fd752cb3aff8d7cd444311680ff05284f66faf1968dd9682e1e76"
+        }
+      },
+      "publicAsset": "",
+      "publicSize": 0,
+      "publicSha256": "",
+      "notesAr": "",
+      "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/transfer-card.png",
+      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/transfer-hero.png"
     },
     {
       "id": "video-assets",
-      "version": "0.1.2",
-      "tag": "video-assets-v0.1.2",
-      "asset": "videoassets-win-x64-0.1.2.zip",
+      "version": "0.1.6",
+      "tag": "video-assets-v0.1.6",
+      "asset": "videoassets-win-x64-0.1.6.zip",
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/video-assets-256.png",
       "screenshots": [
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/video-assets-1-scene.png",
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/video-assets-2-empty.png",
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/video-assets-3-notes.png"
       ],
-      "size": 11932318,
-      "sha256": "0d69ac9d8614ca60e3ac382039bd2641b185882ae1efa82a2daf0468c9940a86",
+      "size": 11956839,
+      "sha256": "f1e68838a7a4cb2c99954117a8f477356107677c20778d1dea9280f759258eab",
       "prerelease": false,
-      "published": "2026-12-05T13:12:53.1583714Z",
-      "notes": "# Video Assets 0.1.2\r\n\r\n## English\r\n\r\n- A picture belongs to one file, so two projects with the same file name no longer share a thumbnail.\r\n- Folders below the first level are indexed, and their files belong to the top folder's scene.\r\n- A folder added while a scan runs is indexed.\r\n- The grid fills while the scan is still running.\r\n- A missing index is read again instead of opening empty.\r\n- Removing a project saves its last edit first.\r\n- The index is saved atomically, one save at a time.\r\n\r\n## العربية\r\n\r\n- الصورة المصغّرة تخص ملفًا واحدًا، فمشروعان بملف بالاسم نفسه لم يعودا يتشاركان صورة.\r\n- المجلدات تحت المستوى الأول تُفهرس، وملفاتها تتبع مشهد المجلد الأعلى.\r\n- المجلد المضاف أثناء الفحص يُفهرس.\r\n- الشبكة تمتلئ والفحص لا يزال يعمل.\r\n- الفهرس المفقود يُقرأ من جديد بدل أن يُفتح فارغًا.\r\n- حذف مشروع يحفظ آخر تعديل عليه أولًا.\r\n- الفهرس يُحفظ دفعة واحدة، وحفظ واحد في كل مرة.\r\n"
+      "published": "2026-12-06T18:14:11.7313239Z",
+      "notes": "# 0.1.6\r\n\r\n## English\r\n- One copy runs at a time. A second launch no longer opens a second window that quietly overwrites the first one's notes and favourites: it asks the running copy for its window and leaves.\r\n- The window comes back to the front, restored if it was minimized, instead of doing nothing.\r\n- The lock is taken before the settings and the index are read, and released on exit, so a copy that crashed does not lock the app out.\r\n\r\n## العربية\r\n- نسخة واحدة تعمل في كل مرة. التشغيل الثاني لم يعد يفتح نافذة ثانية تمحو ملاحظات النافذة الأولى ومفضلتها في صمت: بل يطلب من النسخة العاملة نافذتها ثم ينسحب.\r\n- تعود النافذة إلى المقدمة، وتُستعاد إن كانت مصغّرة، بدل ألا يحدث شيء.\r\n- يُؤخذ القفل قبل قراءة الإعدادات والفهرس، ويُحرَّر عند الخروج، فلا تمنع نسخة تعطّلت التشغيل من جديد.\r\n",
+      "platforms": [
+        "windows-x64"
+      ],
+      "downloads": {
+        "windows-x64": {
+          "asset": "videoassets-win-x64-0.1.6.zip",
+          "size": 11956839,
+          "sha256": "f1e68838a7a4cb2c99954117a8f477356107677c20778d1dea9280f759258eab"
+        }
+      },
+      "publicAsset": "",
+      "publicSize": 0,
+      "publicSha256": "",
+      "notesAr": "- نسخة واحدة تعمل في كل مرة. التشغيل الثاني لم يعد يفتح نافذة ثانية تمحو ملاحظات النافذة الأولى ومفضلتها في صمت: بل يطلب من النسخة العاملة نافذتها ثم ينسحب.\n- تعود النافذة إلى المقدمة، وتُستعاد إن كانت مصغّرة، بدل ألا يحدث شيء.\n- يُؤخذ القفل قبل قراءة الإعدادات والفهرس، ويُحرَّر عند الخروج، فلا تمنع نسخة تعطّلت التشغيل من جديد.",
+      "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/video-assets-card.png",
+      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/video-assets-hero.png"
     }
   ]
 }

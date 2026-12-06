@@ -14,7 +14,7 @@
 
 يعمل MatboHub على ويندوز، وهو البرنامج الذي ينزّل بقية التطبيقات.
 
-1. افتح [صفحة الإصدار 0.1.34](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.1.34) ونزّل الملف `MatboHub-Setup-0.1.34.exe`.
+1. افتح [صفحة الإصدار 0.1.49](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.1.49) ونزّل الملف `MatboHub-Setup-0.1.49.exe`.
 2. شغّل الملف بنقرتين.
 3. إذا ظهرت نافذة زرقاء بعنوان **Windows protected your PC**، فاضغط **More info** ثم **Run anyway**. تظهر لأن البرنامج غير موقَّع رقميًا، وفي المرة الأولى فقط.
 4. إذا سألك ويندوز هل تسمح للتطبيق بإجراء تغييرات (UAC)، فاضغط **Yes**. هذا لازم لأن البرنامج يُثبَّت داخل مجلد Program Files.
@@ -26,7 +26,7 @@
 
 MatboHub runs on Windows. It downloads the other apps.
 
-1. Open the [0.1.34 release page](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.1.34) and download `MatboHub-Setup-0.1.34.exe`.
+1. Open the [0.1.49 release page](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.1.49) and download `MatboHub-Setup-0.1.49.exe`.
 2. Double-click the file.
 3. If a blue window titled **Windows protected your PC** appears, click **More info**, then **Run anyway**. It appears because the app is not code-signed, and only the first time.
 4. If Windows asks whether to allow the app to make changes (UAC), click **Yes**. This is needed because the app installs into the Program Files folder.
@@ -40,19 +40,19 @@ If you have an older copy called Apps Hub, run the new setup once and it replace
 
 | التطبيق | ما يفعله | التحميل |
 |---|---|---|
-| **MatboHub** | يعرض التطبيقات المتاحة وينزّلها | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.1.34) |
-| **Project Archiver** | يجمع مشروع فيديو مع وسائطه في أرشيف واحد (تجريبي) | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.6) |
-| **Teleport** | ينسخ الملفات الكبيرة مع إيقاف مؤقت واستئناف | [الإصدارات](https://github.com/magdy111/MatboHub/releases) |
-| **Video Assets** | يعرض صور كل مشهد ومقاطعه بجانب نصه | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/video-assets-v0.1.2) |
+| **MatboHub** | يعرض التطبيقات المتاحة وينزّلها | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.1.49) |
+| **Project Archiver** | يجمع مشروع فيديو مع وسائطه في أرشيف واحد (تجريبي) | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.8) |
+| **Transfer** | ينسخ الملفات الكبيرة مع إيقاف مؤقت واستئناف | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/transfer-v1.0.7) |
+| **Video Assets** | يعرض صور كل مشهد ومقاطعه بجانب نصه | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/video-assets-v0.1.6) |
 
 </div>
 
 | App | What it does | Get it |
 |---|---|---|
-| **MatboHub** | Shows the available apps and downloads them | [Release](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.1.34) |
-| **Project Archiver** | Packs a video project with its media into one archive (beta) | [Release](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.6) |
-| **Teleport** | Copies large files with pause and resume | [Releases](https://github.com/magdy111/MatboHub/releases) |
-| **Video Assets** | Shows each scene's images and clips beside its script | [Release](https://github.com/magdy111/MatboHub/releases/tag/video-assets-v0.1.2) |
+| **MatboHub** | Shows the available apps and downloads them | [Release](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.1.49) |
+| **Project Archiver** | Packs a video project with its media into one archive (beta) | [Release](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.8) |
+| **Transfer** | Copies large files with pause and resume | [Release](https://github.com/magdy111/MatboHub/releases/tag/transfer-v1.0.7) |
+| **Video Assets** | Shows each scene's images and clips beside its script | [Release](https://github.com/magdy111/MatboHub/releases/tag/video-assets-v0.1.6) |
 
 ## التفاصيل | Details
 
@@ -62,11 +62,11 @@ If you have an older copy called Apps Hub, run the new setup once and it replace
 
 <div dir="rtl">
 
-يعرض التطبيقات المتاحة، وينزّلها ويتحقق من سلامة كل ملف قبل تثبيته. [التحميل](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.1.34)
+يعرض التطبيقات المتاحة، وينزّلها ويتحقق من سلامة كل ملف قبل تثبيته. [التحميل](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.1.49)
 
 </div>
 
-Shows the available apps, downloads them and checks each file is intact before installing it. [Download](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.1.34)
+Shows the available apps, downloads them and checks each file is intact before installing it. [Download](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.1.49)
 
 ### Project Archiver
 
@@ -74,23 +74,23 @@ Shows the available apps, downloads them and checks each file is intact before i
 
 <div dir="rtl">
 
-يجمع مشروع Premiere Pro أو After Effects أو DaVinci Resolve مع الوسائط التي يستخدمها في أرشيف واحد، ويستعيده لاحقًا. نسخة تجريبية. [التحميل](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.6)
+يجمع مشروع Premiere Pro أو After Effects أو DaVinci Resolve مع الوسائط التي يستخدمها في أرشيف واحد، ويستعيده لاحقًا. نسخة تجريبية. [التحميل](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.8)
 
 </div>
 
-Packs a Premiere Pro, After Effects or DaVinci Resolve project together with the media it uses into one archive, and restores it later. Beta. [Download](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.6)
+Packs a Premiere Pro, After Effects or DaVinci Resolve project together with the media it uses into one archive, and restores it later. Beta. [Download](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.8)
 
-### Teleport
+### Transfer
 
-<img src="assets/icons/teleport-256.png" width="48" alt="Teleport icon">
+<img src="assets/icons/transfer-256.png" width="48" alt="Transfer icon">
 
 <div dir="rtl">
 
-ينسخ الملفات الكبيرة مع إيقاف مؤقت واستئناف، ويعرض قائمة بما فشل نسخه. [التحميل](https://github.com/magdy111/MatboHub/releases)
+ينسخ الملفات الكبيرة مع إيقاف مؤقت واستئناف، ويعرض قائمة بما فشل نسخه. [التحميل](https://github.com/magdy111/MatboHub/releases/tag/transfer-v1.0.7)
 
 </div>
 
-Copies large files with pause and resume, and lists anything that failed to copy. [Download](https://github.com/magdy111/MatboHub/releases)
+Copies large files with pause and resume, and lists anything that failed to copy. [Download](https://github.com/magdy111/MatboHub/releases/tag/transfer-v1.0.7)
 
 ### Video Assets
 
@@ -98,8 +98,8 @@ Copies large files with pause and resume, and lists anything that failed to copy
 
 <div dir="rtl">
 
-يفتح مجلد مشروع الفيديو، ويعرض لكل مشهد صوره ومقاطعه بجانب النص والملاحظة، مع المفضلة وما استُخدم. [التحميل](https://github.com/magdy111/MatboHub/releases/tag/video-assets-v0.1.2)
+يفتح مجلد مشروع الفيديو، ويعرض لكل مشهد صوره ومقاطعه بجانب النص والملاحظة، مع المفضلة وما استُخدم. [التحميل](https://github.com/magdy111/MatboHub/releases/tag/video-assets-v0.1.6)
 
 </div>
 
-Opens a video project folder and shows each scene's images and clips beside its script and a note, with favourites and what you already used. [Download](https://github.com/magdy111/MatboHub/releases/tag/video-assets-v0.1.2)
+Opens a video project folder and shows each scene's images and clips beside its script and a note, with favourites and what you already used. [Download](https://github.com/magdy111/MatboHub/releases/tag/video-assets-v0.1.6)
