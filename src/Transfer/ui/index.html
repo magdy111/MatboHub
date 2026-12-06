@@ -533,6 +533,9 @@ if (!isMini) {
   $('bDest').onclick = pickDest;
   $('bExp').onclick = () => { S.expanded = !S.expanded; render(); };
   $('bSettings').onclick = () => openSheet(true);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$('sheet').classList.contains('hide')) { e.preventDefault(); openSheet(false); }
+  });
   $('bSetClose').onclick = () => openSheet(false);
   const dz = $('empty');
   dz.ondragover = e => { e.preventDefault(); dz.classList.add('on'); };
@@ -543,6 +546,9 @@ if (!isMini) {
 }
 async function openSheet(on) {
   $('sheet').classList.toggle('hide', !on);
+  // The sheet is a layer, not a page: what is under it must not take the keyboard.
+  const under = [document.querySelector('main'), document.querySelector('footer'), document.querySelector('header')];
+  for (const el of under) if (el) el.inert = on;
   if (!on) return;
   const s = await post('/api/settings', {});
   S.settings = s;
