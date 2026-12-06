@@ -20,6 +20,9 @@ namespace MatboHub.Services;
 /// </summary>
 public static class CaptureMode
 {
+    /// <summary>The prefix the pictures are written under; empty for the normal pass.</summary>
+    private static string _prefix = "";
+
     /// <summary>The folder from the command line, or null when this is a normal start.</summary>
     public static string? FolderFrom(string[] args)
     {
@@ -33,8 +36,25 @@ public static class CaptureMode
         return string.IsNullOrWhiteSpace(folder) ? null : folder.Trim('"');
     }
 
+    /// <summary>
+    /// A prefix for the pictures' names, so a second capture of the same pages in a different
+    /// state lands beside the first instead of over it.
+    /// </summary>
+    private static string PrefixFrom(string[] args)
+    {
+        var index = Array.FindIndex(args, a => a.Equals("--capture-prefix", StringComparison.OrdinalIgnoreCase));
+        return index >= 0 && args.Length > index + 1 ? args[index + 1].Trim('"') : "";
+    }
+
+    /// <summary>Only the pages a state can be judged on, for a second pass through the same code.</summary>
+    private static bool QuickFrom(string[] args) =>
+        args.Any(a => a.Equals("--capture-quick", StringComparison.OrdinalIgnoreCase));
+
     public static async Task RunAsync(MainWindow window, string folder)
     {
+        var args = Environment.GetCommandLineArgs();
+        _prefix = PrefixFrom(args);
+        var quick = QuickFrom(args);
         var failed = 0;
         try
         {
@@ -46,6 +66,15 @@ public static class CaptureMode
             await SettleAsync(3200);
 
             failed += await ShotAsync(window, folder, "01-home", () => window.CaptureNavigate("home"));
+
+            // A short pass: the pages whose motion is the whole question, and nothing else.
+            if (quick)
+            {
+                failed += await ShotAsync(window, folder, "02-apps", () => window.CaptureNavigate("apps"));
+                failed += await ShotAsync(window, folder, "08-updates", () => window.CaptureNavigate("updates"));
+                Log.Info($"Capture: short pass done, {failed} page(s) failed");
+                Environment.Exit(failed == 0 ? 0 : 2);
+            }
 
             // The three card treatments, on the real Home page. Each one rebuilds the page,
             // because a treatment is chosen when the card is built.
@@ -169,7 +198,7 @@ public static class CaptureMode
             }
 
             var target = await StorageFolder.GetFolderFromPathAsync(folder);
-            var file = await target.CreateFileAsync(name + ".png", CreationCollisionOption.ReplaceExisting);
+            var file = await target.CreateFileAsync(_prefix + name + ".png", CreationCollisionOption.ReplaceExisting);
             using (var stream = await file.OpenAsync(FileAccessMode.ReadWrite))
             {
                 var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
@@ -178,7 +207,7 @@ public static class CaptureMode
                 await encoder.FlushAsync();
             }
 
-            Log.Info($"Capture: {name}.png {bitmap.PixelWidth}x{bitmap.PixelHeight}");
+            Log.Info($"Capture: {_prefix}{name}.png {bitmap.PixelWidth}x{bitmap.PixelHeight}");
             return 0;
         }
         catch (Exception ex)
