@@ -326,7 +326,12 @@ public sealed partial class UpdatesPage : Page
         var entry = AppRegistry.All.FirstOrDefault(e => string.Equals(e.Id, row.Id, StringComparison.OrdinalIgnoreCase));
         if (entry is null || !entry.HasRepo) return;
 
-        var url = Services.ReleasesClient.LatestPageUrl(entry.Repo);
+        // The tag, not /releases/latest: all the apps share one repository, so "latest" opens
+        // whichever of them published last. When the release was not read, the repository's
+        // own releases page is the honest fallback.
+        var url = string.IsNullOrEmpty(row.ReleaseTag)
+            ? $"https://github.com/{entry.Repo}/releases"
+            : $"https://github.com/{entry.Repo}/releases/tag/{row.ReleaseTag}";
         try
         {
             await Windows.System.Launcher.LaunchUriAsync(new Uri(url));

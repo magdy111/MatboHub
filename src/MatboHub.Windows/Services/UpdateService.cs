@@ -333,6 +333,7 @@ public sealed class UpdateService
             }
 
             row.AvailableVersion = release.Version;
+            row.ReleaseTag = release.Tag;
             row.FromCache = result?.FromCache ?? false;
 
             var asset = release.AppAsset(entry.Id);

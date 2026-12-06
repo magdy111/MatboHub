@@ -92,6 +92,12 @@ public sealed class AppRow
     /// <summary>True when this row came from the saved catalog rather than the network.</summary>
     public bool FromCache { get; set; }
 
+    /// <summary>
+    /// The tag of the release this row describes. Every app lives in one repository, so
+    /// /releases/latest would open whichever app published last; the tag names this app's own.
+    /// </summary>
+    public string ReleaseTag { get; set; } = "";
+
     /// <summary>What the release says changed, shown before an update is taken.</summary>
     public string Notes { get; set; } = "";
 
