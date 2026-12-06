@@ -141,7 +141,8 @@ public sealed partial class AppsPage : Page
         {
             Body.Children.Add(SectionHead(Localization.T("apps.built"), Localization.T("home.openbuilder"),
                 () => App.Main?.ShowBuilder()));
-            Body.Children.Add(BuiltEmpty());
+            var built = LocalCatalog.All();
+            Body.Children.Add(built.Count == 0 ? BuiltEmpty() : BuiltList(built));
         }
 
         Body.Children.Add(Strip());
@@ -204,6 +205,47 @@ public sealed partial class AppsPage : Page
         grid.Children.Add(button);
 
         return grid;
+    }
+
+    /// <summary>
+    /// The apps the Builder made on this PC. The section used to say they would show up here and
+    /// then never list them, so a built app was only findable in the Builder. A card opens the
+    /// Builder, where an app that has no repository is managed.
+    /// </summary>
+    private FrameworkElement BuiltList(System.Collections.Generic.List<LocalApp> apps)
+    {
+        var stack = new StackPanel { Spacing = Tokens.SpaceS };
+        foreach (var app in apps)
+        {
+            var border = new Border
+            {
+                CornerRadius = new CornerRadius(Tokens.RadiusCard),
+                BorderThickness = new Thickness(1),
+                Padding = Tokens.CardPadding,
+                Background = AppCard.Background(),
+                BorderBrush = AppCard.Stroke()
+            };
+
+            var text = new StackPanel { Spacing = Tokens.SpaceXs };
+            text.Children.Add(new TextBlock
+            {
+                Text = string.IsNullOrWhiteSpace(app.Name) ? app.Id : app.Name,
+                FontSize = Tokens.TypeTitleSize,
+                FontWeight = Tokens.TypeTitleFontWeight
+            });
+            text.Children.Add(new TextBlock
+            {
+                Text = BuiltAppsText.Line(app.Version, app.BuiltAt),
+                FontSize = Tokens.TypeCaptionSize,
+                Opacity = 0.72
+            });
+
+            border.Child = text;
+            border.Tapped += (_, _) => App.Main?.ShowBuilder();
+            stack.Children.Add(border);
+        }
+
+        return stack;
     }
 
     private FrameworkElement BuiltEmpty()
