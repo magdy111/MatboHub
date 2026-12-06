@@ -75,23 +75,8 @@ public sealed partial class SettingsPage : Page, IPageRefresh
         var id = Workspace.CurrentId;
         if (string.IsNullOrEmpty(id)) return;
 
-        var removed = await Workspace.RemoveConfirmedAsync(id, async project =>
-        {
-            var dialog = new ContentDialog
-            {
-                Title = Loc.T("Remove this project from the list?"),
-                Content = Loc.F("\"{0}\" leaves the list. Its index file stays on the disk, so its notes and favourites are still there if you point the app at that folder again.", project?.Name ?? Loc.T("this project")),
-                PrimaryButtonText = Loc.T("Remove"),
-                CloseButtonText = Loc.T("Keep it"),
-                DefaultButton = ContentDialogButton.Close,
-                FlowDirection = Loc.Direction,
-                XamlRoot = XamlRoot
-            };
-            return await dialog.ShowAsync() == ContentDialogResult.Primary;
-        });
-
-        if (!removed) return;
-        Workspace.SetStatus("Removed from the list. Its notes and favourites are kept.");
+        Workspace.Remove(id);
+        Workspace.SetStatus(Loc.T("Removed from the list. Its notes and favourites are kept."));
         Refresh();
         App.Main?.ShowScene("");
     }

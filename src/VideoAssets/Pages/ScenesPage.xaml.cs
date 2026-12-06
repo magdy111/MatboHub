@@ -104,24 +104,7 @@ public sealed partial class ScenesPage : Page, IPageRefresh
         try
         {
             var index = Workspace.Current;
-            var projects = Workspace.Settings.Projects;
-            var project = projects.FirstOrDefault(p => p.Id == Workspace.Settings.CurrentId) ?? projects.FirstOrDefault();
-
-            // Three states, not two: no project at all (the first-run card), a project whose
-            // folder is not there any more (renamed or moved outside the app), and a project
-            // that can be read. The middle one used to show the first-run card, which told him
-            // to choose a folder as if he had never chosen one.
-            var hasList = project is not null && projects.Count > 0;
-            var missingPath = hasList && !Directory.Exists(project!.Folder) ? project.Folder : null;
-            var missing = missingPath is not null;
-            var hasProject = hasList && !missing && index is not null;
-
-            MissingState.Visibility = missing ? Visibility.Visible : Visibility.Collapsed;
-            if (missing)
-            {
-                MissingTitle.Text = Loc.F("The folder for \"{0}\" is not where it was", project!.Name ?? Loc.T("this project"));
-                MissingPath.Text = missingPath;
-            }
+            var hasProject = index is not null && Workspace.Settings.Projects.Count > 0 && Directory.Exists(index.Folder);
 
             _hasProject = hasProject;
             EmptyState.Visibility = hasProject ? Visibility.Collapsed : Visibility.Visible;
@@ -523,42 +506,6 @@ public sealed partial class ScenesPage : Page, IPageRefresh
     {
         Log.Info("Scenes: read the folder again");
         await Workspace.RescanAsync();
-        Reload();
-    }
-
-    // The folder moved: point the project at it again, keeping the id, the notes and the
-    // favourites, and read it from the new place.
-    private async void LocateFolder_Click(object sender, RoutedEventArgs e)
-    {
-        if (App.Main is null) return;
-
-        Log.Info("Scenes: locate the folder");
-        var id = Workspace.Settings.CurrentId;
-        var folder = await Pickers.FolderAsync(App.Main);
-        if (string.IsNullOrEmpty(folder)) return;
-
-        await Workspace.RelinkAsync(id, folder);
-        Reload();
-    }
-
-    private async void RemoveMissing_Click(object sender, RoutedEventArgs e)
-    {
-        Log.Info("Scenes: remove the missing project");
-        var id = Workspace.Settings.CurrentId;
-        await Workspace.RemoveConfirmedAsync(id, async project =>
-        {
-            var dialog = new ContentDialog
-            {
-                Title = Loc.T("Remove this project from the list?"),
-                Content = Loc.F("\"{0}\" leaves the list. Its index file stays on the disk, so its notes and favourites are still there if you point the app at that folder again.", project?.Name ?? Loc.T("this project")),
-                PrimaryButtonText = Loc.T("Remove"),
-                CloseButtonText = Loc.T("Keep it"),
-                DefaultButton = ContentDialogButton.Close,
-                FlowDirection = Loc.Direction,
-                XamlRoot = XamlRoot
-            };
-            return await dialog.ShowAsync() == ContentDialogResult.Primary;
-        });
         Reload();
     }
 
