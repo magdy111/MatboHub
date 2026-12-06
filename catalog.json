@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T06:43:36.326Z",
+  "generated": "2026-12-06T06:55:56.269Z",
   "apps": [
     {
       "id": "appshub",
@@ -39,31 +39,31 @@
     },
     {
       "id": "matbo-hub",
-      "version": "0.1.42",
-      "tag": "matbo-hub-v0.1.42",
+      "version": "0.1.43",
+      "tag": "matbo-hub-v0.1.43",
       "platforms": [
         "windows-x64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.1.42.zip",
-          "size": 12346101,
-          "sha256": "ffc29c032514eb920654a761a72e5c3405c99dbca0f72509f7b4b8a65130f9e1",
-          "setup": "MatboHub-Setup-0.1.42.exe",
-          "setupSize": 9446619,
-          "setupSha256": "660ed47ad02ebcbfa9335920148fa1577b90322c1a204b5ac8ffe65893523ebc"
+          "asset": "matbohub-win-x64-0.1.43.zip",
+          "size": 12346194,
+          "sha256": "9e44349c12f236f0242e8f9d97e82f34ac49375cfc488a2f0ee32ea147f0f899",
+          "setup": "MatboHub-Setup-0.1.43.exe",
+          "setupSize": 9456913,
+          "setupSha256": "af17d338d061bfc47f9616de090792d5a3d63daabc169e215bfaba5233cedb21"
         }
       },
-      "asset": "matbohub-win-x64-0.1.42.zip",
-      "size": 12346101,
-      "sha256": "ffc29c032514eb920654a761a72e5c3405c99dbca0f72509f7b4b8a65130f9e1",
+      "asset": "matbohub-win-x64-0.1.43.zip",
+      "size": 12346194,
+      "sha256": "9e44349c12f236f0242e8f9d97e82f34ac49375cfc488a2f0ee32ea147f0f899",
       "publicAsset": "",
       "publicSize": 0,
       "publicSha256": "",
       "prerelease": false,
-      "published": "2026-12-06T06:43:33Z",
-      "notes": "- Every app under the first row is the same size now, and the band along the bottom edge of a card carries the icon, the name, what the app does and the one action, in the same place on every card.\n- A card takes its colour from the app's own icon, so each app looks like itself instead of every card wearing the same ground.\n- The action on a card is compact, which leaves the description enough room to be read whole.\n- The app page draws again: it asked for a style key that did not exist, which stopped the page before it could open.\n- The build now fails if any screen asks for a style key that does not exist.",
-      "notesAr": "- كل تطبيق تحت الصف الأول بقى بنفس الحجم، والشريط على الحافة السفلية للكارت فيه الأيقونة والاسم ووصف التطبيق والزر الواحد، في المكان نفسه على كل كارت.\n- لون الكارت بقى من أيقونة التطبيق نفسه، فكل تطبيق يبان بشكله بدل ما كل الكروت تاخد نفس الأرضية.\n- الزر على الكارت بقى صغير، فبقي للوصف متسع يكفي لقراءته كاملًا.\n- صفحة التطبيق بترسم تاني: كانت بتطلب مفتاح تنسيق غير موجود، وكان ده بيوقف الصفحة قبل ما تفتح.\n- البيلد بيفشل دلوقتي لو أي شاشة طلبت مفتاح تنسيق غير موجود.",
+      "published": "2026-12-06T06:55:51Z",
+      "notes": "- The action on a card is one flat white disc with the glyph cut into it in dark ink: a download arrow when the app is not here, a pair of circular arrows when a newer version is waiting, and a window with an arrow leaving it when the app is installed and current. The hero's button carries the same glyph, followed by its word.\n- Moving between pages slides and fades in the direction you are going, in 150 to 200 milliseconds, and it follows the system setting for reduced motion.\n- Cards answer the pointer: they lift and brighten a little under it, press down when pressed, and take a focus ring around the action disc when reached from the keyboard.\n- An app keeps its card colour from one launch to the next. The colour was being worked out from a value that changes every time the Hub starts, so the same app could come up in a different colour on the next launch; it is now pinned to the app itself.",
+      "notesAr": "- الزر على الكارت بقى قرص أبيض مسطح، والرمز محفور فيه بلون غامق: سهم لتحت لو التطبيق مش موجود، وسهمان دائريان لو فيه إصدار أحدث، ونافذة بسهم خارج منها لو التطبيق متسطّب وحديث. وزر الصدر فيه نفس الرمز وبعده الكلمة.\n- التنقل بين الصفحات بقى فيه انزلاق وتلاشي في اتجاه الانتقال، بين 150 و200 مللي ثانية، وبيحترم إعداد النظام لتقليل الحركة.\n- الكروت بترد على المؤشر: بترتفع وتفتح شوية لما تقف عليها، وبتنزل لما تضغط، وحلقة التركيز بتظهر حوالين قرص الزر لما توصلها بالكيبورد.\n- لون كارت التطبيق بقى ثابت من مرة تشغيل للتانية. اللون كان بيتحسب من قيمة بتتغير كل مرة يفتح فيها الهب، فكان ممكن نفس التطبيق يطلع بلون مختلف في التشغيل اللي بعده؛ دلوقتي اللون مربوط بالتطبيق نفسه.",
       "screenshots": [],
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png"
     },
