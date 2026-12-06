@@ -260,19 +260,15 @@ public sealed class HeroCarousel : Grid
             HorizontalAlignment = HorizontalAlignment.Left,
             // The same glyph the card wears, with the word after it: the symbol is the constant
             // everywhere, and the word is the hero's privilege because it is the one place on
-            // the page with room for it. A bare glyph on a card this size would look lost.
+            // the page with room for it. Drawn from the card's own path, so the stroke weight is
+            // the same on both.
             Content = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
                 Spacing = 8,
                 Children =
                 {
-                    new FontIcon
-                    {
-                        Glyph = AppCard.ActionGlyph(row),
-                        FontSize = 16,
-                        Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xA8, 0x40, 0x1A))
-                    },
+                    AppCard.ActionGlyphPath(row, 16, Windows.UI.Color.FromArgb(255, 0xA8, 0x40, 0x1A)),
                     new TextBlock
                     {
                         Text = AppCard.ActionLabel(row),

@@ -7,6 +7,8 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Microsoft.UI.Xaml.Shapes;
+using Windows.Foundation;
 using Microsoft.UI.Text;
 
 namespace MatboHub.Pages;
@@ -168,13 +170,11 @@ internal static class AppCard
             // button again. The faces are told apart by shape alone: every disc is the same flat
             // white, and nothing here waits on a hover.
             var label = ActionLabel(row);
-            var face = ActionGlyph(row);
 
-            var glyph = new FontIcon
-            {
-                Glyph = face,
-                FontSize = wide ? 20 : 17
-            };
+            // The three faces are drawn, not typed: a font glyph cannot be made heavier, and the
+            // line inside the disc has to be thick enough to read at 34 points and stay crisp at
+            // 200 percent. Vector paths take a stroke weight and scale with the display.
+            var glyph = ActionGlyphPath(row, wide ? 20 : 17, Windows.UI.Color.FromArgb(255, 0x1B, 0x1B, 0x1B));
 
             // The disc: flat white with the glyph cut into it in dark ink, the same family as the
             // white pill it replaced, only round and small. One disc for all three faces: the
@@ -190,10 +190,6 @@ internal static class AppCard
                 Width = wide ? 38 : 34,
                 Height = wide ? 38 : 34
             };
-
-            // A fixed dark ink, not a translucent white: the disc is white on every card colour,
-            // so the glyph has to be legible at 34 points on all of them.
-            glyph.Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x1B, 0x1B, 0x1B));
 
             var button = new Button
             {
@@ -444,16 +440,130 @@ internal static class AppCard
     public static Brush Stroke() => new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x3C, 0x3C, 0x3C));
 
     /// <summary>
+    /// The face of the action, drawn as a path in a 24 unit box so its stroke can be set rather
+    /// than inherited. Dark ink on the white disc, round caps and joins, and the same weight on
+    /// all three faces so they read as one family.
+    /// </summary>
+    public static FrameworkElement ActionGlyphPath(AppRow row, double size, Windows.UI.Color ink)
+    {
+        var path = new Path
+        {
+            Stroke = new SolidColorBrush(ink),
+            StrokeThickness = 2.6,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
+            StrokeLineJoin = PenLineJoin.Round,
+            Data = GlyphGeometry(row)
+        };
+
+        return new Viewbox
+        {
+            Width = size,
+            Height = size,
+            Stretch = Stretch.Uniform,
+            Child = path
+        };
+    }
+
+    private static Geometry GlyphGeometry(AppRow row)
+    {
+        if (row.HasUpdate) return RefreshGlyph();
+        if (string.IsNullOrEmpty(row.InstalledVersion)) return DownloadGlyph();
+        return LaunchGlyph();
+    }
+
+    /// <summary>An arrow down onto a line: the app is not here and can be taken.</summary>
+    private static Geometry DownloadGlyph()
+    {
+        var g = new PathGeometry();
+        g.Figures.Add(Line(12, 3.4, 12, 15.4));
+        g.Figures.Add(Polyline(6.8, 10.6, 12, 16, 17.2, 10.6));
+        g.Figures.Add(Line(5, 20.4, 19, 20.4));
+        return g;
+    }
+
+    /// <summary>A window with an arrow leaving it: the app is here and opens in its own window.</summary>
+    private static Geometry LaunchGlyph()
+    {
+        var g = new PathGeometry();
+        g.Figures.Add(Polyline(15.4, 9.2, 15.4, 19.6, 4.4, 19.6, 4.4, 8.6, 9.6, 8.6));
+        g.Figures.Add(Line(10.6, 13.4, 19.4, 4.6));
+        g.Figures.Add(Polyline(13.6, 4.6, 19.4, 4.6, 19.4, 10.4));
+        return g;
+    }
+
+    /// <summary>Two arcs, each with its own head, going round: a newer version is waiting.</summary>
+    private static Geometry RefreshGlyph()
+    {
+        var g = new PathGeometry();
+        AddArc(g, 132);
+        AddArc(g, -48);
+        return g;
+    }
+
+    private static void AddArc(PathGeometry geometry, double startDegrees)
+    {
+        const double cx = 12, cy = 12, radius = 6.4, sweep = 148;
+        var a0 = startDegrees * Math.PI / 180;
+        var a1 = (startDegrees + sweep) * Math.PI / 180;
+
+        var from = new Point(cx + radius * Math.Cos(a0), cy + radius * Math.Sin(a0));
+        var to = new Point(cx + radius * Math.Cos(a1), cy + radius * Math.Sin(a1));
+
+        var arc = new PathFigure { StartPoint = from, IsClosed = false, IsFilled = false };
+        arc.Segments.Add(new ArcSegment
+        {
+            Point = to,
+            Size = new Size(radius, radius),
+            IsLargeArc = false,
+            SweepDirection = SweepDirection.Clockwise
+        });
+        geometry.Figures.Add(arc);
+
+        // The head sits on the end of the arc and turns back against the direction of travel, so
+        // it points the way the arrow goes round.
+        var tx = -Math.Sin(a1);
+        var ty = Math.Cos(a1);
+        const double head = 3.4;
+        foreach (var turn in new[] { 2.6, -2.6 })
+        {
+            var hx = to.X - (tx * Math.Cos(turn) - ty * Math.Sin(turn)) * head;
+            var hy = to.Y - (tx * Math.Sin(turn) + ty * Math.Cos(turn)) * head;
+            geometry.Figures.Add(Line(hx, hy, to.X, to.Y));
+        }
+    }
+
+    private static PathFigure Line(double x1, double y1, double x2, double y2)
+    {
+        var figure = new PathFigure { StartPoint = new Point(x1, y1), IsClosed = false, IsFilled = false };
+        figure.Segments.Add(new LineSegment { Point = new Point(x2, y2) });
+        return figure;
+    }
+
+    private static PathFigure Polyline(params double[] points)
+    {
+        var figure = new PathFigure
+        {
+            StartPoint = new Point(points[0], points[1]),
+            IsClosed = false,
+            IsFilled = false
+        };
+
+        for (var i = 2; i + 1 < points.Length; i += 2)
+        {
+            figure.Segments.Add(new LineSegment { Point = new Point(points[i], points[i + 1]) });
+        }
+
+        return figure;
+    }
+
+    /// <summary>
     /// The glyph the action wears, in all three states: a download when the app is not here, a
     /// pair of circular arrows when a newer version is waiting, a window with an arrow leaving it
     /// when it is installed and current. The card draws it alone and the hero draws it with the
-    /// word, so it is one symbol. The open face used to be a chevron, which at this size read as
-    /// moving forward through the Hub rather than launching something; a window with an arrow out
-    /// of it says the app opens as its own window, which is what pressing it does.
+    /// word, so it is one symbol. The shapes live in DownloadGlyph, RefreshGlyph and LaunchGlyph
+    /// so the stroke weight is set once and the three faces stay one family.
     /// </summary>
-    public static string ActionGlyph(AppRow row) =>
-        row.HasUpdate ? "\uE895" : string.IsNullOrEmpty(row.InstalledVersion) ? "\uE896" : "\uE8A7";
-
     public static string ActionLabel(AppRow row)
     {
         if (row.HasUpdate) return Localization.T("action.update");
