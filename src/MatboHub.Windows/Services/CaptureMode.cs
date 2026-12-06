@@ -1,3 +1,4 @@
+using Matbo.Design;
 using System;
 using System.Runtime.InteropServices;
 using System.Linq;
@@ -51,10 +52,36 @@ public static class CaptureMode
     private static bool QuickFrom(string[] args) =>
         args.Any(a => a.Equals("--capture-quick", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// Which page to render in: "light", "tint", or anything else for the dark one he has always
+    /// had. A picture of the light page is the only proof that the light page works, so the pass
+    /// exists as a capture state rather than as a setting to be described.
+    /// </summary>
+    private static string? ThemeFrom(string[] args)
+    {
+        var index = Array.FindIndex(args, a => a.Equals("--capture-theme", StringComparison.OrdinalIgnoreCase));
+        return index >= 0 && args.Length > index + 1 ? args[index + 1].Trim('"') : null;
+    }
+
+    /// <summary>The page a capture pass is rendered in.</summary>
+    private static ThemeSpec SpecFor(string? theme)
+    {
+        if (string.Equals(theme, "light", StringComparison.OrdinalIgnoreCase)) return ThemeSpec.LightDefault;
+        if (string.Equals(theme, "tint", StringComparison.OrdinalIgnoreCase))
+        {
+            // A fixed card colour, so the picture is the same one every build.
+            return PaletteMath.TintOrFallback(PaletteMath.Parse("#45a1bb"), false, ThemeSpec.Dark);
+        }
+        return ThemeSpec.Dark;
+    }
+
     public static async Task RunAsync(MainWindow window, string folder)
     {
         var args = Environment.GetCommandLineArgs();
         _prefix = PrefixFrom(args);
+
+        var theme = ThemeFrom(args);
+        if (theme is not null) window.CaptureTheme(SpecFor(theme));
         var quick = QuickFrom(args);
         var failed = 0;
         try

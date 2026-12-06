@@ -358,6 +358,18 @@ jobs:
             [HubAnim]::SystemParametersInfo(0x1042, 0, [ref]$on, 3) | Out-Null
           }
 
+          # The same pages in the light page and in a page tinted from a card colour. Neither is
+          # proven by a description, so both are rendered and uploaded beside the dark ones.
+          foreach ($theme in @('light', 'tint')) {
+            Write-Host "== capture: the $theme page =="
+            $t = Start-Process -FilePath $exe -ArgumentList '--capture', $out, '--capture-quick', '--capture-theme', $theme, '--capture-prefix', "$theme-" -PassThru
+            if (-not $t.WaitForExit(150000)) {
+              Write-Host "the $theme capture did not finish, stopping it"
+              try { $t.Kill() } catch { }
+            }
+            Write-Host "$theme capture exited $($t.ExitCode)"
+          }
+
           Write-Host '== capture: what was written =='
           Get-ChildItem $out -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  $($_.Name)  $($_.Length) bytes" }
 

@@ -886,6 +886,15 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>Opens one of the rail's pages for a capture.</summary>
+    /// <summary>Put a page in force for a capture pass, without navigating or saving anything.</summary>
+    public void CaptureTheme(ThemeSpec spec)
+    {
+        Palette.Use(spec);
+        RootGrid.RequestedTheme = spec.Light ? ElementTheme.Light : ElementTheme.Dark;
+        RootGrid.Background = new SolidColorBrush(Palette.Bg);
+        ThemeStore.Publish(spec);
+    }
+
     public void CaptureNavigate(string tag) => Navigate(tag);
 
     /// <summary>Opens one app's page, the way the lists do.</summary>
