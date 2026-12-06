@@ -418,7 +418,9 @@ public sealed partial class MainWindow : Window
         var page = tag switch
         {
             "home" => typeof(HomePage),
-            "updates" => typeof(UpdatesPage),
+            // Updates is no longer a page of its own: it is the Apps page with its Updates
+            // chip on, so an old call to it lands there and shows the same list.
+            "updates" => typeof(AppsPage),
             "settings" => typeof(SettingsPage),
             "builder" => BuilderGate.IsUnlocked() ? typeof(BuilderPage) : typeof(AppsPage),
             _ => typeof(AppsPage)
@@ -428,6 +430,8 @@ public sealed partial class MainWindow : Window
         {
             ContentFrame.Navigate(page);
         }
+
+        if (tag == "updates" && ContentFrame.Content is Pages.AppsPage apps) apps.ShowUpdatesFilter();
 
         ContentFrame.BackStack.Clear();
         UpdateRail();
@@ -447,6 +451,9 @@ public sealed partial class MainWindow : Window
 
     /// <summary>Open the apps page from anywhere.</summary>
     public void ShowApps() => Navigate("apps");
+
+    /// <summary>Open the apps page on its Updates chip, which is where updates live now.</summary>
+    public void ShowUpdates() => Navigate("updates");
 
     /// <summary>The tree the capture mode renders. Only that mode uses it.</summary>
     public FrameworkElement CaptureRoot => RootGrid;
@@ -487,16 +494,18 @@ public sealed partial class MainWindow : Window
     /// <summary>Presses the Updates page's own cancel, for a capture of a transfer running.</summary>
     public bool CapturePressCancel()
     {
-        if (ContentFrame.Content is not Pages.UpdatesPage page) return false;
+        if (ContentFrame.Content is not Pages.AppsPage page) return false;
         page.CapturePressCancel();
         return true;
     }
 
+    /// <summary>Opens the updates list, which is the Apps page on its Updates chip.</summary>
+    public void CaptureUpdates() => Navigate("updates");
+
     private void UpdateRail()
     {
         Paint(HomeNav, HomeIcon, HomeLabel, _current == "home");
-        Paint(AppsNav, AppsIcon, AppsLabel, _current == "apps");
-        Paint(UpdatesNav, UpdatesIcon, UpdatesLabel, _current == "updates");
+        Paint(AppsNav, AppsIcon, AppsLabel, _current == "apps" || _current == "updates");
         Paint(BuilderNav, BuilderIcon, BuilderLabel, _current == "builder");
         Paint(SettingsNav, SettingsIcon, SettingsLabel, _current == "settings");
     }

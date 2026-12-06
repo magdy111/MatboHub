@@ -71,7 +71,7 @@ public static class CaptureMode
             if (quick)
             {
                 failed += await ShotAsync(window, folder, "02-apps", () => window.CaptureNavigate("apps"));
-                failed += await ShotAsync(window, folder, "08-updates", () => window.CaptureNavigate("updates"));
+                failed += await ShotAsync(window, folder, "08-updates", () => window.CaptureUpdates());
                 Log.Info($"Capture: short pass done, {failed} page(s) failed");
                 Environment.Exit(failed == 0 ? 0 : 2);
             }
@@ -115,7 +115,7 @@ public static class CaptureMode
                 // really takes the no-SDK branch.
                 failed += await ShotAsync(window, folder, "09-builder-no-sdk", () =>
                 {
-                    window.CaptureNavigate("updates");
+                    window.CaptureUpdates();
                     window.CaptureNavigate("builder");
                 });
             }
@@ -126,7 +126,7 @@ public static class CaptureMode
 
             // The Updates page carries the catalog trust line: which catalog is in use, and how
             // far it can be trusted. It is a page of its own, so it gets its own picture.
-            failed += await ShotAsync(window, folder, "08-updates", () => window.CaptureNavigate("updates"));
+            failed += await ShotAsync(window, folder, "08-updates", () => window.CaptureUpdates());
 
             // The same page with a transfer actually running. The bytes come from a source on
             // this machine that serves them slowly: the app's own engine opens the sockets,
@@ -240,7 +240,7 @@ public static class CaptureMode
         var temp = Path.Combine(Path.GetTempPath(), "matbohub-capture-transfer");
         try { if (Directory.Exists(temp)) Directory.Delete(temp, true); } catch { }
 
-        window.CaptureNavigate("updates");
+        window.CaptureUpdates();
         await SettleAsync(1200);
 
         _ = TransferService.StartAsync("matbo-hub", "MatboHub", "0.1.41", release, asset, temp);

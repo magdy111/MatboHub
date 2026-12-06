@@ -261,6 +261,13 @@
                             <Button x:Name="RemoveButton" Tag="loc:detail.remove" Content="Remove"
                                     Click="Remove_Click" HorizontalAlignment="Stretch" Margin="{StaticResource MarginTopXs}"
                                     Visibility="Collapsed" />
+                            <!-- The release page the Updates row menu used to offer. It lives here
+                                 now, beside the facts it belongs to, and only when the app has a
+                                 repository to open. -->
+                            <HyperlinkButton x:Name="ReleaseLink" Tag="loc:updates.action.release"
+                                             Content="Release page" Click="ReleaseLink_Click" Padding="0"
+                                             HorizontalAlignment="Left" Margin="{StaticResource MarginTopXs}"
+                                             Visibility="Collapsed" />
                         </StackPanel>
                     </Border>
                 </StackPanel>

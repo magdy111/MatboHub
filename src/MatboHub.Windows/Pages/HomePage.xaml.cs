@@ -244,6 +244,7 @@ public sealed partial class HomePage : Page
     private void Open(string tag)
     {
         if (tag == "apps") App.Main?.ShowApps();
+        else if (tag == "updates") App.Main?.ShowUpdates();
     }
 
     private void OpenApp(AppRow row)

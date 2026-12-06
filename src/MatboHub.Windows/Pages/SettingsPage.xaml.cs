@@ -276,7 +276,7 @@ public sealed partial class SettingsPage : Page
         if (_publicTarget is null) return;
 
         if (_publicTarget.Length > 0) Frame.Navigate(typeof(AppDetailPage), _publicTarget);
-        else Frame.Navigate(typeof(UpdatesPage));
+        else App.Main?.ShowUpdates();
     }
 
     /// <summary>

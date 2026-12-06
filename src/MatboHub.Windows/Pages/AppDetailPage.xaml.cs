@@ -221,6 +221,10 @@ public sealed partial class AppDetailPage : Page
         _id = e.Parameter as string ?? AppRegistry.All.FirstOrDefault()?.Id ?? "";
         App.LastDetailId = _id;
         _entry = AppRegistry.All.FirstOrDefault(x => x.Id == _id);
+
+        // The release page is offered only where there is a repository behind the app.
+        ReleaseLink.Visibility = _entry?.HasRepo == true ? Visibility.Visible : Visibility.Collapsed;
+
         _ = LoadAsync();
     }
 
@@ -890,6 +894,21 @@ public sealed partial class AppDetailPage : Page
     }
 
     private void Open_Click(object sender, RoutedEventArgs e) => OpenApp();
+
+    private async void ReleaseLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (_entry is null || !_entry.HasRepo) return;
+
+        var url = Services.ReleasesClient.LatestPageUrl(_entry.Repo);
+        try
+        {
+            await Windows.System.Launcher.LaunchUriAsync(new Uri(url));
+        }
+        catch (Exception ex)
+        {
+            Services.Log.Warn($"Could not open {url}: {ex.Message}");
+        }
+    }
 
     private void OpenApp()
     {

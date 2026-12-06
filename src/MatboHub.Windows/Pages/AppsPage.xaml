@@ -7,15 +7,95 @@
     <ScrollViewer Padding="{StaticResource PagePadding}" VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
         <StackPanel Spacing="{StaticResource SpaceXs}" HorizontalAlignment="Stretch">
-            <TextBlock Tag="loc:apps.title" Text="Apps" Style="{StaticResource TextHeadlineStyle}" />
-            <TextBlock Tag="loc:apps.sub" Text="Everything in the catalog, plus anything you built on this PC."
-                       Style="{StaticResource TextCaptionStyle}" Opacity="0.75" TextWrapping="Wrap" />
+
+            <!-- The title, and beside it everything that used to live on its own Updates page:
+                 the check, when it last ran, and how far the catalog in hand can be trusted.
+                 It is one page now, so these are the page's own health, shown in every filter. -->
+            <Grid ColumnSpacing="{StaticResource SpaceL}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Spacing="{StaticResource SpaceXs}" VerticalAlignment="Center">
+                    <TextBlock Tag="loc:apps.title" Text="Apps" Style="{StaticResource TextHeadlineStyle}" />
+                    <TextBlock Tag="loc:apps.sub" Text="Everything in the catalog, plus anything you built on this PC."
+                               Style="{StaticResource TextCaptionStyle}" Opacity="0.75" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource SpaceXs}">
+                    <TextBlock x:Name="StatusText" Tag="loc:shell.never" Text="Not checked yet" HorizontalAlignment="Right"
+                               Style="{StaticResource TextBodyStyle}" />
+                    <TextBlock x:Name="LastCheckedText" Tag="loc:updates.never" Text="Never checked" HorizontalAlignment="Right"
+                               Style="{StaticResource TextCaptionStyle}" Opacity="0.7" />
+                    <TextBlock x:Name="TrustText" HorizontalAlignment="Right" Visibility="Collapsed"
+                               Style="{StaticResource TextCaptionStyle}" Opacity="0.7" />
+                </StackPanel>
+
+                <Button x:Name="CheckButton" Grid.Column="2" Tag="loc:updates.checkall" Content="Check for updates"
+                        Click="CheckButton_Click" VerticalAlignment="Center" />
+            </Grid>
+
+            <ProgressBar x:Name="Busy" IsIndeterminate="True" Margin="{StaticResource MarginTopM}" Visibility="Collapsed" />
+
+            <!-- A transfer that started anywhere, from a card, a tile or the app's own page, is
+                 shown here while it runs: the same bar, speed and cancel the app page offers.
+                 It is above the list and outside the filter, so Cancel is reachable whatever the
+                 chips say. -->
+            <StackPanel x:Name="TransferPanel" Margin="{StaticResource MarginTopM}" Spacing="{StaticResource SpaceXs}" Visibility="Collapsed">
+                <Grid ColumnSpacing="{StaticResource SpaceM}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock x:Name="TransferTitle" Style="{StaticResource TextBodyStyle}"
+                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+
+                    <Button x:Name="TransferCancel" Grid.Column="1" Tag="loc:transfer.cancel" Content="Cancel"
+                            Click="TransferCancel_Click" Visibility="Collapsed" />
+                </Grid>
+
+                <Grid x:Name="TransferTrack" Height="4" CornerRadius="2"
+                      Background="{StaticResource ProgressTrackBrush}">
+                    <Border x:Name="TransferFill" HorizontalAlignment="Left" CornerRadius="2"
+                            Background="#FF4CC2FF" />
+                </Grid>
+                <TextBlock x:Name="TransferText" Opacity="0.7" Style="{StaticResource TextCaptionStyle}" />
+            </StackPanel>
 
             <StackPanel Orientation="Horizontal" Spacing="{StaticResource SpaceS}" Margin="{StaticResource MarginTopL}">
                 <ToggleButton x:Name="AllChip" Tag="loc:apps.all" Content="All" IsChecked="True" Click="Chip_Click" />
                 <ToggleButton x:Name="InstalledChip" Tag="loc:apps.installed" Content="Installed" Click="Chip_Click" />
                 <ToggleButton x:Name="UpdatesChip" Tag="loc:apps.updatesonly" Content="Updates" Click="Chip_Click" />
             </StackPanel>
+
+            <!-- Where the catalog comes from, said plainly, and never a dead end: no source, a
+                 check that failed with the release page one press away, or an offline answer
+                 that is the last good check. -->
+            <InfoBar x:Name="SourceBar" IsOpen="False" IsClosable="False" Margin="{StaticResource MarginTopL}"
+                     Severity="Warning" Title="No update source set yet"
+                     Message="Paste the catalog URL in Settings to turn checking on.">
+                <InfoBar.ActionButton>
+                    <Button x:Name="SourceAction" Tag="loc:updates.opensettings" Content="Open Settings" Click="OpenSettings_Click" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+
+            <InfoBar x:Name="CheckBar" IsOpen="False" IsClosable="False" Margin="{StaticResource MarginTopL}"
+                     Severity="Warning" Title="Could not check for updates" Message="">
+                <InfoBar.ActionButton>
+                    <Button x:Name="ReleaseAction" Tag="loc:updates.openrelease" Content="Open the release page" Click="OpenReleasePage_Click" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+
+            <InfoBar x:Name="OfflineBar" IsOpen="False" IsClosable="False" Margin="{StaticResource MarginTopL}"
+                     Severity="Informational" Title="Offline"
+                     Message="Everything here comes from the last check that worked." />
+
+            <TextBlock x:Name="UpdatesLine" Visibility="Collapsed" Margin="{StaticResource ListRowMargin}" TextWrapping="Wrap" Opacity="0.7"
+                       Style="{StaticResource TextCaptionStyle}"
+                       Tag="loc:updates.line" Text="Updates come straight from the repository's own releases. Nothing is sent anywhere." />
 
             <InfoBar x:Name="StatusBar" IsOpen="False" IsClosable="False" Severity="Informational"
                      Margin="{StaticResource MarginTopL}" />

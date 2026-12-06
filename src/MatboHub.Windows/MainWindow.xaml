@@ -56,15 +56,6 @@
                                            HorizontalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="UpdatesNav" Tag="updates" Click="Nav_Click" Background="Transparent"
-                                BorderThickness="0" Padding="0" Height="72" HorizontalAlignment="Stretch"
-                                HorizontalContentAlignment="Center">
-                            <StackPanel Spacing="5">
-                                <FontIcon x:Name="UpdatesIcon" Glyph="&#xE895;" FontSize="26" HorizontalAlignment="Center" />
-                                <TextBlock x:Name="UpdatesLabel" Tag="loc:nav.updates" Text="Updates" FontSize="13"
-                                           HorizontalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
                         <Button x:Name="BuilderNav" Tag="builder" Click="Nav_Click" Background="Transparent"
                                 BorderThickness="0" Padding="0" Height="72" HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Center">
