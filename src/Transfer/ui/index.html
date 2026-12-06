@@ -408,13 +408,13 @@ function render() {
   const bState = job.state + (job.dest ? '|d' : '|n');
   if (S.bState !== bState) {
     S.bState = bState;
-    if (job.state === 'running') { b.textContent = T[L].pause; b.onclick = () => post('/api/pause'); }
-    else if (job.state === 'paused') { b.textContent = T[L].resume; b.onclick = () => post('/api/resume'); }
-    else if (job.state === 'waiting') { b.textContent = T[L].resume; b.onclick = () => post('/api/resume'); }
+    if (job.state === 'running') { b.textContent = T[L].pause; b.onclick = () => postAct('/api/pause'); }
+    else if (job.state === 'paused') { b.textContent = T[L].resume; b.onclick = () => postAct('/api/resume'); }
+    else if (job.state === 'waiting') { b.textContent = T[L].resume; b.onclick = () => postAct('/api/resume'); }
     else if (!finished && !job.dest) { b.textContent = T[L].chooseDest; b.onclick = pickDest; }
-    else if (!finished) { b.textContent = T[L].start; b.onclick = () => post('/api/start'); }
+    else if (!finished) { b.textContent = T[L].start; b.onclick = () => postAct('/api/start'); }
     setText($('bNew'), T[L].clear);
-    $('bNew').onclick = () => post('/api/clear');
+    $('bNew').onclick = () => postAct('/api/clear');
   }
   // Cancel is its own control, and it is never the widest thing on the card. It arms once and
   // then cancels, so a stray click while a copy is running cannot throw the job away.
@@ -449,7 +449,7 @@ function render() {
     d.querySelector('.w').textContent = p.what;
     d.querySelector('.ap').textContent = p.approve;
     d.querySelector('.ot').textContent = T[L].other;
-    d.querySelector('.ap').onclick = () => post('/api/approve', { id: p.id, action: p.action });
+    d.querySelector('.ap').onclick = () => postAct('/api/approve', { id: p.id, action: p.action });
     d.querySelector('.ot').onclick = () => { S.alts[p.id] = !S.alts[p.id]; render(); };
     const altsBox = d.querySelector('.alts');
     const opts = [['retry', T[L].altRetry], ['skip', T[L].altSkip]];
@@ -458,7 +458,7 @@ function render() {
     for (const [a, label] of opts) {
       const btn = document.createElement('button');
       btn.className = 'btn'; btn.textContent = label;
-      btn.onclick = () => post('/api/approve', { id: p.id, action: a });
+      btn.onclick = () => postAct('/api/approve', { id: p.id, action: a });
       altsBox.appendChild(btn);
     }
     box.appendChild(d);
@@ -510,9 +510,9 @@ function renderMini(s) {
   const firstName = active ? active.name : ((s && s.list && s.list.length) ? s.list[0].name : '');
   $('mname').textContent = !job ? T[L].noJob : (firstName ? iso(firstName) : (T[L][job.state] || T[L].running));
   $('mmeta').textContent = job ? (f(T[L].speed, { s: sp(s.speed || 0) }) + ' · ' + f(T[L].eta, { t: dur(s.eta) }) + ' · ' + f(T[L].of, { d: iso(nf(c.copied || 0)), t: iso(nf(c.total || 0)) })) : '';
-  $('mPause').onclick = () => post(job && job.state === 'running' ? '/api/pause' : '/api/resume');
+  $('mPause').onclick = () => postAct(job && job.state === 'running' ? '/api/pause' : '/api/resume');
 }
-$('mPause') && ($('mPause').onclick = () => post('/api/pause'));
+$('mPause') && ($('mPause').onclick = () => postAct('/api/pause'));
 
 // ---- wiring
 if (!isMini) {
@@ -525,7 +525,7 @@ if (!isMini) {
       return;
     }
     S.cancelArmed = false; clearTimeout(S.cancelTimer);
-    post('/api/cancel');
+    postAct('/api/cancel');
     render();
   };
   $('empty').onclick = pickFiles;
@@ -553,17 +553,17 @@ async function openSheet(on) {
   $('cMenu').checked = !!s.contextMenu; $('rPar').value = s.parallel || 2; $('parVal').textContent = iso(nf(s.parallel || 2));
   $('logPath').textContent = s.logFile ? iso(s.logFile) : '';
 }
-$('cLog') && ($('cLog').onchange = () => post('/api/settings', { set: { log: $('cLog').checked } }));
-$('cRep') && ($('cRep').onchange = () => post('/api/settings', { set: { autoReport: $('cRep').checked } }));
-$('cVerify') && ($('cVerify').onchange = () => post('/api/settings', { set: { verify: $('cVerify').checked } }));
+$('cLog') && ($('cLog').onchange = () => postAct('/api/settings', { set: { log: $('cLog').checked } }));
+$('cRep') && ($('cRep').onchange = () => postAct('/api/settings', { set: { autoReport: $('cRep').checked } }));
+$('cVerify') && ($('cVerify').onchange = () => postAct('/api/settings', { set: { verify: $('cVerify').checked } }));
 $('rPar') && ($('rPar').oninput = () => { $('parVal').textContent = iso(nf(+$('rPar').value)); });
-$('rPar') && ($('rPar').onchange = () => post('/api/settings', { set: { parallel: +$('rPar').value } }));
+$('rPar') && ($('rPar').onchange = () => postAct('/api/settings', { set: { parallel: +$('rPar').value } }));
 $('cPaste') && ($('cPaste').onchange = async () => {
-  const r = await post('/api/settings', { set: { pasteHook: $('cPaste').checked } });
+  const r = await postAct('/api/settings', { set: { pasteHook: $('cPaste').checked } });
   pasteState = (r && r.pasteState) || ($('cPaste').checked ? 'on' : 'off');
   renderPasteState();
 });
-$('cMenu') && ($('cMenu').onchange = async () => { const r = await post('/api/menu', { on: $('cMenu').checked }); if (!r.ok) { $('cMenu').checked = false; } });
+$('cMenu') && ($('cMenu').onchange = async () => { const r = await postAct('/api/menu', { on: $('cMenu').checked }); if (!r || !r.ok) { $('cMenu').checked = false; } });
 
 if (window.tr && window.tr.onPasteOff) window.tr.onPasteOff(() => {
   const el = document.getElementById('toast');
