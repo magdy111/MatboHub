@@ -121,8 +121,11 @@ public static class ThumbService
             // ImageStream is an IRandomAccessStream, so this reads the JPEG the frame was
             // encoded as without going through a file first.
             using var input = frame.AsStreamForRead();
-            using var output = File.Create(cache);
-            await input.CopyToAsync(output).ConfigureAwait(false);
+            // Written beside the cache and moved into place, so a kill leaves a file nothing
+            // reads instead of a broken picture that would be reused for ever.
+            var temp = cache + ".tmp";
+            using (var output = File.Create(temp)) await input.CopyToAsync(output).ConfigureAwait(false);
+            File.Move(temp, cache, overwrite: true);
         }
         catch (Exception ex)
         {
