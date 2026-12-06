@@ -48,7 +48,7 @@ internal static class AppCard
     /// <summary>The band at the bottom of a card: a fixed height, the same on every card.</summary>
     private const double BandHeight = 74;
 
-    public static FrameworkElement Build(AppRow row, Action<AppRow> open, bool wide = false)
+    public static FrameworkElement Build(AppRow row, Action<AppRow> open, bool wide = false, Brush? groundBrush = null)
     {
         // A Button, so the card is reachable with the keyboard: it takes focus, Enter and Space
         // open the app, and the focus ring is drawn here instead of the dotted default.
@@ -230,7 +230,7 @@ internal static class AppCard
         var ground = new Border
         {
             CornerRadius = new CornerRadius(Tokens.RadiusCard),
-            Background = HomeSections.TileGradient()
+            Background = groundBrush ?? HomeSections.TileGradient()
         };
         art.Children.Add(ground);
 

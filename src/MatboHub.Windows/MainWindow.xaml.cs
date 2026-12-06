@@ -588,6 +588,64 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private FrameworkElement? _groundStrip;
+
+    /// <summary>
+    /// Two cards, the same in everything but the ground: the left one flat, the right one with
+    /// the faint lift the card wears now. Laid side by side so the two can be judged in one
+    /// picture, since a ground is easier to choose between when both are in front of you.
+    /// </summary>
+    public void CaptureGrounds()
+    {
+        try
+        {
+            var strip = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 16,
+                Padding = new Thickness(28),
+                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x20, 0x20, 0x20)),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+            var row = new Models.AppRow
+            {
+                Id = "transfer",
+                Title = "Transfer",
+                Description = "Copy, verify, resume",
+                AvailableVersion = "1.0.5",
+                CanInstall = true
+            };
+
+            var flat = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x2A, 0x2A, 0x2A));
+            strip.Children.Add(Pages.AppCard.Build(row, _ => { }, groundBrush: flat));
+            strip.Children.Add(Pages.AppCard.Build(row, _ => { }));
+
+            Grid.SetRowSpan(strip, 2);
+            _groundStrip = strip;
+            RootGrid.Children.Add(strip);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Capture: the two grounds could not be laid out ({ex.Message})");
+        }
+    }
+
+    /// <summary>Takes the two grounds away again, so the next page draws on its own.</summary>
+    public void CaptureClearGrounds()
+    {
+        try
+        {
+            if (_groundStrip is not null) RootGrid.Children.Remove(_groundStrip);
+            _groundStrip = null;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Capture: the grounds overlay could not be removed ({ex.Message})");
+        }
+    }
+
     /// <summary>Takes the three faces away again, so the next page draws on its own.</summary>
     public void CaptureClearFaces()
     {

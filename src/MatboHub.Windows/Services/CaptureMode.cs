@@ -99,6 +99,12 @@ public static class CaptureMode
             failed += await ShotAsync(window, folder, "19-faces", () => { }, 700);
             window.CaptureClearFaces();
 
+            // The card ground, flat against lifted, in one picture: the two answers to the one
+            // question left open about the card.
+            window.CaptureGrounds();
+            failed += await ShotAsync(window, folder, "20-grounds", () => { }, 700);
+            window.CaptureClearGrounds();
+
             // A short pass: the pages whose motion is the whole question, and nothing else.
             if (quick)
             {
