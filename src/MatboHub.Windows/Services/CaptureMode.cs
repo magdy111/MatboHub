@@ -282,7 +282,7 @@ public static class CaptureMode
         var failed = 0;
         var total = 24L * 1024 * 1024;
 
-        var entry = AppRegistry.All.FirstOrDefault(e => e.Id == "project-archiver");
+        var entry = Models.AppRegistry.All.FirstOrDefault(e => e.Id == "project-archiver");
         if (entry is null)
         {
             Log.Warn("Capture: project-archiver is not in the registry, the card install pictures are skipped");

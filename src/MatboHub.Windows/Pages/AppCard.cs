@@ -107,11 +107,7 @@ internal static class AppCard
 
             // The button installs where it is: the card shows the transfer instead of taking
             // him to the app's page. Tapping the rest of the card still opens the app.
-            button.Click += (_, args) =>
-            {
-                args.Handled = true;
-                StartInstall(row, open);
-            };
+            button.Click += (_, _) => StartInstall(row, open);
 
             Grid.SetColumn(button, 2);
             grid.Children.Add(button);
@@ -130,7 +126,13 @@ internal static class AppCard
         stack.Children.Add(install.Panel);
 
         border.Content = stack;
-        border.Click += (_, _) => open(row);
+        // A press on the card's own button is not a press on the card: the button installs,
+        // or cancels, and the app page stays shut.
+        border.Click += (_, args) =>
+        {
+            if (CameFromButton(args.OriginalSource, border)) return;
+            open(row);
+        };
 
         // The lift under the pointer and the give on press, the same movement the Store uses,
         // a touch stronger than the other surfaces so the whole card answers. Nothing waits on
@@ -151,6 +153,22 @@ internal static class AppCard
         };
 
         return border;
+    }
+
+    /// <summary>
+    /// Whether the click started on a button inside the card. A card is itself a button, so its
+    /// own controls have to be recognised before the card treats the press as "open the app".
+    /// </summary>
+    private static bool CameFromButton(object? source, DependencyObject stopAt)
+    {
+        var node = source as DependencyObject;
+        while (node is not null && !ReferenceEquals(node, stopAt))
+        {
+            if (node is Button) return true;
+            node = VisualTreeHelper.GetParent(node);
+        }
+
+        return false;
     }
 
     /// <summary>

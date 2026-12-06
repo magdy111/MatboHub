@@ -33,7 +33,7 @@ internal sealed class CardInstall
         _title = new TextBlock
         {
             FontSize = Tokens.TypeBodySize,
-            FontWeight = Tokens.TypeBodyWeight,
+            FontWeight = Tokens.TypeBodyFontWeight,
             TextWrapping = TextWrapping.Wrap
         };
 
@@ -67,10 +67,8 @@ internal sealed class CardInstall
             HorizontalAlignment = HorizontalAlignment.Left,
             Margin = new Thickness(0, 4, 0, 0)
         };
-        _cancel.Click += (_, args) =>
+        _cancel.Click += (_, _) =>
         {
-            args.Handled = true;
-
             var state = TransferService.Current;
             if (state is null || !state.Cancellable || !TransferService.Cancel())
             {
