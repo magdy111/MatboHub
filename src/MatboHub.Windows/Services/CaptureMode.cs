@@ -67,6 +67,15 @@ public static class CaptureMode
 
             failed += await ShotAsync(window, folder, "01-home", () => window.CaptureNavigate("home"));
 
+            // His own round trip, at the same window size as the picture above: Home as it first
+            // draws, then Home again after going into an app page and coming back. The two are
+            // taken at one width with the same records loaded, so if they differ, the trip did it.
+            failed += await ShotAsync(window, folder, "01d-home-return", () =>
+            {
+                window.CaptureOpenApp("project-archiver");
+                window.CaptureNavigate("home");
+            });
+
             // A short pass: the pages whose motion is the whole question, and nothing else.
             if (quick)
             {
