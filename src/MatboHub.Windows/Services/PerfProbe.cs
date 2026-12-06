@@ -217,6 +217,10 @@ public static class PerfProbe
             Measured[_label] = line;
             Log.Info("Perf " + line);
             WriteFile();
+
+            // The line is written here and nowhere else. Whether it travels is decided in
+            // PerfReport, once a launch and off this path, so a scroll can only ever set a flag.
+            PerfReport.Note(line, Frames.Count(f => f > PerfLine.Budget(CurrentRate)) > 0);
         }
         catch (Exception ex)
         {
