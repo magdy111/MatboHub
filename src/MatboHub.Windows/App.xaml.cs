@@ -316,6 +316,20 @@ public partial class App : Application
     /// itself: its own exe is the one being replaced, and the new build has to start after
     /// this one is gone, not before it.
     /// </summary>
+    /// <summary>No window yet (a start with Windows) or a window hidden in the tray: nothing is on screen.</summary>
+    private static bool IsInTray()
+    {
+        try
+        {
+            return Main is null || !Main.AppWindow.IsVisible;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Update: the window state could not be read ({ex.Message})");
+            return false;
+        }
+    }
+
     public static bool StartUpdateHandoff(string id, string newExe, string newVersion, string previousVersion)
     {
         if (string.IsNullOrEmpty(newExe) || !File.Exists(newExe))
@@ -323,6 +337,9 @@ public partial class App : Application
             Log.Warn($"Update: there is no exe at '{newExe}'");
             return false;
         }
+
+        var inTray = IsInTray();
+        Log.Info($"Update: the Hub is {(inTray ? "in the tray, the new copy will stay there" : "on screen, the new copy opens its window")}");
 
         // Written before the launcher starts, so the new build clearing it is proof it came up.
         PendingMarker.Write(id, newVersion, previousVersion);
@@ -345,6 +362,10 @@ public partial class App : Application
             startInfo.ArgumentList.Add(id);
             startInfo.ArgumentList.Add(newVersion);
             startInfo.ArgumentList.Add(previousVersion);
+
+            // Whether the Hub was out of sight when the update began, read before anything hides it.
+            // The new copy is started with --tray in that case and opens no window.
+            if (inTray) startInfo.ArgumentList.Add("--tray");
 
             var launcher = Process.Start(startInfo);
             if (launcher is null)
@@ -410,7 +431,8 @@ public partial class App : Application
                 args[launchIndex + 2],
                 args[launchIndex + 3],
                 args[launchIndex + 4],
-                args[launchIndex + 5]);
+                args[launchIndex + 5],
+                Array.Exists(args, a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase)));
 
             Environment.Exit(code);
             return true;

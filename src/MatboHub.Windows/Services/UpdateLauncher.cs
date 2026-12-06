@@ -15,7 +15,7 @@ namespace MatboHub.Services;
 /// </summary>
 public static class UpdateLauncher
 {
-    public static int Run(int oldPid, string newExe, string id, string newVersion, string previousVersion)
+    public static int Run(int oldPid, string newExe, string id, string newVersion, string previousVersion, bool tray = false)
     {
         Log.Info($"Launcher: {newVersion} taking over from pid {oldPid}");
 
@@ -24,7 +24,7 @@ public static class UpdateLauncher
         if (string.IsNullOrEmpty(newExe) || !File.Exists(newExe))
         {
             Log.Warn($"Launcher: the new build is not at '{newExe}'");
-            Restore(id, previousVersion, newVersion);
+            Restore(id, previousVersion, newVersion, tray);
             return 2;
         }
 
@@ -44,6 +44,10 @@ public static class UpdateLauncher
             // --relaunch lets the new copy wait for the single-instance lock instead of
             // giving up if the old process is a moment slower to let go than expected.
             startInfo.ArgumentList.Add("--relaunch");
+
+            // A Hub that was in the tray comes back to the tray: a start that is not a user launch
+            // raises no window, the same rule a start with Windows follows.
+            if (tray) startInfo.ArgumentList.Add("--tray");
             started = Process.Start(startInfo);
 
             Log.Info($"Launcher: started {newExe}{(started is null ? "" : $" (pid {started.Id})")}");
@@ -99,7 +103,7 @@ public static class UpdateLauncher
             Log.Warn($"Launcher: the silent copy could not be ended ({ex.Message})");
         }
 
-        Restore(id, previousVersion, newVersion);
+        Restore(id, previousVersion, newVersion, tray);
         return 1;
     }
 
@@ -128,7 +132,7 @@ public static class UpdateLauncher
     }
 
     /// <summary>Back to the version that was working, with the shortcut pointing at it again.</summary>
-    private static void Restore(string id, string previousVersion, string newVersion)
+    private static void Restore(string id, string previousVersion, string newVersion, bool tray)
     {
         if (string.IsNullOrEmpty(previousVersion))
         {
@@ -161,6 +165,7 @@ public static class UpdateLauncher
             };
 
             startInfo.ArgumentList.Add("--relaunch");
+            if (tray) startInfo.ArgumentList.Add("--tray");
             Process.Start(startInfo);
 
             Log.Info($"Launcher: put {previousVersion} back");

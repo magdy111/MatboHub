@@ -27,5 +27,15 @@ if (!/SingleInstance\.Stop\(\)/.test(app)) problems.push("App.xaml.cs: the liste
 if (!/TryOpenExisting/.test(si)) problems.push("SingleInstance.cs: asking a copy that is not running must not throw");
 if (!/IsBackground = true/.test(si)) problems.push("SingleInstance.cs: the listener would keep the process alive");
 
+// An update must not pop a window the user had put away: the hand-off reads the tray state, passes
+// --tray to the launcher, and the launcher passes it on to the new copy (and to a restore).
+const handoff = app.slice(app.indexOf("public static bool StartUpdateHandoff"), app.indexOf("private static void ApplyStateOverride"));
+if (!/IsInTray\(\)/.test(handoff)) problems.push("App.xaml.cs: the update hand-off never reads the tray state");
+if (!/if \(inTray\) startInfo\.ArgumentList\.Add\("--tray"\)/.test(handoff)) problems.push("App.xaml.cs: the launcher is not told the Hub was in the tray");
+if (!/Array\.Exists\(args, a => a\.Equals\("--tray"/.test(app)) problems.push("App.xaml.cs: the launcher mode does not read --tray");
+const ul = fs.readFileSync(path.join(root, "Services", "UpdateLauncher.cs"), "utf8");
+if ((ul.match(/if \(tray\) startInfo\.ArgumentList\.Add\("--tray"\)/g) || []).length < 2) problems.push("UpdateLauncher.cs: the new copy or the restored copy would open a window from the tray");
+if (!/Main is null \|\| !Main\.AppWindow\.IsVisible/.test(app)) problems.push("App.xaml.cs: the tray state is not the window being out of sight");
+
 if (problems.length) { console.error("FAIL\n  " + problems.join("\n  ")); process.exit(1); }
 console.log("ok: a second launch raises the running window");
