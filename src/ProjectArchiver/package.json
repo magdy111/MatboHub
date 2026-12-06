@@ -1,7 +1,7 @@
 {
   "name": "project-archiver",
   "productName": "Project Archiver",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": "Archive a Premiere Pro project with the media it uses, and restore it later.",
   "main": "main.js",
   "license": "MIT",
