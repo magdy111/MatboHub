@@ -368,6 +368,8 @@ public sealed class UpdateService
             row.NotesAr = (release.NotesAr ?? "").Trim();
             row.Screenshots = release.Screenshots ?? new List<string>();
             row.IconUrl = release.IconUrl ?? "";
+            row.CardUrl = release.CardUrl ?? "";
+            row.HeroCardUrl = release.HeroCardUrl ?? "";
 
             _rows.Add(row);
         }

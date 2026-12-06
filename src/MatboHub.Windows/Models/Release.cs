@@ -26,6 +26,13 @@ public sealed class ReleaseInfo
 
     /// <summary>The icon published with the release, used before the app is installed.</summary>
     public string IconUrl { get; init; } = "";
+
+    /// <summary>The card art for this app, a picture kept in the repository rather than an asset
+    /// on a release, so the card never depends on a release that may be cleaned up later.</summary>
+    public string CardUrl { get; init; } = "";
+
+    /// <summary>The same art composed for the wide hero, when the repository carries one.</summary>
+    public string HeroCardUrl { get; init; } = "";
     public DateTimeOffset? PublishedAt { get; init; }
     public bool Prerelease { get; init; }
     public List<ReleaseAsset> Assets { get; init; } = new();

@@ -291,7 +291,7 @@ internal static class AppCard
             // its light, and the words sitting on the lower part of the art over a scrim.
             var todayHost = new Border { CornerRadius = new CornerRadius(Tokens.RadiusCard) };
             art.Children.Add(todayHost);
-            TodayArt.Fill(todayHost, row, wide);
+            CardPicture.Fill(todayHost, row, wide);
 
             // The wide card carries its words on the art. A card in a row does not: its words
             // are in the header above the row, and the card is the picture plus the strip.

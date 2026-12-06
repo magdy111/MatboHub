@@ -260,6 +260,8 @@ public static class ReleasesClient
                     NotesAr = entry.NotesAr,
                     Screenshots = entry.Screenshots ?? new List<string>(),
                     IconUrl = entry.IconUrl ?? "",
+                    CardUrl = entry.CardUrl ?? "",
+                    HeroCardUrl = entry.HeroCardUrl ?? "",
                     Prerelease = entry.Prerelease,
                     PublishedAt = ParseDate(entry.Published),
                     Assets = new List<ReleaseAsset>

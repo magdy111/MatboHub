@@ -29,6 +29,15 @@ public sealed class CatalogApp
     /// <summary>The icon published with the release, used before the app is installed.</summary>
     [JsonPropertyName("icon")]
     public string IconUrl { get; set; } = "";
+
+    /// <summary>The app's card art, committed in the repository. Never a release asset: a release
+    /// can be cleaned up, and the picture on a card must not go with it.</summary>
+    [JsonPropertyName("card")]
+    public string CardUrl { get; set; } = "";
+
+    /// <summary>The same art composed for the wide hero.</summary>
+    [JsonPropertyName("heroCard")]
+    public string HeroCardUrl { get; set; } = "";
     public string MinWindows { get; set; } = "";
 
     // The app's own words. They live in the catalog so an app can be added without a Hub
@@ -94,4 +103,10 @@ public sealed class AppRow
 
     /// <summary>The icon published with the release, used before the app is installed.</summary>
     public string IconUrl { get; set; } = "";
+
+    /// <summary>The card art for this app, from the repository. Empty means the drawn card.</summary>
+    public string CardUrl { get; set; } = "";
+
+    /// <summary>The wide hero art for this app. Empty means the drawn hero.</summary>
+    public string HeroCardUrl { get; set; } = "";
 }

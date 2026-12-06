@@ -135,26 +135,43 @@ public static class AppIcons
     {
         if (string.IsNullOrWhiteSpace(row.IconUrl)) return null;
         if (!Uri.TryCreate(row.IconUrl, UriKind.Absolute, out var uri)) return null;
+        return await FetchAsync(row.Id, row.IconUrl, uri);
+    }
 
+    /// <summary>
+    /// Any picture the catalog points at, fetched once and kept on disk: the icon a release
+    /// published, and the card art that lives in the repository. The file name carries a hash of
+    /// the URL, so a new picture is a new file and one that never changes is never fetched twice,
+    /// and a picture that cannot be reached is null rather than an error.
+    /// </summary>
+    public static async Task<ImageSource?> ImageForAsync(string id, string url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return null;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return null;
+        return await FetchAsync(id, url, uri);
+    }
+
+    private static async Task<ImageSource?> FetchAsync(string id, string url, Uri uri)
+    {
         try
         {
-            var path = CachePath(row.Id, row.IconUrl);
+            var path = CachePath(id, url);
             if (!File.Exists(path))
             {
                 Directory.CreateDirectory(CacheFolder);
                 var data = await Http.GetByteArrayAsync(uri);
 
-                // A 256 px icon is a few kilobytes. Anything far larger is not an icon, and is
-                // not written to his disk.
-                if (data.Length < 64 || data.Length > 2 * 1024 * 1024)
+                // An icon is a few kilobytes and a card is a few hundred. Anything far larger is
+                // not a picture, and is not written to his disk.
+                if (data.Length < 64 || data.Length > 4 * 1024 * 1024)
                 {
-                    Log.Warn($"Icon: {row.Id} published {data.Length} bytes, which is not an icon");
+                    Log.Warn($"Image: {id} published {data.Length} bytes, which is not a picture");
                     return null;
                 }
 
                 await File.WriteAllBytesAsync(path, data);
-                Trim(row.Id, path);
-                Log.Info($"Icon: {row.Id} fetched {data.Length} bytes from the published icon");
+                Trim(id, path);
+                Log.Info($"Image: {id} fetched {data.Length} bytes from the catalog");
             }
 
             // Decoded from the bytes rather than from a file address, so an unpackaged app has
@@ -171,14 +188,14 @@ public static class AppIcons
             }
             catch (Exception decode)
             {
-                Log.Warn($"Icon: {row.Id} icon file did not decode ({decode.Message}), removed");
+                Log.Warn($"Image: {id} file did not decode ({decode.Message}), removed");
                 try { File.Delete(path); } catch { }
                 return null;
             }
         }
         catch (Exception ex)
         {
-            Log.Warn($"Icon: {row.Id} could not use the published icon ({ex.Message})");
+            Log.Warn($"Image: {id} could not use {url} ({ex.Message})");
             return null;
         }
     }
