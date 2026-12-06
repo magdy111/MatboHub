@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T19:25:59.091Z",
+  "generated": "2026-12-06T19:43:57.215Z",
   "apps": [
     {
       "id": "appshub",
@@ -41,31 +41,31 @@
     },
     {
       "id": "matbo-hub",
-      "version": "0.1.50",
-      "tag": "matbo-hub-v0.1.50",
+      "version": "0.1.51",
+      "tag": "matbo-hub-v0.1.51",
       "platforms": [
         "windows-x64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.1.50.zip",
-          "size": 12388787,
-          "sha256": "53832c9ba42218e4d20e5ebec559b4ee0d69c071ed6ddeefbaea3f87b90724c0",
-          "setup": "MatboHub-Setup-0.1.50.exe",
-          "setupSize": 9486732,
-          "setupSha256": "95b814f6887c5000b6cbf7199d1ba055d0038458d2cf978cc77c5e79e69d080e"
+          "asset": "matbohub-win-x64-0.1.51.zip",
+          "size": 12390158,
+          "sha256": "9fdc3ef68f97f4a1732a5d003da474fd020d6dd56706c807b1c24322d82123bd",
+          "setup": "MatboHub-Setup-0.1.51.exe",
+          "setupSize": 9499139,
+          "setupSha256": "9a2a3edb216e0975107e54c2ed2d6dd33397949ed8b7c55e5e9564a6ec993b70"
         }
       },
-      "asset": "matbohub-win-x64-0.1.50.zip",
-      "size": 12388787,
-      "sha256": "53832c9ba42218e4d20e5ebec559b4ee0d69c071ed6ddeefbaea3f87b90724c0",
+      "asset": "matbohub-win-x64-0.1.51.zip",
+      "size": 12390158,
+      "sha256": "9fdc3ef68f97f4a1732a5d003da474fd020d6dd56706c807b1c24322d82123bd",
       "publicAsset": "",
       "publicSize": 0,
       "publicSha256": "",
       "prerelease": false,
-      "published": "2026-12-06T19:25:56Z",
-      "notes": "- Every button the Hub draws now has a name a screen reader can speak, and the name follows the language on screen: Arabic names in Arabic, English names in English.\n- The language switch, the search box and the back arrow now say what they do when read aloud.\n- A check now runs on every build, so a button that loses its name is caught before it ships.",
-      "notesAr": "- لكل زر في التطبيق الآن اسم ينطقه قارئ الشاشة، ويتبع لغة الواجهة: عربي مع العربية وإنجليزي مع الإنجليزية.\n- مفتاح اللغة ومربع البحث وسهم الرجوع صار كل منها يقول وظيفته عند القراءة الصوتية.\n- أضفنا فحصًا يجري مع كل بناء، فلا يمر زر فقد اسمه إلى الإصدار.",
+      "published": "2026-12-06T19:43:54Z",
+      "notes": "- The Hub now moves softly: pages slide and fade in, lists come up one after another, and opening an app plays a short intro with its icon and name.\n- A new Animation switch in Settings turns it all off. Windows' own animation setting is still respected.",
+      "notesAr": "- صار للتطبيق حركة هادئة: تنزلق الصفحات وتظهر تدريجيًا، وتصعد القوائم واحدًا بعد الآخر، وعند فتح تطبيق تظهر مقدمة قصيرة بأيقونته واسمه.\n- مفتاح جديد باسم «الحركة» في الإعدادات يوقف كل ذلك، وإعداد الحركة في ويندوز ما زال محترمًا.",
       "screenshots": [],
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png",
       "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-card.png",
