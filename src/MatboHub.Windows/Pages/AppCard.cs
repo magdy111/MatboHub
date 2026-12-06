@@ -573,7 +573,7 @@ internal static class AppCard
             Height = 24,
             Stretch = Stretch.None,
             Stroke = new SolidColorBrush(ink),
-            StrokeThickness = 2.6,
+            StrokeThickness = row.HasUpdate ? 2.0 : 2.6,
             StrokeStartLineCap = PenLineCap.Round,
             StrokeEndLineCap = PenLineCap.Round,
             StrokeLineJoin = PenLineJoin.Round,
@@ -632,7 +632,7 @@ internal static class AppCard
 
     private static void AddArc(PathGeometry geometry, double startDegrees)
     {
-        const double cx = 12, cy = 12, radius = 6.4, sweep = 148;
+        const double cx = 12, cy = 12, radius = 6.8, sweep = 128;
         var a0 = startDegrees * Math.PI / 180;
         var a1 = (startDegrees + sweep) * Math.PI / 180;
 
@@ -653,7 +653,7 @@ internal static class AppCard
         // it points the way the arrow goes round.
         var tx = -Math.Sin(a1);
         var ty = Math.Cos(a1);
-        const double head = 3.4;
+        const double head = 3.0;
         foreach (var turn in new[] { 2.6, -2.6 })
         {
             var hx = to.X - (tx * Math.Cos(turn) - ty * Math.Sin(turn)) * head;
