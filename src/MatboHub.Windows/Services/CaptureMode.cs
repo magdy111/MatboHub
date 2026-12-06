@@ -210,6 +210,17 @@ public static class CaptureMode
                 window.CaptureOpenApp("project-archiver");
             });
 
+            // The motion sample: the whole loop in one take, at the size a person uses, so what
+            // he watches is the movement and not the window.
+            window.CaptureSize(1180, 820);
+            await SettleAsync(900);
+            failed += await ClipAsync(window, folder, "clip-01-loop", i =>
+            {
+                if (i == 10) window.CaptureNavigate("apps");
+                if (i == 60) window.CaptureOpenApp("project-archiver");
+                if (i == 105) window.CaptureNavigate("home");
+            }, frames: 150, intervalMs: 33);
+
         }
         catch (Exception ex)
         {
@@ -219,6 +230,66 @@ public static class CaptureMode
 
         Log.Info($"Capture: done, {failed} page(s) failed");
         Environment.Exit(failed == 0 ? 0 : 2);
+    }
+
+    /// <summary>
+    /// A short clip of one move, recorded from the real window rather than drawn: frames are
+    /// taken as fast as the renderer hands them over while the move runs, and the moment each
+    /// one was taken is written beside it, so the clip can be assembled at the speed it
+    /// actually happened and a slowed pass can be made from the same frames.
+    /// </summary>
+    private static async Task<int> ClipAsync(MainWindow window, string folder, string name,
+        Action<int> at, int frames = 90, int intervalMs = 33)
+    {
+        try
+        {
+            var target = await StorageFolder.GetFolderFromPathAsync(folder);
+            var clip = await target.CreateFolderAsync(_prefix + name, CreationCollisionOption.ReplaceExisting);
+            var stamps = new System.Text.StringBuilder();
+
+            for (var i = 0; i < frames; i++)
+            {
+                // The caller decides what happens on which frame, so a clip can hold a page
+                // long enough to read, then move, then hold the next one.
+                at(i);
+
+                var started = DateTimeOffset.UtcNow;
+                var bitmap = new RenderTargetBitmap();
+                await bitmap.RenderAsync(window.CaptureRoot);
+                var buffer = await bitmap.GetPixelsAsync();
+
+                var pixels = new byte[(int)buffer.Length];
+                using (var reader = DataReader.FromBuffer(buffer))
+                {
+                    reader.ReadBytes(pixels);
+                }
+
+                var file = await clip.CreateFileAsync($"f-{i:0000}.png", CreationCollisionOption.ReplaceExisting);
+                using (var stream = await file.OpenAsync(FileAccessMode.ReadWrite))
+                {
+                    var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
+                    encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
+                        (uint)bitmap.PixelWidth, (uint)bitmap.PixelHeight, 96, 96, pixels);
+                    await encoder.FlushAsync();
+                }
+
+                stamps.AppendLine($"{i}\t{(int)(DateTimeOffset.UtcNow - started).TotalMilliseconds}");
+                var spent = (int)(DateTimeOffset.UtcNow - started).TotalMilliseconds;
+                var wait = intervalMs - spent;
+                if (wait > 0) await Task.Delay(wait);
+            }
+
+            var stampFile = await clip.CreateFileAsync("frames.txt", CreationCollisionOption.ReplaceExisting);
+            await FileIO.WriteTextAsync(stampFile, stamps.ToString());
+
+            Log.Info($"Capture: {_prefix}{name} {frames} frames");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Capture: clip {name} could not be written ({ex.Message})");
+            return 1;
+        }
     }
 
     private static async Task<int> ShotAsync(MainWindow window, string folder, string name, Action go, int settle = 2200)
