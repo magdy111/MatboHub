@@ -496,6 +496,20 @@ public static class Localization
         // a notice left for the next launch: stored as a key, worded when it is shown
         ["health.still"] = ("{0} did not start, so you are still on {1}.", "{0} لم تبدأ، فأنت لا تزال على {1}."),
 
+        // the poster on a card: a small all-caps kicker, a large title, one line under it
+        ["card.eyebrow.transfer"] = ("BIG FILES, NO RESTARTS", "ملفات كبيرة، بدون إعادة تشغيل"),
+        ["card.title.transfer"] = ("Move it once", "انقلها مرة واحدة"),
+        ["card.sub.transfer"] = ("Copy, verify, resume. If it stops, it picks up where it stopped.", "انسخ، تحقّق، وكمّل. ولو وقف يرجع من حيث وقف."),
+        ["card.eyebrow.project-archiver"] = ("KEEP EVERYTHING", "احتفظ بكل حاجة"),
+        ["card.title.project-archiver"] = ("Your archive, rebuilt", "أرشيفك، مبني من جديد"),
+        ["card.sub.project-archiver"] = ("Archive a project and restore it in one pass.", "أرشفة المشروع واسترجاعه مرة واحدة."),
+        ["card.eyebrow.video-assets"] = ("EVERY CLIP IN PLACE", "كل مقطع في مكانه"),
+        ["card.title.video-assets"] = ("Find it before you need it", "لاقيه قبل ما تحتاجه"),
+        ["card.sub.video-assets"] = ("Scenes, notes and media, kept together.", "مشاهد وملاحظات ووسائط، مع بعض."),
+        ["card.eyebrow.matbo-hub"] = ("ONE PLACE", "مكان واحد"),
+        ["card.title.matbo-hub"] = ("Every app, one place", "كل التطبيقات في مكان واحد"),
+        ["card.sub.matbo-hub"] = ("Install, update and open from a single window.", "ثبّت، حدّث، وافتح من نافذة واحدة."),
+
         // language switch entry
         ["lang.row"] = ("Interface language", "لغة الواجهة"),
         ["lang.english"] = ("English", "الإنجليزية"),

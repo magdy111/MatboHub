@@ -55,7 +55,13 @@ internal static class AppCard
         /// A composition built in the app's own colour: rings, dots or bands, with a glow. The
         /// picture is made for the card, and none of it is the icon.
         /// </summary>
-        Poster
+        Poster,
+
+        /// <summary>
+        /// The store's "Today" shape: artwork filling the card edge to edge, a small all-caps
+        /// kicker, a large title and one line under it, with the band kept underneath.
+        /// </summary>
+        Today
     }
 
     // The drawn glyph a card wears before its icon arrives, and for good when there is none. The
@@ -140,7 +146,11 @@ internal static class AppCard
         });
         text.Children.Add(new TextBlock
         {
-            Text = string.IsNullOrWhiteSpace(row.Description) ? StateLine(row) : row.Description,
+            // On a Today card the one-line description is already on the art, so the band
+            // carries the state instead of saying the same words twice.
+            Text = artStyle == CardArt.Today || string.IsNullOrWhiteSpace(row.Description)
+                ? StateLine(row)
+                : row.Description,
             FontSize = lineSize,
             Opacity = 0.72,
             TextWrapping = TextWrapping.NoWrap,
@@ -268,6 +278,15 @@ internal static class AppCard
             art.Children.Add(posterHost);
             PosterArt.Fill(posterHost, row, poster);
         }
+        else if (artStyle == CardArt.Today)
+        {
+            // The picture is the card: a field washed in the app's own colour, the mark large in
+            // its light, and the words sitting on the lower part of the art over a scrim.
+            var todayHost = new Border { CornerRadius = new CornerRadius(Tokens.RadiusCard) };
+            art.Children.Add(todayHost);
+            TodayArt.Fill(todayHost, row, wide);
+            art.Children.Add(TodayWords(row, wide));
+        }
         else if (artStyle != CardArt.None && !string.IsNullOrWhiteSpace(row.IconUrl) &&
             Uri.TryCreate(row.IconUrl, UriKind.Absolute, out var iconUri))
         {
@@ -367,6 +386,95 @@ internal static class AppCard
         };
 
         return border;
+    }
+
+    /// <summary>
+    /// The three lines a Today card carries on its art: a small all-caps kicker, a large title
+    /// and one line under it. All three are the app's own words, kept in both languages, and
+    /// each one is optional: an app with no copy for the card falls back to its own name.
+    /// </summary>
+    private static FrameworkElement TodayWords(AppRow row, bool wide)
+    {
+        var stack = new StackPanel
+        {
+            Spacing = 3,
+            Margin = new Thickness(wide ? 24 : 16, 0, wide ? 24 : 16, BandHeight + 8),
+            VerticalAlignment = VerticalAlignment.Bottom,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            MaxWidth = wide ? 360 : 268,
+            IsHitTestVisible = false
+        };
+
+        var eyebrow = CardWord(row, "eyebrow");
+        if (!string.IsNullOrWhiteSpace(eyebrow))
+        {
+            stack.Children.Add(new TextBlock
+            {
+                Text = eyebrow.ToUpperInvariant(),
+                FontSize = wide ? 10.5 : 9.5,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                CharacterSpacing = 140,
+                TextWrapping = TextWrapping.NoWrap,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxLines = 1,
+                Opacity = 0.86,
+                Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF))
+            });
+        }
+
+        var title = CardWord(row, "title");
+        stack.Children.Add(new TextBlock
+        {
+            Text = string.IsNullOrWhiteSpace(title) ? row.Title : title,
+            FontSize = wide ? 27 : 19,
+            FontWeight = Tokens.TypeTitleFontWeight,
+            TextWrapping = TextWrapping.Wrap,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            MaxLines = 1,
+            LineHeight = wide ? 32 : 23,
+            Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF))
+        });
+
+        var sub = CardWord(row, "sub");
+        if (!string.IsNullOrWhiteSpace(sub))
+        {
+            stack.Children.Add(new TextBlock
+            {
+                Text = sub,
+                FontSize = wide ? 12.5 : 11.5,
+                Opacity = 0.8,
+                TextWrapping = TextWrapping.NoWrap,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxLines = 1,
+                Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF))
+            });
+        }
+
+        return stack;
+    }
+
+    /// <summary>One of a card's own words, or an empty string when the app has none.</summary>
+    private static string CardWord(AppRow row, string part)
+    {
+        var key = $"card.{part}.{row.Id}";
+        var value = Localization.T(key);
+        if (!string.Equals(value, key, StringComparison.Ordinal))
+        {
+            return value;
+        }
+
+        // The Hub answers to more than one id across the catalog, so its copy is found either way.
+        if (row.Id.StartsWith("matbo", StringComparison.OrdinalIgnoreCase))
+        {
+            var hubKey = $"card.{part}.matbo-hub";
+            var hubValue = Localization.T(hubKey);
+            if (!string.Equals(hubValue, hubKey, StringComparison.Ordinal))
+            {
+                return hubValue;
+            }
+        }
+
+        return string.Empty;
     }
 
     /// <summary>

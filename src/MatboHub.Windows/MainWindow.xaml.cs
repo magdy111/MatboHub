@@ -684,6 +684,60 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>The Today shape on all four apps at once, at the size they are really drawn.</summary>
+    public void CaptureToday()
+    {
+        try
+        {
+            var strip = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 16,
+                Padding = new Thickness(28),
+                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x20, 0x20, 0x20)),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+            var wanted = new[] { "transfer", "project-archiver", "video-assets", "matbo-hub", "appshub" };
+            var rows = new System.Collections.Generic.List<Models.AppRow>();
+            foreach (var id in wanted)
+            {
+                var found = App.Updates.Rows.FirstOrDefault(r => r.Id == id);
+                if (found is not null && rows.All(r => r.Title != found.Title))
+                {
+                    rows.Add(found);
+                }
+            }
+
+            if (rows.Count == 0)
+            {
+                rows.Add(new Models.AppRow
+                {
+                    Id = "transfer",
+                    Title = "Transfer",
+                    Description = "Copy, verify, resume",
+                    IconUrl = "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/transfer-256.png",
+                    AvailableVersion = "1.0.5",
+                    CanInstall = true
+                });
+            }
+
+            foreach (var row in rows)
+            {
+                strip.Children.Add(Pages.AppCard.Build(row, _ => { }, artStyle: Pages.AppCard.CardArt.Today));
+            }
+
+            Grid.SetRowSpan(strip, 2);
+            _artStrip = strip;
+            RootGrid.Children.Add(strip);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Capture: the Today cards could not be laid out ({ex.Message})");
+        }
+    }
+
     /// <summary>Takes the two art treatments away again, so the next page draws on its own.</summary>
     public void CaptureClearArt()
     {

@@ -111,6 +111,11 @@ public static class CaptureMode
             failed += await ShotAsync(window, folder, "21-art", () => { }, 2200);
             window.CaptureClearArt();
 
+            // The Today shape, on every app at once, at the size it is really drawn.
+            window.CaptureToday();
+            failed += await ShotAsync(window, folder, "23-today", () => { }, 2200);
+            window.CaptureClearArt();
+
             // A short pass: the pages whose motion is the whole question, and nothing else.
             if (quick)
             {
