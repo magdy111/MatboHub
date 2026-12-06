@@ -15,18 +15,17 @@ namespace MatboHub.Pages;
 /// <summary>
 /// The strip at the top of Home: one slide per app that has artwork, a new one every two
 /// seconds, in the Store's manner. It stops while the pointer is over it and while the window
-/// is not in front, a tap anywhere on a slide opens that app's page, and the dots jump to a
-/// slide. Built in code from the rows and the artwork the catalog already carries, so there is
+/// is not in front, a tap anywhere on a slide opens that app's page, and an arrow on each side
+/// steps back or forward, wrapping at both ends. Built in code from the rows and the artwork the catalog already carries, so there is
 /// no list here to keep in step with the apps.
 /// </summary>
 public sealed class HeroCarousel : Grid
 {
-    private const int HeightPx = 220;
+    private const int HeightPx = 300;
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(2);
 
     private readonly List<AppRow> _rows;
     private readonly List<FrameworkElement> _slides = new();
-    private readonly List<Border> _dots = new();
     private readonly Action<AppRow> _open;
     private readonly Microsoft.UI.Xaml.DispatcherTimer _timer = new() { Interval = Every };
     private int _index;
@@ -62,37 +61,12 @@ public sealed class HeroCarousel : Grid
             stack.Children.Add(slide);
         }
 
+        // The slides loop both ways: the arrows flank the billboard, and neither edge is a dead end.
+        var arrows = new List<FrameworkElement>();
         if (_rows.Count > 1)
         {
-            var dots = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Spacing = Tokens.SpaceS,
-                HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(0, 0, Tokens.SpaceXl, Tokens.SpaceM)
-            };
-            for (var i = 0; i < _rows.Count; i++)
-            {
-                var index = i;
-                var dot = new Border
-                {
-                    Width = 8,
-                    Height = 8,
-                    CornerRadius = new CornerRadius(4),
-                    Background = new SolidColorBrush(Microsoft.UI.Colors.White),
-                    Opacity = i == 0 ? 0.95 : 0.4
-                };
-                dot.Tapped += (_, e) =>
-                {
-                    e.Handled = true;
-                    Show(index);
-                };
-                _dots.Add(dot);
-                dots.Children.Add(dot);
-            }
-
-            stack.Children.Add(dots);
+            arrows.Add(Arrow(previous: true));
+            arrows.Add(Arrow(previous: false));
         }
 
         // A Grid, because Border is sealed: the rounded frame is the child that holds the slides.
@@ -101,6 +75,7 @@ public sealed class HeroCarousel : Grid
             CornerRadius = new CornerRadius(Tokens.RadiusCard),
             Child = stack
         });
+        foreach (var arrow in arrows) Children.Add(arrow);
 
         PointerEntered += (_, _) => _hover = true;
         PointerExited += (_, _) => _hover = false;
@@ -128,7 +103,33 @@ public sealed class HeroCarousel : Grid
         Show((_index + 1) % _slides.Count);
     }
 
-    private void Show(int index)
+    private FrameworkElement Arrow(bool previous)
+    {
+        // Left of the picture goes back and right goes forward, and in an Arabic layout the
+        // panel mirrors them, so the glyph is chosen from the side it lands on.
+        var onLeft = previous != Localization.IsArabic;
+        var button = new Button
+        {
+            Width = 44,
+            Height = 44,
+            Padding = new Thickness(0),
+            CornerRadius = new CornerRadius(22),
+            BorderThickness = new Thickness(0),
+            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(120, 0, 0, 0)),
+            Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
+            HorizontalAlignment = previous ? HorizontalAlignment.Left : HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(Tokens.SpaceM, 0, Tokens.SpaceM, 0),
+            IsTabStop = true,
+            Content = new FontIcon { Glyph = onLeft ? "\uE76B" : "\uE76C", FontSize = 16 }
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(
+            button, Localization.T(previous ? "hero.prev" : "hero.next"));
+        button.Click += (_, _) => Show(previous ? (_index - 1 + _slides.Count) % _slides.Count : (_index + 1) % _slides.Count, previous);
+        return button;
+    }
+
+    private void Show(int index, bool backwards = false)
     {
         if (index == _index || index < 0 || index >= _slides.Count) return;
 
@@ -148,7 +149,7 @@ public sealed class HeroCarousel : Grid
             arriving.OpacityTransition = null;
             arriving.TranslationTransition = null;
             arriving.Opacity = 0;
-            arriving.Translation = new System.Numerics.Vector3(56, 0, 0);
+            arriving.Translation = new System.Numerics.Vector3(backwards ? -56 : 56, 0, 0);
             arriving.OpacityTransition = fade;
             arriving.TranslationTransition = move;
 
@@ -164,12 +165,6 @@ public sealed class HeroCarousel : Grid
         }
 
         leaving.Opacity = 0;
-
-        if (_dots.Count == _slides.Count)
-        {
-            _dots[_index].Opacity = 0.4;
-            _dots[index].Opacity = 0.95;
-        }
 
         _index = index;
         if (!Motion.Enabled) return;
@@ -219,7 +214,7 @@ public sealed class HeroCarousel : Grid
         shade.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(0, 0, 0, 0), Offset = 1 });
         root.Children.Add(new Border { CornerRadius = new CornerRadius(Tokens.RadiusCard), Background = shade });
 
-        var content = new Grid { Padding = Tokens.InsetXxl, ColumnSpacing = Tokens.SpaceXl };
+        var content = new Grid { Padding = Tokens.InsetXxl, ColumnSpacing = Tokens.SpaceXl, Margin = new Thickness(48, 0, 48, 0) };
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 

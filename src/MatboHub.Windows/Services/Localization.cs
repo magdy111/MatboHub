@@ -569,6 +569,8 @@ public static class Localization
         ["settings.copied.body"] = ("A summary of the settings is on the clipboard, ready to paste.", "ملخص الإعدادات في الحافظة، جاهز للصق."),
         ["settings.copyfailed"] = ("Could not copy", "تعذّر النسخ"),
         ["home.loading"] = ("Loading the apps on this PC...", "جارٍ تحميل التطبيقات على هذا الجهاز..."),
+        ["hero.prev"] = ("Previous app", "التطبيق السابق"),
+        ["hero.next"] = ("Next app", "التطبيق التالي"),
         ["settings.anim"] = ("Animation", "الحركة"),
         ["settings.anim.hint"] = (
             "Soft movement when pages and apps open. Off, everything appears at once. Windows' own animation setting is always respected.",
