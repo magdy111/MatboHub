@@ -632,5 +632,14 @@ public static class ReleasesClient
         /// <summary>The icon published with the release, used before the app is installed.</summary>
         [JsonPropertyName("icon")]
         public string IconUrl { get; set; } = "";
+
+        /// <summary>The app's card art, committed in the repository rather than attached to a
+        /// release, so the picture on a card outlives a release that gets cleaned up.</summary>
+        [JsonPropertyName("card")]
+        public string CardUrl { get; set; } = "";
+
+        /// <summary>The same art composed for the wide hero.</summary>
+        [JsonPropertyName("heroCard")]
+        public string HeroCardUrl { get; set; } = "";
     }
 }
