@@ -71,7 +71,17 @@ function mediaFromRepo(id, repo) {
   const shots = list("assets/screenshots")
     .filter((f) => f.replace(/-/g, "").toLowerCase().startsWith(stem) && /\.(png|jpg)$/i.test(f))
     .map((f) => raw(`assets/screenshots/${f}`));
-  return { icon: icon ? raw(`assets/icons/${icon}`) : "", shots };
+  // The card art is a picture in the repository like the icon, never a release asset: a release
+  // can be cleaned up later, and the picture on a card has to outlive it.
+  const cards = list("assets/cards");
+  const cardFile = cards.find((f) => f.replace(/-/g, "").toLowerCase() === `${stem}card.png`);
+  const heroFile = cards.find((f) => f.replace(/-/g, "").toLowerCase() === `${stem}hero.png`);
+  return {
+    icon: icon ? raw(`assets/icons/${icon}`) : "",
+    shots,
+    card: cardFile ? raw(`assets/cards/${cardFile}`) : "",
+    heroCard: heroFile ? raw(`assets/cards/${heroFile}`) : "",
+  };
 }
 
 export function entryFromRelease(rel, repo, sums) {
@@ -114,6 +124,7 @@ export function entryFromRelease(rel, repo, sums) {
     publicAsset: win.publicAsset || "", publicSize: win.publicSize || 0, publicSha256: win.publicSha256 || "",
     prerelease: !!rel.prerelease || info.version.includes("-"), published: rel.published_at || "",
     notes: notes || `${info.id} ${info.version}`, notesAr, screenshots: shots, icon,
+    card: media.card, heroCard: media.heroCard,
   };
 }
 
