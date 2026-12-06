@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-05T21:08:39.377Z",
+  "generated": "2026-12-06T01:59:45.917Z",
   "apps": [
     {
       "id": "appshub",
@@ -39,30 +39,30 @@
     },
     {
       "id": "matbo-hub",
-      "version": "0.1.40",
-      "tag": "matbo-hub-v0.1.40",
+      "version": "0.1.41",
+      "tag": "matbo-hub-v0.1.41",
       "platforms": [
         "windows-x64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.1.40.zip",
-          "size": 12307241,
-          "sha256": "6e814c21cadf70169c901b4f6508acc4e7152e218f4b6ec17c772d0f31c9cd90",
-          "setup": "MatboHub-Setup-0.1.40.exe",
-          "setupSize": 9432092,
-          "setupSha256": "dac48065efce81a1b205806143e0a9736bb1eb48a111639d3fe2462d8223b3ca"
+          "asset": "matbohub-win-x64-0.1.41.zip",
+          "size": 12336425,
+          "sha256": "08dcf01efa9f3c61cf9f4547fdb0ba329b3191a1fffdff7cb29a51116f6089c6",
+          "setup": "MatboHub-Setup-0.1.41.exe",
+          "setupSize": 9433687,
+          "setupSha256": "84893061d8281783e081da11f7da3787012c06e7523d296443da895faaaeb3e3"
         }
       },
-      "asset": "matbohub-win-x64-0.1.40.zip",
-      "size": 12307241,
-      "sha256": "6e814c21cadf70169c901b4f6508acc4e7152e218f4b6ec17c772d0f31c9cd90",
+      "asset": "matbohub-win-x64-0.1.41.zip",
+      "size": 12336425,
+      "sha256": "08dcf01efa9f3c61cf9f4547fdb0ba329b3191a1fffdff7cb29a51116f6089c6",
       "publicAsset": "",
       "publicSize": 0,
       "publicSha256": "",
       "prerelease": false,
-      "published": "2026-12-05T21:08:36Z",
-      "notes": "matbo-hub 0.1.40",
+      "published": "2026-12-06T01:59:43Z",
+      "notes": "matbo-hub 0.1.41",
       "notesAr": "",
       "screenshots": [],
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png"
