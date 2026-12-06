@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Transfer.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="44" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="52" />
+        </Grid.RowDefinitions>
+
+        <!-- The drag area. Windows draws the caption buttons over one end of it. -->
+        <Grid x:Name="TitleBar" Grid.Row="0" Background="Transparent">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="16,0,16,0">
+                <Border x:Name="AppIcon" Width="20" Height="20" CornerRadius="6" />
+                <TextBlock x:Name="AppName" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <!-- The window body: the drop area, then what has been chosen. -->
+        <ScrollViewer x:Name="Body" Grid.Row="1" Padding="24" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="12">
+
+                <Border x:Name="DropArea" BorderThickness="1.5" CornerRadius="16" Padding="32,28"
+                        Tapped="OnDropAreaTapped">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" MaxWidth="300">
+                        <TextBlock x:Name="Headline" FontSize="26" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" />
+                        <TextBlock x:Name="Sub" FontSize="13" TextAlignment="Center" TextWrapping="Wrap" />
+                        <Button x:Name="PickButton" Margin="0,6,0,0" HorizontalAlignment="Center" Height="36" Padding="18,0">
+                            <Button.Flyout>
+                                <MenuFlyout x:Name="PickMenu" Placement="Bottom">
+                                    <MenuFlyoutItem x:Name="PickFiles" Click="OnPickFiles" />
+                                    <MenuFlyoutItem x:Name="PickFolder" Click="OnPickFolder" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="QueueCard" Visibility="Collapsed" CornerRadius="12" BorderThickness="1" Padding="16">
+                    <StackPanel Spacing="10">
+                        <Grid>
+                            <TextBlock x:Name="QueueTitle" FontSize="15" FontWeight="SemiBold" />
+                            <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Button x:Name="AddButton" Height="28" Padding="10,0" Click="OnPickFiles" />
+                                <Button x:Name="ClearButton" Height="28" Padding="10,0" Background="Transparent" BorderThickness="0" Click="OnClear" />
+                            </StackPanel>
+                        </Grid>
+                        <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel x:Name="QueueRows" Spacing="0" />
+                        </ScrollViewer>
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="DestCard" Visibility="Collapsed" CornerRadius="12" BorderThickness="1" Padding="16">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="DestLabel" Grid.Column="0" FontSize="11" VerticalAlignment="Center" />
+                        <TextBlock x:Name="DestPath" Grid.Column="1" FontSize="13" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" FlowDirection="LeftToRight" />
+                        <Button x:Name="ChangeButton" Grid.Column="2" Height="32" Padding="14,0" Click="OnChangeDestination" />
+                    </Grid>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <Grid Grid.Row="2" Padding="16,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button x:Name="SettingsButton" Grid.Column="0" Height="32" Padding="10,0" Background="Transparent" BorderThickness="0" Click="OnOpenSettings" />
+            <Button x:Name="LangButton" Grid.Column="2" Height="32" Padding="14,0" Click="OnToggleLanguage" />
+        </Grid>
+
+        <!-- Settings, over the window, with the way back at the top. -->
+        <Grid x:Name="SettingsSheet" Grid.Row="0" Grid.RowSpan="3" Visibility="Collapsed" Padding="24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid Grid.Row="0" Margin="0,0,0,12">
+                <TextBlock x:Name="SettingsTitle" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Button x:Name="SettingsClose" HorizontalAlignment="Right" Height="32" Padding="12,0" Click="OnCloseSettings" />
+            </Grid>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="12">
+                    <Border x:Name="SetCard1" CornerRadius="12" BorderThickness="1" Padding="16">
+                        <StackPanel Spacing="0">
+                            <Grid Margin="0,2,0,14">
+                                <StackPanel Spacing="3" Margin="0,0,14,0">
+                                    <TextBlock x:Name="LogTitle" FontSize="13" />
+                                    <TextBlock x:Name="LogSub" FontSize="11" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="LogToggle" HorizontalAlignment="Right" MinWidth="0" OnContent="" OffContent="" Toggled="OnLogToggled" />
+                            </Grid>
+                            <Grid Margin="0,0,0,14">
+                                <StackPanel Spacing="3" Margin="0,0,14,0">
+                                    <TextBlock x:Name="RepTitle" FontSize="13" />
+                                    <TextBlock x:Name="RepSub" FontSize="11" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="RepToggle" HorizontalAlignment="Right" MinWidth="0" OnContent="" OffContent="" Toggled="OnReportToggled" />
+                            </Grid>
+                            <Grid Margin="0,0,0,14">
+                                <StackPanel Spacing="3" Margin="0,0,14,0">
+                                    <TextBlock x:Name="VerTitle" FontSize="13" />
+                                    <TextBlock x:Name="VerSub" FontSize="11" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="VerToggle" HorizontalAlignment="Right" MinWidth="0" OnContent="" OffContent="" Toggled="OnVerifyToggled" />
+                            </Grid>
+                            <Grid Margin="0,0,0,14">
+                                <StackPanel Spacing="3" Margin="0,0,14,0">
+                                    <TextBlock x:Name="PasteTitle" FontSize="13" />
+                                    <TextBlock x:Name="PasteSub" FontSize="11" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="PasteToggle" HorizontalAlignment="Right" MinWidth="0" OnContent="" OffContent="" Toggled="OnPasteToggled" />
+                            </Grid>
+                            <Grid>
+                                <StackPanel Spacing="3" Margin="0,0,14,0">
+                                    <TextBlock x:Name="MenuTitle" FontSize="13" />
+                                    <TextBlock x:Name="MenuSub" FontSize="11" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="MenuToggle" HorizontalAlignment="Right" MinWidth="0" OnContent="" OffContent="" Toggled="OnMenuToggled" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="SetCard2" CornerRadius="12" BorderThickness="1" Padding="16">
+                        <StackPanel Spacing="10">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock x:Name="ParTitle" FontSize="13" VerticalAlignment="Center" />
+                                <TextBlock x:Name="ParValue" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Slider x:Name="ParSlider" Minimum="1" Maximum="4" StepFrequency="1" ValueChanged="OnParallelChanged" />
+                            <TextBlock x:Name="ParSub" FontSize="11" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock x:Name="LogPath" FontSize="11" TextWrapping="Wrap" FlowDirection="LeftToRight" IsTextSelectionEnabled="True" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Window>
