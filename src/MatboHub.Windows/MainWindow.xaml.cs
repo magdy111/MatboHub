@@ -654,12 +654,24 @@ public sealed partial class MainWindow : Window
                 VerticalAlignment = VerticalAlignment.Center
             };
 
-            // All four, busiest first, so the picture shows the worst case and not the best one.
-            foreach (var id in new[] { "video-assets", "matbo-hub", "project-archiver", "transfer" })
+            // One app, three compositions, so the choice is made by pointing rather than by
+            // describing: rings, dots and bands, all in the same app's colour.
+            var row = App.Updates.Rows.FirstOrDefault(r => r.Id == "transfer") ?? new Models.AppRow
             {
-                var row = App.Updates.Rows.FirstOrDefault(r => r.Id == id);
-                if (row is null) continue;
-                strip.Children.Add(Pages.AppCard.Build(row, _ => { }, artStyle: Pages.AppCard.CardArt.Bleed));
+                Id = "transfer",
+                Title = "Transfer",
+                Description = "Copy, verify, resume",
+                IconUrl = "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/transfer-256.png",
+                AvailableVersion = "1.0.5",
+                CanInstall = true
+            };
+
+            foreach (var style in new[]
+                     {
+                         Services.PosterStyle.Rings, Services.PosterStyle.Dots, Services.PosterStyle.Bands
+                     })
+            {
+                strip.Children.Add(Pages.AppCard.Build(row, _ => { }, artStyle: Pages.AppCard.CardArt.Poster, poster: style));
             }
 
             Grid.SetRowSpan(strip, 2);

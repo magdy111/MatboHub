@@ -47,7 +47,13 @@ internal static class AppCard
         /// The app's icon larger than the card, bled past the right edge and clipped to the
         /// card's own corner, so the picture is the card rather than a plate inside it.
         /// </summary>
-        Bleed
+        Bleed,
+
+        /// <summary>
+        /// A composition built in the app's own colour: rings, dots or bands, with a glow. The
+        /// picture is made for the card, and none of it is the icon.
+        /// </summary>
+        Poster
     }
 
     // The drawn glyph a card wears before its icon arrives, and for good when there is none. The
@@ -68,7 +74,7 @@ internal static class AppCard
     /// <summary>The band at the bottom of a card: a fixed height, the same on every card.</summary>
     private const double BandHeight = 74;
 
-    public static FrameworkElement Build(AppRow row, Action<AppRow> open, bool wide = false, Brush? groundBrush = null, CardArt artStyle = CardArt.None)
+    public static FrameworkElement Build(AppRow row, Action<AppRow> open, bool wide = false, Brush? groundBrush = null, CardArt artStyle = CardArt.None, PosterStyle poster = PosterStyle.Rings)
     {
         // A Button, so the card is reachable with the keyboard: it takes focus, Enter and Space
         // open the app, and the focus ring is drawn here instead of the dotted default.
@@ -258,7 +264,15 @@ internal static class AppCard
         // So the icon is drawn large in the field: softened and dimmed when the card wants a
         // poster, sharp when it wants the mark itself. The field underneath stays neutral; the
         // colour in the card is the app's own icon and nothing else.
-        if (artStyle != CardArt.None && !string.IsNullOrWhiteSpace(row.IconUrl) &&
+        if (artStyle == CardArt.Poster)
+        {
+            // The poster is composed from the app's own colour: shapes drawn in code, nothing
+            // sourced, and nothing that is the icon itself.
+            var posterHost = new Border { CornerRadius = new CornerRadius(Tokens.RadiusCard) };
+            art.Children.Add(posterHost);
+            PosterArt.Fill(posterHost, row, poster);
+        }
+        else if (artStyle != CardArt.None && !string.IsNullOrWhiteSpace(row.IconUrl) &&
             Uri.TryCreate(row.IconUrl, UriKind.Absolute, out var iconUri))
         {
             var soft = artStyle == CardArt.Soft;

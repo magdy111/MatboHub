@@ -107,13 +107,9 @@ public static class CaptureMode
 
             // The card's field filled by the app's own icon, bleeding past the card's edge, on
             // all four apps at once: the worst case, not the best one.
-            window.CaptureSize(1440, 960);
-            await SettleAsync(600);
             window.CaptureArt();
-            failed += await ShotAsync(window, folder, "21-art", () => { }, 1800);
+            failed += await ShotAsync(window, folder, "21-art", () => { }, 2200);
             window.CaptureClearArt();
-            window.CaptureSize(1180, 820);
-            await SettleAsync(400);
 
             // A short pass: the pages whose motion is the whole question, and nothing else.
             if (quick)
