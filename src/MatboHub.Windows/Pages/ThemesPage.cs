@@ -23,6 +23,7 @@ public sealed class ThemesPage : Page
 
     public ThemesPage()
     {
+        CaptureMode.Note("themes: page constructed");
         FlowDirection = Localization.Direction;
         Background = new SolidColorBrush(Palette.Bg);
         Padding = new Thickness(24, 20, 24, 24);
@@ -31,17 +32,16 @@ public sealed class ThemesPage : Page
             Content = _body,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto
         };
+        CaptureMode.Note("themes: shell ready");
 
         Build();
-        // Probe, this build only: the app colours are not read at all. Every short capture pass
-        // died on this page, and this is the only work it does that no other page does. If the
-        // page renders now, the colour load is what kills the process.
-        Log.Info("Themes: built without reading the app colours");
+        CaptureMode.Note("themes: built without reading the app colours");
     }
 
     private void Build()
     {
         _body.Children.Clear();
+        CaptureMode.Note("themes: build start");
 
         _body.Children.Add(new TextBlock
         {
@@ -64,8 +64,10 @@ public sealed class ThemesPage : Page
             ChoiceCard(Localization.T("themes.dark"), ThemeSpec.Dark, ThemeStore.Dark),
             ChoiceCard(Localization.T("themes.light"), ThemeSpec.LightDefault, ThemeStore.Light),
         }));
+        CaptureMode.Note("themes: page cards added");
 
         _body.Children.Add(Section(Localization.T("themes.accent"), AccentSwatches()));
+        CaptureMode.Note("themes: accent swatches added");
 
         var note = new TextBlock
         {

@@ -63,6 +63,27 @@ public static class CaptureMode
         return index >= 0 && args.Length > index + 1 ? args[index + 1].Trim('"') : null;
     }
 
+    /// <summary>
+    /// A line that survives a crash. A page that takes the process down writes nothing to the
+    /// log, so the only record of how far it got is a file written before the thing that kills
+    /// it. In capture mode that file is in the folder CI uploads.
+    /// </summary>
+    public static void Note(string text)
+    {
+        try
+        {
+            var folder = FolderFrom(Environment.GetCommandLineArgs());
+            if (folder is null) return;
+            Directory.CreateDirectory(folder);
+            File.AppendAllText(Path.Combine(folder, "capture-log.txt"),
+                $"{DateTime.Now:HH:mm:ss.fff} {text}{Environment.NewLine}");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Capture: a note could not be written ({ex.Message})");
+        }
+    }
+
     /// <summary>The page a capture pass is rendered in.</summary>
     private static ThemeSpec SpecFor(string? theme)
     {
@@ -489,7 +510,10 @@ public static class CaptureMode
     {
         try
         {
+            Note($"shot {name}: opening");
             go();
+
+            Note($"shot {name}: opened, settling {settle}ms");
 
             // Long enough for the page's own work: the reveal, the pictures that come off the
             // network, and the layout passes that follow them. A page caught mid-reveal would
