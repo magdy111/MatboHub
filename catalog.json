@@ -134,8 +134,8 @@
       "publicSize": 0,
       "publicSha256": "",
       "notesAr": "- بطاقة المهمة ترسم السرعة مقابل التقدّم بدل شريط عادي، فيظهر الفرق بنظرة بين نسخ يسير ببطء ونسخ توقّف.\n- المهمة المنتهية لم تعد تعرض تغيير وجهتها، فلا يمكن تحويل نسخ مكتمل إلى مكان آخر بعد انتهائه.\n- إضافة ملفات أثناء عمل مهمة تُلحقها بالمهمة نفسها.\n- الاختبارات تنتظر الحالة التي تخصّها بدل مهلة ثابتة، فتنجح على قرص سريع كما على بطيء.",
-      "card": "",
-      "heroCard": ""
+      "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/transfer-card.png",
+      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/transfer-hero.png"
     },
     {
       "id": "video-assets",
