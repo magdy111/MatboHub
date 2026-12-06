@@ -177,7 +177,7 @@ public sealed partial class AppsPage : Page
 
         for (var i = 0; i < rows.Count; i++)
         {
-            var card = AppCard.Build(rows[i], OpenApp);
+            var card = AppCard.Build(rows[i], OpenApp, artStyle: AppCard.CardArt.Art);
             Microsoft.UI.Xaml.Controls.Grid.SetColumn(card, i % columns);
             Microsoft.UI.Xaml.Controls.Grid.SetRow(card, i / columns);
             Microsoft.UI.Xaml.Controls.Grid.SetColumnSpan(card, span);

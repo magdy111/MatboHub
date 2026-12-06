@@ -186,7 +186,7 @@ internal static class HomeSections
             // band at a fixed height. The row used to ask CardStyles, which took the wide flag
             // and dropped it, so the width fell to the length of the description and a card with
             // a long one stretched across the window with empty space beside it.
-            strip.Children.Add(AppCard.Build(row, open, wide));
+            strip.Children.Add(AppCard.Build(row, open, wide, artStyle: wide ? AppCard.CardArt.Today : AppCard.CardArt.Art));
         }
 
         var scroller = new ScrollViewer

@@ -484,7 +484,10 @@ public sealed partial class HomePage : Page
             if (index >= 3) break;
 
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var card = AppCard.Build(row, OpenApp);
+            // The card is the picture: the catalog names it and CardPicture fetches it through
+            // the same cache the icon uses. Without the style the card draws its empty field and
+            // the picture the catalog points at is never asked for.
+            var card = AppCard.Build(row, OpenApp, artStyle: AppCard.CardArt.Art);
             Grid.SetColumn(card, index);
             grid.Children.Add(card);
             Motion.Reveal(card, index);
