@@ -16,6 +16,20 @@ namespace MatboHub.Pages;
 /// </summary>
 internal static class AppCard
 {
+    /// <summary>
+    /// The card is a button that also says "this is clickable" with the pointer itself. The
+    /// cursor is protected on the base class, so it is set in this one line of subclass rather
+    /// than left to the arrow he would otherwise see over something he can press.
+    /// </summary>
+    private sealed class HandButton : Button
+    {
+        public HandButton()
+        {
+            ProtectedCursor = Microsoft.UI.Input.InputSystemCursor.Create(
+                Microsoft.UI.Input.InputSystemCursorShape.Hand);
+        }
+    }
+
     private static readonly (Microsoft.UI.Xaml.Media.LinearGradientBrush brush, string glyph)[] Looks =
     {
         (Gradient("#F08A4B", "#D2501C"), "\uE7B8"),
@@ -48,7 +62,7 @@ internal static class AppCard
             ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x3C, 0x3C, 0x3C))
             : Stroke();
 
-        var border = new Button
+        var border = new HandButton
         {
             CornerRadius = new CornerRadius(Tokens.RadiusCard),
             BorderThickness = new Thickness(1),
@@ -121,56 +135,57 @@ internal static class AppCard
         // app that is on the machine and can be opened. A placeholder entry gets no button.
         if (row.CanInstall || !string.IsNullOrEmpty(row.InstalledVersion))
         {
-            // The action is the last thing to take room and it takes as little as it can: a
-            // compact pill, so the band's width goes to the words and a description fits whole
-            // beside it instead of ending in an ellipsis. What he presses is bigger than what he
-            // sees: the button around the pill keeps a comfortable target at 100 and at 200
-            // percent scaling while the pill itself stays quiet.
-            var label = new TextBlock
+            // The action is one icon, and that one icon has three faces: a download when the
+            // app is not here, a pair of arrows when a newer version is waiting, and a play
+            // when it is installed and current. Same size and same place in all three, so the
+            // card never shifts and he never has to look for the button again. The faces are
+            // told apart by shape first; only the update face carries colour, because that is
+            // the one he must not miss, and nothing here waits on a hover.
+            var label = ActionLabel(row);
+            var face = row.HasUpdate ? "\uE895" : string.IsNullOrEmpty(row.InstalledVersion) ? "\uE896" : "\uE768";
+
+            var glyph = new FontIcon
             {
-                Text = ActionLabel(row),
-                FontSize = wide ? 13 : 11
+                Glyph = face,
+                FontSize = wide ? 20 : 17,
+                Foreground = row.HasUpdate
+                    ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xE8, 0x8B, 0x4E))
+                    : new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xF2, 0xF0, 0xED))
             };
 
-            var pill = new Border
+            // A quiet ring around the glyph, so the control reads as a control on the band's
+            // scrim without becoming a pill with a word in it.
+            var ring = new Border
             {
-                CornerRadius = new CornerRadius(Tokens.RadiusChip),
-                Padding = wide ? new Thickness(12, 5, 12, 5) : new Thickness(9, 3, 9, 3),
+                CornerRadius = new CornerRadius(17),
                 BorderThickness = new Thickness(1),
-                VerticalAlignment = VerticalAlignment.Center,
-                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x2D, 0x2D, 0x2D)),
-                BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x48, 0x48, 0x48)),
-                Child = label
+                BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(
+                    255, 0x6A, 0x6A, 0x6A)),
+                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(90, 0x00, 0x00, 0x00)),
+                Child = glyph,
+                Width = wide ? 38 : 34,
+                Height = wide ? 38 : 34
             };
-
-            // One primary treatment in the whole Hub: white on the dark shell with dark ink on
-            // it, the same button the app page's hero carries. A tile used to wear the accent
-            // instead, which made two different primary buttons for the same action.
-            if (row.HasUpdate || string.IsNullOrEmpty(row.InstalledVersion))
-            {
-                pill.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF));
-                pill.BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF));
-                label.Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x1B, 0x1B, 0x1B));
-            }
-            else
-            {
-                label.Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xF2, 0xF0, 0xED));
-            }
 
             var button = new Button
             {
-                Content = pill,
+                Content = ring,
                 Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
                 BorderThickness = new Thickness(0),
-                Padding = new Thickness(6, 4, 6, 4),
-                MinWidth = wide ? 76 : 56,
-                MinHeight = 40,
+                Padding = new Thickness(5),
+                MinWidth = 44,
+                MinHeight = 44,
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Center
             };
 
+            // What the face means, in words, for anyone who needs the label: the tooltip and the
+            // automation name both say install, update or open rather than showing a bare glyph.
+            ToolTipService.SetToolTip(button, label);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label);
+
             // The frame is there to be pressed, not to be seen. Without this the shell's own
-            // button states paint a grey box of their own around the pill under the pointer.
+            // button states paint a grey box of their own around the glyph under the pointer.
             foreach (var state in new[]
                      {
                          "ButtonBackgroundPointerOver", "ButtonBackgroundPressed",
@@ -180,8 +195,6 @@ internal static class AppCard
                 button.Resources[state] = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
             }
 
-            // The button installs where it is: the card shows the transfer instead of taking
-            // him to the app's page. Tapping the rest of the card still opens the app.
             button.Click += (_, _) => RunPrimary(row, open);
 
             Grid.SetColumn(button, 2);
@@ -213,6 +226,17 @@ internal static class AppCard
         IconPalette.Apply(ground, row);
         art.Children.Add(ground);
 
+        // Under the pointer the art lifts very slightly in brightness, so the whole card answers
+        // rather than only its border. It is an overlay, so nothing about the card's box moves.
+        var glow = new Border
+        {
+            CornerRadius = new CornerRadius(Tokens.RadiusCard),
+            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF)),
+            Opacity = 0,
+            IsHitTestVisible = false
+        };
+        art.Children.Add(glow);
+
         var band = new Grid { Height = BandHeight, VerticalAlignment = VerticalAlignment.Bottom, Padding = new Thickness(14, 0, 14, 0) };
         band.Background = BandScrim();
         band.Children.Add(grid);
@@ -238,17 +262,25 @@ internal static class AppCard
         // it: the click opens the app first.
         Motion.Lift(border, 1.02, 3);
 
+        // The three states, all of them short and none of them moving the card's own box: hover
+        // lifts the card (the transform above) and brightens the art a little, press pushes it
+        // back down, and focus brightens the art too so the ring and the surface agree.
+        border.PointerEntered += (_, _) => Motion.Fade(glow, 0.07, Motion.Fast);
+        border.PointerExited += (_, _) => Motion.Fade(glow, 0, Motion.Fast);
+
         // Focus is deliberate: a two-pixel accent edge, not the dotted outline, and it goes back
         // to the card's own edge when focus leaves.
         border.GotFocus += (_, _) =>
         {
             border.BorderThickness = new Thickness(2);
             border.BorderBrush = Accent();
+            Motion.Fade(glow, 0.05, Motion.Fast);
         };
         border.LostFocus += (_, _) =>
         {
             border.BorderThickness = new Thickness(1);
             border.BorderBrush = neutralEdge;
+            Motion.Fade(glow, 0, Motion.Fast);
         };
 
         return border;

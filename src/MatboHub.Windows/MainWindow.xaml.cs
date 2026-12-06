@@ -60,34 +60,31 @@ public sealed partial class MainWindow : Window
         // this version the row is absent rather than greyed out. See Services/BuilderGate.cs.
         BuilderNav.Visibility = BuilderGate.IsUnlocked() ? Visibility.Visible : Visibility.Collapsed;
 
-        // A page that comes in slides from the side it belongs to, over the page's own fade and
-        // rise, so going into an app and coming back out read as two different moves. Windows
-        // drops the slide itself when animations are turned off.
+        // The frame's own transition is switched off: the Hub draws one transition of its own
+        // on every page (Motion.PageIn), so a page cannot arrive with two moves at once and the
+        // direction is decided by where he is going rather than by the frame's default.
         try
         {
-            ContentFrame.ContentTransitions = new TransitionCollection
-            {
-                new NavigationThemeTransition
-                {
-                    DefaultNavigationTransitionInfo = new SlideNavigationTransitionInfo
-                    {
-                        Effect = SlideNavigationTransitionEffect.FromRight
-                    }
-                }
-            };
+            ContentFrame.ContentTransitions = null;
         }
         catch (Exception ex)
         {
-            Log.Warn($"Window: page transitions could not be set ({ex.Message})");
+            Log.Warn($"Window: page transitions could not be cleared ({ex.Message})");
         }
 
         ContentFrame.Navigated += (_, e) =>
         {
             UpdateRail();
 
-            // Every page lands the same way, and because a language switch rebuilds the page in
-            // place, the switch gets the same transition without a second code path.
-            if (e.Content is FrameworkElement page) Motion.SwapIn(page);
+            // Every page lands the same way: one transition, and its direction says whether he
+            // went deeper or came back. A language switch rebuilds the page in place and gets
+            // the same move without a second code path.
+            if (e.Content is FrameworkElement page)
+            {
+                var depth = DepthOf(page.GetType());
+                Motion.PageIn(page, depth >= _depth);
+                _depth = depth;
+            }
         };
         Localization.Changed += (_, _) => OnLanguageChanged();
         App.Updates.StateChanged += (_, _) => DispatcherQueue.TryEnqueue(UpdateCheckState);
@@ -403,6 +400,12 @@ public sealed partial class MainWindow : Window
     }
 
     private string _current = "home";
+
+    /// <summary>How deep the page on screen sits: the rail's pages are one, an app page is two.</summary>
+    private int _depth;
+
+    private static int DepthOf(Type page) =>
+        page == typeof(Pages.AppDetailPage) ? 2 : page == typeof(HomePage) ? 0 : 1;
 
     private void Nav_Click(object sender, RoutedEventArgs e)
     {

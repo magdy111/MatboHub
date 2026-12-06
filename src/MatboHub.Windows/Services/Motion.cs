@@ -226,6 +226,84 @@ public static class Motion
     /// <summary>Something that has just become true lands with the same short fade and rise.</summary>
     public static void Landed(FrameworkElement element) => Reveal(element);
 
+    /// <summary>A short fade to a value, used by the card's own states. Silent when motion is off.</summary>
+    public static void Fade(FrameworkElement element, double to, int ms)
+    {
+        if (!Enabled)
+        {
+            element.Opacity = to;
+            return;
+        }
+
+        try
+        {
+            var story = new Storyboard();
+            var fade = new DoubleAnimation
+            {
+                To = to,
+                Duration = new Duration(TimeSpan.FromMilliseconds(ms)),
+                EasingFunction = Ease()
+            };
+            Storyboard.SetTarget(fade, element);
+            Storyboard.SetTargetProperty(fade, "Opacity");
+            story.Children.Add(fade);
+            story.Begin();
+        }
+        catch (Exception ex)
+        {
+            element.Opacity = to;
+            Log.Warn($"Motion: fade failed ({ex.Message})");
+        }
+    }
+
+    /// <summary>
+    /// The one page transition in the Hub: a short directional slide with a fade, so a page
+    /// arrives from the side he is going towards - forward from the right, back from the left -
+    /// instead of the page appearing as a cut. Only the content region moves, never the window,
+    /// and the system's reduced-motion setting stops it the way he asked.
+    /// </summary>
+    public static void PageIn(FrameworkElement element, bool forward)
+    {
+        if (!Enabled)
+        {
+            element.Opacity = 1;
+            return;
+        }
+
+        const int ms = 170;
+        try
+        {
+            var move = new TranslateTransform { X = forward ? 32 : -32, Y = 0 };
+            element.RenderTransform = move;
+            element.Opacity = 0;
+
+            // A page that never finishes its slide must not stay invisible: the settle puts it
+            // back in place and fully opaque whatever happens to the storyboard.
+            Settle(element, move, ms);
+
+            var story = new Storyboard();
+            var fade = new DoubleAnimation
+            {
+                To = 1,
+                Duration = new Duration(TimeSpan.FromMilliseconds(ms)),
+                EasingFunction = Ease()
+            };
+            Storyboard.SetTarget(fade, element);
+            Storyboard.SetTargetProperty(fade, "Opacity");
+
+            var slide = Tween(move, "X", 0, ms);
+
+            story.Children.Add(fade);
+            story.Children.Add(slide);
+            story.Begin();
+        }
+        catch (Exception ex)
+        {
+            element.Opacity = 1;
+            Log.Warn($"Motion: page transition failed ({ex.Message})");
+        }
+    }
+
     /// <summary>The panel on the right slides its contents in when the scene changes.</summary>
     public static void SwapIn(FrameworkElement element, bool fromRight = false)
     {
