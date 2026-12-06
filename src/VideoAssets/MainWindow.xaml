@@ -27,6 +27,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <ScrollViewer x:Name="TabsScroller" HorizontalScrollBarVisibility="Hidden"
@@ -40,6 +41,9 @@
 
             <TextBlock x:Name="StatusText" Grid.Column="2" VerticalAlignment="Center" FontSize="11.5"
                        Margin="12,0,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+            <Button x:Name="LangButton" Grid.Column="3" Height="28" FontSize="11.5" Padding="11,0,11,0"
+                    VerticalAlignment="Center" CornerRadius="6" Click="Lang_Click" AutomationProperties.Name="Language" />
         </Grid>
 
         <Grid Grid.Row="2">

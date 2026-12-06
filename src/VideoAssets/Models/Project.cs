@@ -96,4 +96,7 @@ public sealed class AppSettings
     public string CurrentId { get; set; } = "";
     public int WindowWidth { get; set; }
     public int WindowHeight { get; set; }
+
+    /// <summary>"en" or "ar". The language switch in the top bar writes it.</summary>
+    public string Language { get; set; } = "en";
 }

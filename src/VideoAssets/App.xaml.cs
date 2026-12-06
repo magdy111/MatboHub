@@ -40,6 +40,8 @@ public partial class App : Application
     {
         Log.Info("App: launching");
         Workspace.Load();
+        Loc.Load();
+        Log.Info("Language: " + (Loc.IsArabic ? "ar" : "en"));
         Main = new MainWindow();
         Main.Activate();
         Log.Info("App: window active");

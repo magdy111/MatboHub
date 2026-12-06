@@ -43,7 +43,12 @@ public static class Workspace
         SearchChanged?.Invoke(null, EventArgs.Empty);
     }
     public static bool Busy { get; private set; }
-    public static string Status { get; private set; } = "";
+    // The status line is kept as its English sentence plus the numbers, and read back in the
+    // current language. Switching language re-reads it instead of leaving the old one on screen.
+    private static string _statusKey = "";
+    private static object[] _statusArgs = Array.Empty<object>();
+
+    public static string Status => string.IsNullOrEmpty(_statusKey) ? "" : Loc.F(_statusKey, _statusArgs);
 
     /// <summary>The current project changed: another tab, or the same one re-read.</summary>
     public static event EventHandler? Changed;
@@ -238,7 +243,7 @@ public static class Workspace
                 last = count;
                 Post(() =>
                 {
-                    SetStatus($"Reading the folder\u2026 {count} files");
+                    SetStatus("Reading the folder\u2026 {0} files", count);
                     Grew?.Invoke(null, EventArgs.Empty);
                 });
             }, token);
@@ -246,8 +251,15 @@ public static class Workspace
             Post(() =>
             {
                 var unread = IndexService.LastUnreadable.Count;
-                SetStatus($"{index.Items.Count} files \u00b7 indexed {index.UpdatedAt:HH:mm}" +
-                          (unread > 0 ? $" \u00b7 {unread} folders could not be read" : ""));
+                if (unread > 0)
+                {
+                    SetStatus("{0} files \u00b7 indexed {1} \u00b7 {2} folders could not be read", index.Items.Count, index.UpdatedAt.ToString("HH:mm"), unread);
+                }
+                else
+                {
+                    SetStatus("{0} files \u00b7 indexed {1}", index.Items.Count, index.UpdatedAt.ToString("HH:mm"));
+                }
+                Log.Info($"Index: done, {index.Items.Count} files, {unread} unreadable folders");
                 Changed?.Invoke(null, EventArgs.Empty);
             });
         }
@@ -274,9 +286,10 @@ public static class Workspace
         }
     }
 
-    public static void SetStatus(string text)
+    public static void SetStatus(string english, params object[] args)
     {
-        Status = text;
+        _statusKey = english ?? "";
+        _statusArgs = args ?? Array.Empty<object>();
         StatusChanged?.Invoke(null, EventArgs.Empty);
     }
 
@@ -315,6 +328,6 @@ public static class Workspace
 
         var items = index.InScene(sceneKey).ToList();
         var clips = items.Count(i => i.IsVideo);
-        return $"{items.Count} items \u00b7 {clips} clips \u00b7 {items.Count - clips} stills";
+        return Loc.F("{0} items \u00b7 {1} clips \u00b7 {2} stills", items.Count, clips, items.Count - clips);
     }
 }

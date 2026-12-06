@@ -24,7 +24,11 @@ public sealed partial class MarksPage : Page, IPageRefresh
     public MarksPage()
     {
         InitializeComponent();
-        Loaded += (_, _) => Refresh();
+        Loaded += (_, _) =>
+        {
+            Loc.Apply(this);
+            Refresh();
+        };
     }
 
     public void Refresh()
@@ -32,27 +36,27 @@ public sealed partial class MarksPage : Page, IPageRefresh
         try
         {
             var used = App.MarkMode == MarksMode.Used;
-            Title.Text = used ? "Used" : "Favourites";
+            Title.Text = Loc.T(used ? "Used" : "Favourites");
             Subtitle.Text = used
-                ? "The shots you marked as already used. Nothing here is read from an edit, it is your own record."
-                : "Everything you marked, from every scene in this project.";
+                ? Loc.T("The shots you marked as already used. Nothing here is read from an edit, it is your own record.")
+                : Loc.T("Everything you marked, from every scene in this project.");
 
             var items = used ? Workspace.Used() : Workspace.Favourites();
 
             if (_filter == "stills") items = items.Where(i => !i.IsVideo).ToList();
             if (_filter == "clips") items = items.Where(i => i.IsVideo).ToList();
 
-            AllChip.Content = $"All {items.Count}";
-            StillsChip.Content = $"Stills {items.Count(i => !i.IsVideo)}";
-            ClipsChip.Content = $"Clips {items.Count(i => i.IsVideo)}";
+            AllChip.Content = Loc.F("All {0}", items.Count);
+            StillsChip.Content = Loc.F("Stills {0}", items.Count(i => !i.IsVideo));
+            ClipsChip.Content = Loc.F("Clips {0}", items.Count(i => i.IsVideo));
 
             PaintChips();
 
             Groups.Children.Clear();
             Nothing.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             Nothing.Text = used
-                ? "Nothing marked as used yet. Right-click a tile and mark it."
-                : "Nothing starred yet. Right-click a tile and add it to favourites.";
+                ? Loc.T("Nothing marked as used yet. Right-click a tile and mark it.")
+                : Loc.T("Nothing starred yet. Right-click a tile and add it to favourites.");
 
             var index = 0;
             foreach (var group in items.GroupBy(i => i.Scene).OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
@@ -106,14 +110,18 @@ public sealed partial class MarksPage : Page, IPageRefresh
 
         var open = new Button
         {
-            Content = "Open scene",
+            Content = Loc.T("Open scene"),
             FontSize = 11,
             Height = 22,
             Padding = new Thickness(8, 0, 8, 0),
             Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
             BorderThickness = new Thickness(0)
         };
-        open.Click += (_, _) => App.Main?.ShowScene(scene);
+        open.Click += (_, _) =>
+        {
+            Log.Info($"Marks: open scene {scene}");
+            App.Main?.ShowScene(scene);
+        };
         Grid.SetColumn(open, 3);
         head.Children.Add(open);
 
@@ -246,6 +254,7 @@ public sealed partial class MarksPage : Page, IPageRefresh
     {
         if (sender is FrameworkElement element && element.Tag is string key)
         {
+            Log.Info($"Marks: filter {key}");
             _filter = key;
             Refresh();
         }
@@ -253,6 +262,7 @@ public sealed partial class MarksPage : Page, IPageRefresh
 
     private async void Export_Click(object sender, RoutedEventArgs e)
     {
+        Log.Info("Marks: export pressed");
         try
         {
             var used = App.MarkMode == MarksMode.Used;
@@ -261,8 +271,8 @@ public sealed partial class MarksPage : Page, IPageRefresh
             if (_filter == "clips") items = items.Where(i => i.IsVideo).ToList();
 
             var text = new StringBuilder();
-            text.AppendLine((used ? "Used" : "Favourites") + " \u2014 " + (Workspace.Current?.Name ?? "project"));
-            text.AppendLine("Exported " + DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm"));
+            text.AppendLine(Loc.T(used ? "Used" : "Favourites") + " \u2014 " + (Workspace.Current?.Name ?? Loc.T("project")));
+            text.AppendLine(Loc.F("Exported {0}", DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm")));
             text.AppendLine();
 
             foreach (var group in items.GroupBy(i => i.Scene).OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
@@ -280,7 +290,10 @@ public sealed partial class MarksPage : Page, IPageRefresh
 
             var name = (used ? "used" : "favourites") + "-" + (Workspace.Current?.Name ?? "project");
             var path = await Pickers.SaveTextAsync(App.Main, name, text.ToString());
-            if (!string.IsNullOrEmpty(path)) Workspace.SetStatus("List saved to " + Path.GetFileName(path));
+            if (!string.IsNullOrEmpty(path)) {
+                Log.Info("Marks: list exported");
+                Workspace.SetStatus("List saved to {0}", Path.GetFileName(path));
+            }
         }
         catch (Exception ex)
         {

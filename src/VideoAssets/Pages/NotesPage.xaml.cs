@@ -13,7 +13,11 @@ public sealed partial class NotesPage : Page, IPageRefresh
     public NotesPage()
     {
         InitializeComponent();
-        Loaded += (_, _) => Refresh();
+        Loaded += (_, _) =>
+        {
+            Loc.Apply(this);
+            Refresh();
+        };
     }
 
     public void Refresh()
@@ -26,11 +30,11 @@ public sealed partial class NotesPage : Page, IPageRefresh
             if (index is null)
             {
                 Nothing.Visibility = Visibility.Visible;
-                Subtitle.Text = "No project open.";
+                Subtitle.Text = Loc.T("No project open.");
                 return;
             }
 
-            Subtitle.Text = index.Name + " \u00b7 " + index.Scenes.Count(s => !string.IsNullOrWhiteSpace(s.Note) || !string.IsNullOrWhiteSpace(s.Script)) + " scenes with words";
+            Subtitle.Text = Loc.F("{0} \u00b7 {1} scenes with words", index.Name, index.Scenes.Count(s => !string.IsNullOrWhiteSpace(s.Note) || !string.IsNullOrWhiteSpace(s.Script)));
 
             var written = index.Scenes
                 .Where(s => !string.IsNullOrWhiteSpace(s.Note) || !string.IsNullOrWhiteSpace(s.Script))
@@ -68,7 +72,7 @@ public sealed partial class NotesPage : Page, IPageRefresh
 
         var open = new Button
         {
-            Content = "Open scene",
+            Content = Loc.T("Open scene"),
             FontSize = 11,
             Height = 22,
             Padding = new Thickness(8, 0, 8, 0),

@@ -35,6 +35,7 @@ public sealed partial class ScenesPage : Page, IPageRefresh
 
         Loaded += (_, _) =>
         {
+            Loc.Apply(this);
             Workspace.Changed += OnWorkspaceChanged;
             Workspace.Grew += OnWorkspaceGrew;
             Workspace.SearchChanged += OnSearchChanged;
@@ -103,7 +104,24 @@ public sealed partial class ScenesPage : Page, IPageRefresh
         try
         {
             var index = Workspace.Current;
-            var hasProject = index is not null && Workspace.Settings.Projects.Count > 0 && Directory.Exists(index.Folder);
+            var projects = Workspace.Settings.Projects;
+            var project = projects.FirstOrDefault(p => p.Id == Workspace.Settings.CurrentId) ?? projects.FirstOrDefault();
+
+            // Three states, not two: no project at all (the first-run card), a project whose
+            // folder is not there any more (renamed or moved outside the app), and a project
+            // that can be read. The middle one used to show the first-run card, which told him
+            // to choose a folder as if he had never chosen one.
+            var hasList = project is not null && projects.Count > 0;
+            var missingPath = hasList && !Directory.Exists(project!.Folder) ? project.Folder : null;
+            var missing = missingPath is not null;
+            var hasProject = hasList && !missing && index is not null;
+
+            MissingState.Visibility = missing ? Visibility.Visible : Visibility.Collapsed;
+            if (missing)
+            {
+                MissingTitle.Text = Loc.F("The folder for \"{0}\" is not where it was", project!.Name ?? Loc.T("this project"));
+                MissingPath.Text = missingPath;
+            }
 
             _hasProject = hasProject;
             EmptyState.Visibility = hasProject ? Visibility.Collapsed : Visibility.Visible;
@@ -130,7 +148,7 @@ public sealed partial class ScenesPage : Page, IPageRefresh
             var rows = keys.Select(k => new SceneRow
             {
                 Key = k,
-                Title = k,
+                Title = Loc.Scene(k),
                 Count = index.InScene(k).Count().ToString()
             }).ToList();
 
@@ -156,8 +174,8 @@ public sealed partial class ScenesPage : Page, IPageRefresh
             {
                 _scene = "";
                 _items.Clear();
-                SceneTitle.Text = "Nothing here yet";
-                SceneCounts.Text = "This folder has no media in it.";
+                SceneTitle.Text = Loc.T("Nothing here yet");
+                SceneCounts.Text = Loc.T("This folder has no media in it.");
                 SceneEmpty.Visibility = Visibility.Visible;
             }
         }
@@ -175,6 +193,7 @@ public sealed partial class ScenesPage : Page, IPageRefresh
 
     private void SelectScene(string key)
     {
+        Log.Info($"Scenes: scene {key}");
         _scene = key;
         FillItems();
         Motion.Reveal(Grid, 0);
@@ -201,10 +220,10 @@ public sealed partial class ScenesPage : Page, IPageRefresh
         _items.Clear();
         foreach (var item in items) _items.Add(item);
 
-        SceneTitle.Text = _scene;
+        SceneTitle.Text = Loc.Scene(_scene);
         SceneCounts.Text = string.IsNullOrEmpty(Workspace.Search)
             ? Workspace.CountsFor(_scene)
-            : _items.Count + " of " + index.InScene(_scene).Count() + " items match";
+            : Loc.F("{0} of {1} items match", _items.Count, index.InScene(_scene).Count());
         SceneEmpty.Visibility = _items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         LoadPanel();
     }
@@ -221,7 +240,7 @@ public sealed partial class ScenesPage : Page, IPageRefresh
         _suppress = true;
         NoteBox.Text = entry.Note;
         ScriptBox.Text = entry.Script;
-        ScriptScene.Text = _scene;
+        ScriptScene.Text = Loc.Scene(_scene);
 
         var lines = entry.Script
             .Replace("\r\n", "\n")
@@ -246,7 +265,8 @@ public sealed partial class ScenesPage : Page, IPageRefresh
         var editing = ScriptBox.Visibility == Visibility.Visible;
         ScriptBox.Visibility = editing ? Visibility.Collapsed : Visibility.Visible;
         ScriptList.Visibility = editing ? Visibility.Visible : Visibility.Collapsed;
-        ScriptEdit.Content = editing ? "Edit" : "Done";
+        ScriptEdit.Content = Loc.T(editing ? "Edit" : "Done");
+        Log.Info(editing ? "Scenes: script editing closed" : "Scenes: script editing opened");
 
         if (!editing)
         {
@@ -266,6 +286,7 @@ public sealed partial class ScenesPage : Page, IPageRefresh
 
         index.Scene(_scene).Script = ScriptBox.Text;
         Workspace.Touch();
+        Log.Info($"Scenes: script changed in {_scene}");
     }
 
     private void Note_TextChanged(object sender, TextChangedEventArgs e)
@@ -276,7 +297,8 @@ public sealed partial class ScenesPage : Page, IPageRefresh
 
         index.Scene(_scene).Note = NoteBox.Text;
         Workspace.Touch();
-        NoteSaved.Text = "Saved automatically";
+        NoteSaved.Text = Loc.T("Saved automatically");
+        Log.Info($"Scenes: note changed in {_scene}");
     }
 
     // ---- tiles ------------------------------------------------------------------------
@@ -310,7 +332,7 @@ public sealed partial class ScenesPage : Page, IPageRefresh
             if (root.FindName("VarBadge") is Border variant && root.FindName("VarText") is TextBlock variantText)
             {
                 variant.Visibility = item.Variants > 1 ? Visibility.Visible : Visibility.Collapsed;
-                variantText.Text = item.Variants + " variants";
+                variantText.Text = Loc.F("{0} variants", item.Variants);
             }
 
             if (root.RenderTransform is not TransformGroup) Motion.Lift(root, 1.012, 2);
@@ -361,33 +383,42 @@ public sealed partial class ScenesPage : Page, IPageRefresh
 
         var menu = new MenuFlyout();
 
-        var fav = new MenuFlyoutItem { Text = item.Favourite ? "Remove from favourites" : "Add to favourites" };
+        var fav = new MenuFlyoutItem { Text = Loc.T(item.Favourite ? "Remove from favourites" : "Add to favourites") };
         fav.Click += (_, _) =>
         {
             item.Favourite = !item.Favourite;
+            Log.Info($"Scenes: favourite {(item.Favourite ? "on" : "off")} for {item.Name}");
             Workspace.Touch();
             Reload();
         };
 
-        var used = new MenuFlyoutItem { Text = item.Used ? "Clear the used mark" : "Mark as used" };
+        var used = new MenuFlyoutItem { Text = Loc.T(item.Used ? "Clear the used mark" : "Mark as used") };
         used.Click += (_, _) =>
         {
             item.Used = !item.Used;
+            Log.Info($"Scenes: used {(item.Used ? "on" : "off")} for {item.Name}");
             Workspace.Touch();
             Reload();
         };
 
-        var open = new MenuFlyoutItem { Text = "Open in its folder" };
-        open.Click += (_, _) => OpenFolder(item);
+        var open = new MenuFlyoutItem { Text = Loc.T("Open in its folder") };
+        open.Click += (_, _) =>
+        {
+            Log.Info($"Scenes: open folder of {item.Name}");
+            OpenFolder(item);
+        };
 
-        var copy = new MenuFlyoutItem { Text = "Copy the path" };
+        var copy = new MenuFlyoutItem { Text = Loc.T("Copy the path") };
         copy.Click += async (_, _) =>
         {
+            Log.Info($"Scenes: path copied for {item.Name}");
             var package = new DataPackage();
             package.SetText(item.Path);
             Clipboard.SetContent(package);
             await Task.CompletedTask;
         };
+
+        foreach (var entry in new MenuFlyoutItem[] { fav, used, open, copy }) entry.FlowDirection = Loc.Direction;
 
         menu.Items.Add(fav);
         menu.Items.Add(used);
@@ -424,11 +455,13 @@ public sealed partial class ScenesPage : Page, IPageRefresh
     {
         try
         {
+            Log.Info($"Scenes: preview {item.Name}");
             var dialog = new ContentDialog
             {
                 XamlRoot = XamlRoot,
                 Title = item.Name,
-                CloseButtonText = "Close",
+                CloseButtonText = Loc.T("Close"),
+                FlowDirection = Loc.Direction,
                 Content = BuildPreview(item)
             };
 
@@ -480,19 +513,58 @@ public sealed partial class ScenesPage : Page, IPageRefresh
     private void Sort_Click(object sender, RoutedEventArgs e)
     {
         _byShot = !_byShot;
-        SortButton.Content = _byShot ? "Sort: shot" : "Sort: name";
+        SortButton.Content = Loc.T(_byShot ? "Sort: shot" : "Sort: name");
+        Log.Info(_byShot ? "Scenes: sorted by shot" : "Scenes: sorted by name");
         FillItems();
         Motion.Reveal(Grid, 0);
     }
 
     private async void Rescan_Click(object sender, RoutedEventArgs e)
     {
+        Log.Info("Scenes: read the folder again");
         await Workspace.RescanAsync();
+        Reload();
+    }
+
+    // The folder moved: point the project at it again, keeping the id, the notes and the
+    // favourites, and read it from the new place.
+    private async void LocateFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (App.Main is null) return;
+
+        Log.Info("Scenes: locate the folder");
+        var id = Workspace.Settings.CurrentId;
+        var folder = await Pickers.FolderAsync(App.Main);
+        if (string.IsNullOrEmpty(folder)) return;
+
+        await Workspace.RelinkAsync(id, folder);
+        Reload();
+    }
+
+    private async void RemoveMissing_Click(object sender, RoutedEventArgs e)
+    {
+        Log.Info("Scenes: remove the missing project");
+        var id = Workspace.Settings.CurrentId;
+        await Workspace.RemoveConfirmedAsync(id, async project =>
+        {
+            var dialog = new ContentDialog
+            {
+                Title = Loc.T("Remove this project from the list?"),
+                Content = Loc.F("\"{0}\" leaves the list. Its index file stays on the disk, so its notes and favourites are still there if you point the app at that folder again.", project?.Name ?? Loc.T("this project")),
+                PrimaryButtonText = Loc.T("Remove"),
+                CloseButtonText = Loc.T("Keep it"),
+                DefaultButton = ContentDialogButton.Close,
+                FlowDirection = Loc.Direction,
+                XamlRoot = XamlRoot
+            };
+            return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        });
         Reload();
     }
 
     private async void ChooseFolder_Click(object sender, RoutedEventArgs e)
     {
+        Log.Info("Scenes: choose a folder");
         if (App.Main is null) return;
 
         var folder = await Pickers.FolderAsync(App.Main);
@@ -504,20 +576,18 @@ public sealed partial class ScenesPage : Page, IPageRefresh
 
     private async void WhatItDoes_Click(object sender, RoutedEventArgs e)
     {
+        Log.Info("Scenes: what it does");
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "What it does",
-            CloseButtonText = "Close",
+            Title = Loc.T("What it does"),
+            CloseButtonText = Loc.T("Close"),
+            FlowDirection = Loc.Direction,
             Content = new TextBlock
             {
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 12.5,
-                Text = "It reads the folder you point it at and keeps an index of it, with a note and a " +
-                       "script for every scene, a favourite on any file, and a green mark you set yourself " +
-                       "for the shots you already used.\n\n" +
-                       "It never changes anything in the folder: no renaming, no moving, no deleting. " +
-                       "The index and the words live in your own AppData folder, and nothing is uploaded.",
+                Text = Loc.T("It reads the folder you point it at and keeps an index of it, with a note and a script for every scene, a favourite on any file, and a green mark you set yourself for the shots you already used.\n\nIt never changes anything in the folder: no renaming, no moving, no deleting. The index and the words live in your own AppData folder, and nothing is uploaded."),
             }
         };
 

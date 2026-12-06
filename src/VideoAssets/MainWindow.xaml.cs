@@ -32,7 +32,7 @@ public sealed partial class MainWindow : Window
             RefreshTabs();
             RefreshStatus();
         });
-        Workspace.StatusChanged += (_, _) => DispatcherQueue.TryEnqueue(RefreshStatus);
+        Workspace.StatusChanged += (_, _) => DispatcherQueue.TryEnqueue(() => RefreshStatus());
 
         Activated += OnFirstActivated;
         Closed += (_, _) =>
@@ -41,9 +41,59 @@ public sealed partial class MainWindow : Window
             App.Shutdown();
         };
 
-        RefreshTabs();
-        RefreshStatus();
+        Loc.Changed += (_, _) => DispatcherQueue.TryEnqueue(() => ApplyLanguage());
+        ApplyLanguage(rebuildPage: false);
         Log.Info("MainWindow: ready");
+    }
+
+    /// <summary>
+    /// Switches the whole window to the chosen language, live: the words, the reading direction
+    /// (the rail moves to the other side with it) and the page on screen.
+    /// </summary>
+    private void ApplyLanguage(bool rebuildPage = true)
+    {
+        try
+        {
+            RootGrid.FlowDirection = Loc.Direction;
+            Loc.Apply(RootGrid);
+
+            SearchBox.PlaceholderText = Loc.T("Search this project");
+            LangButton.Content = Loc.IsArabic ? "English" : "العربية";
+            ScenesLabel.Text = Loc.T("Scenes");
+            NotesLabel.Text = Loc.T("Notes");
+            FavouritesLabel.Text = Loc.T("Favourites");
+            UsedLabel.Text = Loc.T("Used");
+            SettingsLabel.Text = Loc.T("Settings");
+            ScenesNav.SetValue(Microsoft.UI.Xaml.Automation.AutomationProperties.NameProperty, Loc.T("Scenes"));
+            NotesNav.SetValue(Microsoft.UI.Xaml.Automation.AutomationProperties.NameProperty, Loc.T("Notes"));
+            FavouritesNav.SetValue(Microsoft.UI.Xaml.Automation.AutomationProperties.NameProperty, Loc.T("Favourites"));
+            UsedNav.SetValue(Microsoft.UI.Xaml.Automation.AutomationProperties.NameProperty, Loc.T("Used"));
+            SettingsNav.SetValue(Microsoft.UI.Xaml.Automation.AutomationProperties.NameProperty, Loc.T("Settings"));
+            LangButton.SetValue(Microsoft.UI.Xaml.Automation.AutomationProperties.NameProperty, Loc.T("Language"));
+
+            RefreshTabs();
+            RefreshStatus();
+
+            if (rebuildPage && ContentFrame.Content is FrameworkElement shown)
+            {
+                // The page on screen keeps its scene, its list and its scroll: its static words are
+                // switched here and its own words are drawn again by Refresh.
+                Loc.Apply(shown);
+                (shown as IPageRefresh)?.Refresh();
+            }
+
+            Log.Info("MainWindow: language applied (" + (Loc.IsArabic ? "ar" : "en") + ")");
+        }
+        catch (Exception ex)
+        {
+            Log.Error("MainWindow: the language could not be applied", ex);
+        }
+    }
+
+    private void Lang_Click(object sender, RoutedEventArgs e)
+    {
+        Log.Info("MainWindow: language button pressed");
+        Loc.Toggle();
     }
 
     private void OnFirstActivated(object sender, WindowActivatedEventArgs args)
@@ -167,14 +217,18 @@ public sealed partial class MainWindow : Window
                 };
 
                 if (open) tab.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
-                tab.Click += (_, _) => Workspace.SwitchTo(project.Id);
+                tab.Click += (_, _) =>
+                {
+                    Log.Info($"MainWindow: tab {project.Name}");
+                    Workspace.SwitchTo(project.Id);
+                };
                 Motion.Lift(tab, 1.01, 1);
                 TabsHost.Children.Add(tab);
             }
 
             var add = new Button
             {
-                Content = "+  Add folder",
+                Content = Loc.T("+  Add folder"),
                 Height = 28,
                 Padding = new Thickness(12, 0, 12, 0),
                 FontSize = 11.5,
@@ -197,9 +251,11 @@ public sealed partial class MainWindow : Window
     {
         try
         {
+            Log.Info("MainWindow: add folder pressed");
             var folder = await Pickers.FolderAsync(this);
-            if (string.IsNullOrEmpty(folder)) return;
+            if (string.IsNullOrEmpty(folder)) { Log.Info("MainWindow: no folder chosen"); return; }
 
+            Log.Info("MainWindow: folder chosen");
             await Workspace.AddFolderAsync(folder);
             Navigate("scenes");
         }
@@ -248,6 +304,7 @@ public sealed partial class MainWindow : Window
 
     private void Navigate(string tag)
     {
+        Log.Info($"MainWindow: page {tag}");
         _current = tag;
 
         var page = tag switch

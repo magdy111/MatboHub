@@ -37,7 +37,7 @@ public static class Pickers
         try
         {
             var picker = new FileSavePicker { SuggestedFileName = suggestedName };
-            picker.FileTypeChoices.Add("Text file", new List<string> { ".txt" });
+            picker.FileTypeChoices.Add(Loc.T("Text file"), new List<string> { ".txt" });
             picker.SuggestedStartLocation = PickerLocationId.DocumentsLibrary;
 
             var handle = WinRT.Interop.WindowNative.GetWindowHandle(window);
