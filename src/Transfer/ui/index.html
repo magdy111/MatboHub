@@ -219,6 +219,14 @@ function renderPasteState() {
   ps.textContent = pasteState === 'on' ? T[L].pasteOn : (pasteState === 'unavailable' ? T[L].pasteUnavailable : T[L].pasteOff);
 }
 const $ = i => document.getElementById(i);
+// Writing the same string back into a node still makes the page repaint it. State arrives four
+// times a second and most of it has not changed, so each write is compared first and skipped
+// when the text is already there.
+const setText = (e, v) => {
+  if (!e || e.textContent === v) return;
+  const n = e.firstChild;
+  if (n && n.nodeType === 3 && !n.nextSibling) n.nodeValue = v; else e.textContent = v;
+};
 const f = (s, o = {}) => s.replace(/\{(\w+)\}/g, (_, k) => (o[k] !== undefined ? o[k] : ''));
 const nf = n => new Intl.NumberFormat('en-US').format(n);
 // A path, a name or a number is a left-to-right run inside an Arabic sentence. Without an
@@ -278,30 +286,35 @@ function render() {
   $('queueSec').classList.toggle('hide', !job || !s.list || !s.list.length);
   const probs = (s && s.problems) || [];
   $('probSec').classList.toggle('hide', !probs.length);
-  if (!job) { $('files').innerHTML = ''; return; }
+  if (!job) { if ($('files').firstChild || (S.rows && S.rows.length)) { $('files').innerHTML = ''; S.rows = []; } return; }
   const c = s.counts || {};
   const pctv = s.totalBytes ? Math.min(100, Math.round(s.doneBytes / s.totalBytes * 100)) : 0;
-  $('pct').textContent = iso(nf(pctv) + '%');
-  $('bar').style.width = pctv + '%';
-  $('jobCard').className = 'card' + (job.state === 'done' ? ' done' : (job.state === 'waiting' ? ' warnstate' : ''));
+  setText($('pct'), iso(nf(pctv) + '%'));
+  if ($('bar').style.width !== pctv + '%') $('bar').style.width = pctv + '%';
+  const cardClass = 'card' + (job.state === 'done' ? ' done' : (job.state === 'waiting' ? ' warnstate' : ''));
+  if ($('jobCard').className !== cardClass) $('jobCard').className = cardClass;
   const active = (s.active && s.active[0]) || null;
-  $('jname').textContent = job.state === 'done' ? T[L].done : (job.state === 'waiting' ? (job.waitingForDrive ? T[L].waitDrive : T[L].waiting) : (job.state === 'paused' ? T[L].paused : (active ? iso(active.name) : (T[L][job.state] || T[L].running))));
-  $('speed').textContent = job.state === 'running' ? f(T[L].speed, { s: sp(s.speed || 0) }) : '';
-  $('eta').textContent = job.state === 'running' && s.eta ? f(T[L].eta, { t: dur(s.eta) }) : '';
-  $('cnt').textContent = f(T[L].of, { d: iso(nf(c.copied || 0)), t: iso(nf(c.total || 0)) });
-  $('destPath').textContent = job.dest ? iso(job.dest) : '—';
+  setText($('jname'), job.state === 'done' ? T[L].done : (job.state === 'waiting' ? (job.waitingForDrive ? T[L].waitDrive : T[L].waiting) : (job.state === 'paused' ? T[L].paused : (active ? iso(active.name) : (T[L][job.state] || T[L].running)))));
+  setText($('speed'), job.state === 'running' ? f(T[L].speed, { s: sp(s.speed || 0) }) : '');
+  setText($('eta'), job.state === 'running' && s.eta ? f(T[L].eta, { t: dur(s.eta) }) : '');
+  setText($('cnt'), f(T[L].of, { d: iso(nf(c.copied || 0)), t: iso(nf(c.total || 0)) }));
+  setText($('destPath'), job.dest ? iso(job.dest) : '—');
   const b = $('bPrimary');
-  if (job.state === 'running') { b.textContent = T[L].pause; b.onclick = () => post('/api/pause'); }
-  else if (job.state === 'paused') { b.textContent = T[L].resume; b.onclick = () => post('/api/resume'); }
-  else if (job.state === 'done') { b.textContent = T[L].clear; b.onclick = () => post('/api/clear'); }
-  else if (job.state === 'waiting') { b.textContent = T[L].resume; b.onclick = () => post('/api/resume'); }
-  else if (!job.dest) { b.textContent = T[L].chooseDest; b.onclick = pickDest; }
-  else { b.textContent = T[L].start; b.onclick = () => post('/api/start'); }
-  $('bAdd').textContent = T[L].add;
-  $('expLabel').textContent = T[L].files + ' · ' + iso(nf(c.total || 0)) + ' · ' + (S.expanded ? T[L].hideList : T[L].showList);
-  $('expArrow').textContent = S.expanded ? '▴' : '▾';
+  const bState = job.state + (job.dest ? '|d' : '|n');
+  if (S.bState !== bState) {
+    S.bState = bState;
+    if (job.state === 'running') { b.textContent = T[L].pause; b.onclick = () => post('/api/pause'); }
+    else if (job.state === 'paused') { b.textContent = T[L].resume; b.onclick = () => post('/api/resume'); }
+    else if (job.state === 'done') { b.textContent = T[L].clear; b.onclick = () => post('/api/clear'); }
+    else if (job.state === 'waiting') { b.textContent = T[L].resume; b.onclick = () => post('/api/resume'); }
+    else if (!job.dest) { b.textContent = T[L].chooseDest; b.onclick = pickDest; }
+    else { b.textContent = T[L].start; b.onclick = () => post('/api/start'); }
+  }
+  setText($('bAdd'), T[L].add);
+  setText($('expLabel'), T[L].files + ' · ' + iso(nf(c.total || 0)) + ' · ' + (S.expanded ? T[L].hideList : T[L].showList));
+  setText($('expArrow'), S.expanded ? '▴' : '▾');
   // problems
-  $('probCount').textContent = iso(nf(probs.length));
+  setText($('probCount'), iso(nf(probs.length)));
   const box = $('probs');
   box.innerHTML = '';
   for (const p of probs) {
@@ -332,28 +345,41 @@ function render() {
     box.appendChild(d);
   }
   // file list
-  if (S.expanded) {
-    const list = $('files');
-    list.innerHTML = '';
-    for (const it of (s.list || [])) {
-      const d = document.createElement('div');
-      d.innerHTML = '<span class="fn"></span><span class="fs"></span>';
-      d.querySelector('.fn').textContent = iso(it.name);
-      d.querySelector('.fs').textContent = it.state === 'done' ? '✓' : (it.state === 'failed' || it.state === 'blocked' ? '!' : (it.size ? sp(it.size) : ''));
-      list.appendChild(d);
-    }
-    // The window is sent the first rows only, so a job of tens of thousands of files does not
-    // push megabytes into the page. The rest are counted here.
-    if (s.listTotal && s.listTotal > (s.list || []).length) {
-      const more = document.createElement('div');
-      more.className = 'more';
-      more.textContent = f(T[L].showingFirst, { n: iso(nf((s.list || []).length)), t: iso(nf(s.listTotal)) });
-      list.appendChild(more);
-    }
-  }
+  if (S.expanded) renderList(s);
   $('files').classList.toggle('hide', !S.expanded);
   const mn = document.querySelector('main');
   if (mn) document.body.classList.toggle('scrollable', mn.scrollHeight > mn.clientHeight + 1);
+}
+// One row per file, kept and updated in place. Four ticks a second with a changed number in
+// the card used to throw away and rebuild every row, which repaints the whole list each time
+// and throws away work the compositor has already done.
+function renderList(s) {
+  const list = $('files');
+  const items = s.list || [];
+  const rows = S.rows || (S.rows = []);
+  // The window is sent the first rows only, so a job of tens of thousands of files does not
+  // push megabytes into the page. The rest are counted in one last row.
+  const more = (s.listTotal && s.listTotal > items.length)
+    ? f(T[L].showingFirst, { n: iso(nf(items.length)), t: iso(nf(s.listTotal)) }) : '';
+  const want = items.length + (more ? 1 : 0);
+  while (rows.length > want) { const d = rows.pop(); if (d.parentNode) d.parentNode.removeChild(d); }
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    let d = rows[i];
+    if (!d) {
+      d = document.createElement('div');
+      d.innerHTML = '<span class="fn"></span><span class="fs"></span>';
+      d._fn = d.querySelector('.fn'); d._fs = d.querySelector('.fs');
+      list.appendChild(d); rows[i] = d;
+    }
+    setText(d._fn, iso(it.name));
+    setText(d._fs, it.state === 'done' ? '✓' : (it.state === 'failed' || it.state === 'blocked' ? '!' : (it.size ? sp(it.size) : '')));
+  }
+  if (more) {
+    let m = rows[items.length];
+    if (!m) { m = document.createElement('div'); m.className = 'more'; list.appendChild(m); rows[items.length] = m; }
+    setText(m, more);
+  }
 }
 function renderMini(s) {
   const job = s && s.job;
