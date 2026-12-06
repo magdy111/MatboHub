@@ -111,6 +111,11 @@ public static class CaptureMode
             failed += await ShotAsync(window, folder, "21-art", () => { }, 2200);
             window.CaptureClearArt();
 
+            // The louder round of compositions, on the same app at the same size.
+            window.CaptureArtLoud();
+            failed += await ShotAsync(window, folder, "22-art-loud", () => { }, 2200);
+            window.CaptureClearArt();
+
             // A short pass: the pages whose motion is the whole question, and nothing else.
             if (quick)
             {
