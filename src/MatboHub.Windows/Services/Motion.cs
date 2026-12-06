@@ -57,7 +57,7 @@ public static class Motion
     public static CubicEase Ease() => new() { EasingMode = EasingMode.EaseOut };
 
     /// <summary>Hover lift and press on anything clickable. Returns the element for chaining.</summary>
-    public static T Lift<T>(T element, double scale = 1.012, double rise = 2) where T : FrameworkElement
+    public static T Lift<T>(T element, double scale = 1.012, double rise = 2, int ms = Fast, bool above = false) where T : FrameworkElement
     {
         if (!Enabled) return element;
 
@@ -89,11 +89,21 @@ public static class Motion
                 }
             };
 
-            element.PointerEntered += (_, _) => Animate(visual, scale, -rise, Fast);
-            element.PointerExited += (_, _) => Animate(visual, 1, 0, Fast);
-            element.PointerCaptureLost += (_, _) => Animate(visual, 1, 0, Fast);
+            // A magnified card is drawn over its neighbours while the pointer is on it, so the
+            // growth never slides under the card beside it.
+            element.PointerEntered += (_, _) =>
+            {
+                if (above) Microsoft.UI.Xaml.Controls.Canvas.SetZIndex(element, 10);
+                Animate(visual, scale, -rise, ms);
+            };
+            element.PointerExited += (_, _) =>
+            {
+                Animate(visual, 1, 0, ms);
+                if (above) Microsoft.UI.Xaml.Controls.Canvas.SetZIndex(element, 0);
+            };
+            element.PointerCaptureLost += (_, _) => Animate(visual, 1, 0, ms);
             element.PointerPressed += (_, _) => Animate(visual, scale - 0.02, 0, 80);
-            element.PointerReleased += (_, _) => Animate(visual, scale, -rise, Fast);
+            element.PointerReleased += (_, _) => Animate(visual, scale, -rise, ms);
         }
         catch (Exception ex)
         {
