@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T03:18:03.7509279Z",
+  "generated": "2026-12-06T06:43:36.326Z",
   "apps": [
     {
       "id": "appshub",
@@ -39,31 +39,31 @@
     },
     {
       "id": "matbo-hub",
-      "version": "0.1.41",
-      "tag": "matbo-hub-v0.1.41",
+      "version": "0.1.42",
+      "tag": "matbo-hub-v0.1.42",
       "platforms": [
         "windows-x64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.1.41.zip",
-          "size": 12336425,
-          "sha256": "08dcf01efa9f3c61cf9f4547fdb0ba329b3191a1fffdff7cb29a51116f6089c6",
-          "setup": "MatboHub-Setup-0.1.41.exe",
-          "setupSize": 9433687,
-          "setupSha256": "84893061d8281783e081da11f7da3787012c06e7523d296443da895faaaeb3e3"
+          "asset": "matbohub-win-x64-0.1.42.zip",
+          "size": 12346101,
+          "sha256": "ffc29c032514eb920654a761a72e5c3405c99dbca0f72509f7b4b8a65130f9e1",
+          "setup": "MatboHub-Setup-0.1.42.exe",
+          "setupSize": 9446619,
+          "setupSha256": "660ed47ad02ebcbfa9335920148fa1577b90322c1a204b5ac8ffe65893523ebc"
         }
       },
-      "asset": "matbohub-win-x64-0.1.41.zip",
-      "size": 12336425,
-      "sha256": "08dcf01efa9f3c61cf9f4547fdb0ba329b3191a1fffdff7cb29a51116f6089c6",
+      "asset": "matbohub-win-x64-0.1.42.zip",
+      "size": 12346101,
+      "sha256": "ffc29c032514eb920654a761a72e5c3405c99dbca0f72509f7b4b8a65130f9e1",
       "publicAsset": "",
       "publicSize": 0,
       "publicSha256": "",
       "prerelease": false,
-      "published": "2026-12-06T01:59:43Z",
-      "notes": "matbo-hub 0.1.41",
-      "notesAr": "",
+      "published": "2026-12-06T06:43:33Z",
+      "notes": "- Every app under the first row is the same size now, and the band along the bottom edge of a card carries the icon, the name, what the app does and the one action, in the same place on every card.\n- A card takes its colour from the app's own icon, so each app looks like itself instead of every card wearing the same ground.\n- The action on a card is compact, which leaves the description enough room to be read whole.\n- The app page draws again: it asked for a style key that did not exist, which stopped the page before it could open.\n- The build now fails if any screen asks for a style key that does not exist.",
+      "notesAr": "- كل تطبيق تحت الصف الأول بقى بنفس الحجم، والشريط على الحافة السفلية للكارت فيه الأيقونة والاسم ووصف التطبيق والزر الواحد، في المكان نفسه على كل كارت.\n- لون الكارت بقى من أيقونة التطبيق نفسه، فكل تطبيق يبان بشكله بدل ما كل الكروت تاخد نفس الأرضية.\n- الزر على الكارت بقى صغير، فبقي للوصف متسع يكفي لقراءته كاملًا.\n- صفحة التطبيق بترسم تاني: كانت بتطلب مفتاح تنسيق غير موجود، وكان ده بيوقف الصفحة قبل ما تفتح.\n- البيلد بيفشل دلوقتي لو أي شاشة طلبت مفتاح تنسيق غير موجود.",
       "screenshots": [],
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png"
     },
@@ -113,7 +113,21 @@
       "sha256": "62a60d5b27c7a16b2174c3df0a17af27764f918f833e466d0b0125f26758c888",
       "prerelease": false,
       "published": "2026-12-06T03:18:03.7436573Z",
-      "notes": "# Transfer 1.0.5\r\n\r\n## English\r\n\r\n- The job card draws speed against progress instead of a plain bar, so a copy that is moving slowly and a copy that has stopped look different at a glance.\r\n- A finished job no longer offers to change its destination, so a completed transfer cannot be pointed somewhere else after the fact.\r\n- Adding files while a job runs appends them to that job.\r\n- The tests wait for the state they are about instead of a fixed sleep, so they pass on a fast disk as well as a slow one.\r\n\r\n## العربية\r\n\r\n- بطاقة المهمة ترسم السرعة مقابل التقدّم بدل شريط عادي، فيظهر الفرق بنظرة بين نسخ يسير ببطء ونسخ توقّف.\r\n- المهمة المنتهية لم تعد تعرض تغيير وجهتها، فلا يمكن تحويل نسخ مكتمل إلى مكان آخر بعد انتهائه.\r\n- إضافة ملفات أثناء عمل مهمة تُلحقها بالمهمة نفسها.\r\n- الاختبارات تنتظر الحالة التي تخصّها بدل مهلة ثابتة، فتنجح على قرص سريع كما على بطيء.\r\n"
+      "notes": "# Transfer 1.0.5\r\n\r\n## English\r\n\r\n- The job card draws speed against progress instead of a plain bar, so a copy that is moving slowly and a copy that has stopped look different at a glance.\r\n- A finished job no longer offers to change its destination, so a completed transfer cannot be pointed somewhere else after the fact.\r\n- Adding files while a job runs appends them to that job.\r\n- The tests wait for the state they are about instead of a fixed sleep, so they pass on a fast disk as well as a slow one.\r\n\r\n## العربية\r\n\r\n- بطاقة المهمة ترسم السرعة مقابل التقدّم بدل شريط عادي، فيظهر الفرق بنظرة بين نسخ يسير ببطء ونسخ توقّف.\r\n- المهمة المنتهية لم تعد تعرض تغيير وجهتها، فلا يمكن تحويل نسخ مكتمل إلى مكان آخر بعد انتهائه.\r\n- إضافة ملفات أثناء عمل مهمة تُلحقها بالمهمة نفسها.\r\n- الاختبارات تنتظر الحالة التي تخصّها بدل مهلة ثابتة، فتنجح على قرص سريع كما على بطيء.\r\n",
+      "platforms": [
+        "windows-x64"
+      ],
+      "downloads": {
+        "windows-x64": {
+          "asset": "transfer-win-x64-1.0.5.zip",
+          "size": 121063824,
+          "sha256": "62a60d5b27c7a16b2174c3df0a17af27764f918f833e466d0b0125f26758c888"
+        }
+      },
+      "publicAsset": "",
+      "publicSize": 0,
+      "publicSha256": "",
+      "notesAr": "- بطاقة المهمة ترسم السرعة مقابل التقدّم بدل شريط عادي، فيظهر الفرق بنظرة بين نسخ يسير ببطء ونسخ توقّف.\n- المهمة المنتهية لم تعد تعرض تغيير وجهتها، فلا يمكن تحويل نسخ مكتمل إلى مكان آخر بعد انتهائه.\n- إضافة ملفات أثناء عمل مهمة تُلحقها بالمهمة نفسها.\n- الاختبارات تنتظر الحالة التي تخصّها بدل مهلة ثابتة، فتنجح على قرص سريع كما على بطيء."
     },
     {
       "id": "video-assets",
