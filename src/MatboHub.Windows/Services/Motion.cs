@@ -17,9 +17,17 @@ namespace MatboHub.Services;
 public static class Motion
 {
     private static bool? _enabled;
+    private static bool? _setting;
 
-    /// <summary>Windows' own reduced-motion setting. Read once.</summary>
-    public static bool Enabled
+    /// <summary>The Settings switch for the Hub's animation. Read once, re-read after a save.</summary>
+    public static void Refresh() => _setting = null;
+
+    private static bool SettingOn => _setting ??= SettingsStore.Load().HubAnimation;
+
+    /// <summary>Windows' own reduced-motion setting and the Settings switch. Both must allow it.</summary>
+    public static bool Enabled => SystemEnabled && SettingOn;
+
+    private static bool SystemEnabled
     {
         get
         {
@@ -107,7 +115,7 @@ public static class Motion
         {
             var compositor = visual.Compositor;
             var ease = compositor.CreateCubicBezierEasingFunction(
-                new System.Numerics.Vector2(0.1f, 0.9f), new System.Numerics.Vector2(0.2f, 1f));
+                new System.Numerics.Vector2(0.22f, 1f), new System.Numerics.Vector2(0.36f, 1f));
             var length = TimeSpan.FromMilliseconds(ms);
 
             var grow = compositor.CreateVector3KeyFrameAnimation();
@@ -169,54 +177,133 @@ public static class Motion
         return animation;
     }
 
-    /// <summary>A short fade and rise, staggered down a list so it reads as one movement.</summary>
-    public static void Reveal(FrameworkElement element, int index = 0)
+    private static Microsoft.UI.Composition.CubicBezierEasingFunction ClipEase(Microsoft.UI.Composition.Compositor c) =>
+        c.CreateCubicBezierEasingFunction(new System.Numerics.Vector2(0.22f, 1f), new System.Numerics.Vector2(0.36f, 1f));
+
+    /// <summary>
+    /// The clip's entrance: a soft fade up from a small offset and a hair under full size, all on
+    /// the compositor so the UI thread is not woken per frame. The element is put back in place by
+    /// a timer whatever the animation does, so it can never stay invisible.
+    /// </summary>
+    private static void Enter(FrameworkElement element, float dx, float dy, float from, int ms, int delay)
+    {
+        try
+        {
+            ElementCompositionPreview.SetIsTranslationEnabled(element, true);
+            var v = ElementCompositionPreview.GetElementVisual(element);
+            var c = v.Compositor;
+            var ease = ClipEase(c);
+            if (element.ActualWidth < 1) from = 1f;
+            v.CenterPoint = new System.Numerics.Vector3((float)element.ActualWidth / 2, (float)element.ActualHeight / 2, 0);
+            v.Opacity = 0;
+            v.Translation = new System.Numerics.Vector3(dx, dy, 0);
+            v.Scale = new System.Numerics.Vector3(from, from, 1);
+
+            var length = TimeSpan.FromMilliseconds(ms);
+            var wait = TimeSpan.FromMilliseconds(delay);
+
+            var fade = c.CreateScalarKeyFrameAnimation();
+            fade.InsertKeyFrame(1f, 1f, ease);
+            fade.Duration = length; fade.DelayTime = wait;
+            v.StartAnimation("Opacity", fade);
+
+            var move = c.CreateVector3KeyFrameAnimation();
+            move.InsertKeyFrame(1f, System.Numerics.Vector3.Zero, ease);
+            move.Duration = length; move.DelayTime = wait;
+            v.StartAnimation("Translation", move);
+
+            var grow = c.CreateVector3KeyFrameAnimation();
+            grow.InsertKeyFrame(1f, new System.Numerics.Vector3(1, 1, 1), ease);
+            grow.Duration = length; grow.DelayTime = wait;
+            v.StartAnimation("Scale", grow);
+
+            SettleVisual(element, v, ms + delay + 120);
+        }
+        catch (Exception ex)
+        {
+            element.Opacity = 1;
+            Log.Warn($"Motion: entrance failed ({ex.Message})");
+        }
+    }
+
+    private static void SettleVisual(FrameworkElement element, Microsoft.UI.Composition.Visual v, int milliseconds)
+    {
+        try
+        {
+            var queue = element.DispatcherQueue;
+            if (queue is null) return;
+            var timer = queue.CreateTimer();
+            timer.Interval = TimeSpan.FromMilliseconds(milliseconds);
+            timer.IsRepeating = false;
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                v.Opacity = 1;
+                v.Translation = System.Numerics.Vector3.Zero;
+                v.Scale = new System.Numerics.Vector3(1, 1, 1);
+            };
+            timer.Start();
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Motion: the settle could not be scheduled ({ex.Message})");
+        }
+    }
+
+    /// <summary>
+    /// The 1.5 second intro played when an app is opened: the app's mark and name come up over a
+    /// dim layer, hold, and fade away over the page, which is already usable underneath. The layer
+    /// never takes a click.
+    /// </summary>
+    public static void AppIntro(FrameworkElement layer, FrameworkElement mark)
     {
         if (!Enabled) return;
 
         try
         {
-            var move = new TranslateTransform { Y = 10 };
-            element.RenderTransform = move;
-            element.Opacity = 0;
+            var lv = ElementCompositionPreview.GetElementVisual(layer);
+            var mv = ElementCompositionPreview.GetElementVisual(mark);
+            var c = lv.Compositor;
+            var ease = ClipEase(c);
 
-            // The element starts hidden, so something has to put it back even if the animation
-            // never runs. On a session where the composition does not tick - a locked screen, a
-            // build machine - the storyboard is created and never advances, and without this the
-            // page comes up with its headings and card names missing.
-            Settle(element, move, Normal + Math.Min(index, 10) * 24);
+            mv.CenterPoint = new System.Numerics.Vector3((float)mark.ActualWidth / 2, (float)mark.ActualHeight / 2, 0);
 
-            var story = new Storyboard();
-            var fade = new DoubleAnimation
+            var fade = c.CreateScalarKeyFrameAnimation();
+            fade.InsertKeyFrame(0f, 0f);
+            fade.InsertKeyFrame(0.18f, 1f, ease);
+            fade.InsertKeyFrame(0.62f, 1f);
+            fade.InsertKeyFrame(1f, 0f, ease);
+            fade.Duration = TimeSpan.FromMilliseconds(1500);
+            lv.StartAnimation("Opacity", fade);
+
+            var grow = c.CreateVector3KeyFrameAnimation();
+            grow.InsertKeyFrame(0f, new System.Numerics.Vector3(0.86f, 0.86f, 1));
+            grow.InsertKeyFrame(0.45f, new System.Numerics.Vector3(1, 1, 1), ease);
+            grow.InsertKeyFrame(1f, new System.Numerics.Vector3(1.04f, 1.04f, 1), ease);
+            grow.Duration = TimeSpan.FromMilliseconds(1500);
+            mv.StartAnimation("Scale", grow);
+
+            var queue = layer.DispatcherQueue;
+            var timer = queue?.CreateTimer();
+            if (timer is not null)
             {
-                To = 1,
-                Duration = new Duration(TimeSpan.FromMilliseconds(Normal)),
-                BeginTime = TimeSpan.FromMilliseconds(Math.Min(index, 10) * 24),
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-            };
-            Storyboard.SetTarget(fade, element);
-            Storyboard.SetTargetProperty(fade, "Opacity");
-
-            var slide = new DoubleAnimation
-            {
-                To = 0,
-                Duration = new Duration(TimeSpan.FromMilliseconds(Normal)),
-                BeginTime = TimeSpan.FromMilliseconds(Math.Min(index, 10) * 24),
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-                EnableDependentAnimation = true
-            };
-            Storyboard.SetTarget(slide, move);
-            Storyboard.SetTargetProperty(slide, "Y");
-
-            story.Children.Add(fade);
-            story.Children.Add(slide);
-            story.Begin();
+                timer.Interval = TimeSpan.FromMilliseconds(1650);
+                timer.IsRepeating = false;
+                timer.Tick += (_, _) => { timer.Stop(); lv.Opacity = 0; mv.Scale = new System.Numerics.Vector3(1, 1, 1); };
+                timer.Start();
+            }
         }
         catch (Exception ex)
         {
-            element.Opacity = 1;
-            Log.Warn($"Motion: reveal failed ({ex.Message})");
+            Log.Warn($"Motion: the app intro did not run ({ex.Message})");
         }
+    }
+
+    /// <summary>A soft fade and rise, staggered down a list so it reads as one movement.</summary>
+    public static void Reveal(FrameworkElement element, int index = 0)
+    {
+        if (!Enabled) return;
+        Enter(element, 0, 14, 0.985f, Slow, Math.Min(index, 10) * 40);
     }
 
     /// <summary>
@@ -288,10 +375,8 @@ public static class Motion
     }
 
     /// <summary>
-    /// The one page transition in the Hub: a short directional slide with a fade, so a page
-    /// arrives from the side he is going towards - forward from the right, back from the left -
-    /// instead of the page appearing as a cut. Only the content region moves, never the window,
-    /// and the system's reduced-motion setting stops it the way he asked.
+    /// The one page transition in the Hub, in the clip's style: forward arrives from the right,
+    /// back from the left, with a soft fade. Only the content region moves.
     /// </summary>
     public static void PageIn(FrameworkElement element, bool forward)
     {
@@ -301,38 +386,7 @@ public static class Motion
             return;
         }
 
-        const int ms = 170;
-        try
-        {
-            var move = new TranslateTransform { X = forward ? 32 : -32, Y = 0 };
-            element.RenderTransform = move;
-            element.Opacity = 0;
-
-            // A page that never finishes its slide must not stay invisible: the settle puts it
-            // back in place and fully opaque whatever happens to the storyboard.
-            Settle(element, move, ms);
-
-            var story = new Storyboard();
-            var fade = new DoubleAnimation
-            {
-                To = 1,
-                Duration = new Duration(TimeSpan.FromMilliseconds(ms)),
-                EasingFunction = Ease()
-            };
-            Storyboard.SetTarget(fade, element);
-            Storyboard.SetTargetProperty(fade, "Opacity");
-
-            var slide = Tween(move, "X", 0, ms);
-
-            story.Children.Add(fade);
-            story.Children.Add(slide);
-            story.Begin();
-        }
-        catch (Exception ex)
-        {
-            element.Opacity = 1;
-            Log.Warn($"Motion: page transition failed ({ex.Message})");
-        }
+        Enter(element, forward ? 36 : -36, 0, 0.99f, 260, 0);
     }
 
     /// <summary>The panel on the right slides its contents in when the scene changes.</summary>
@@ -344,43 +398,6 @@ public static class Motion
             return;
         }
 
-        try
-        {
-            var move = new TranslateTransform { X = fromRight ? 14 : 0, Y = fromRight ? 0 : 8 };
-            element.RenderTransform = move;
-            element.Opacity = 0;
-
-            // Same rule as the reveal: a page that never finishes its slide must not stay invisible.
-            Settle(element, move, Normal);
-
-            var story = new Storyboard();
-            var fade = new DoubleAnimation
-            {
-                To = 1,
-                Duration = new Duration(TimeSpan.FromMilliseconds(Normal)),
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-            };
-            Storyboard.SetTarget(fade, element);
-            Storyboard.SetTargetProperty(fade, "Opacity");
-
-            var slide = new DoubleAnimation
-            {
-                To = 0,
-                Duration = new Duration(TimeSpan.FromMilliseconds(Normal)),
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-                EnableDependentAnimation = true
-            };
-            Storyboard.SetTarget(slide, move);
-            Storyboard.SetTargetProperty(slide, fromRight ? "X" : "Y");
-
-            story.Children.Add(fade);
-            story.Children.Add(slide);
-            story.Begin();
-        }
-        catch (Exception ex)
-        {
-            element.Opacity = 1;
-            Log.Warn($"Motion: swap failed ({ex.Message})");
-        }
+        Enter(element, fromRight ? 16 : 0, fromRight ? 0 : 10, 0.99f, 220, 0);
     }
 }

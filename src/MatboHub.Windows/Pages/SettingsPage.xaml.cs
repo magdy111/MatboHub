@@ -94,6 +94,7 @@ public sealed partial class SettingsPage : Page
         ChannelBox.SelectedIndex = string.Equals(settings.Channel, "beta", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
         ChannelBox.SelectionChanged += Channel_Changed;
         AutoReportToggle.IsOn = settings.AutoReport;
+        AnimToggle.IsOn = settings.HubAnimation;
         AutoUpdateToggle.IsOn = settings.AutoUpdate && !BuildInfo.IsPublic;
 
         // The public build has no automatic install, so the switch is replaced by a button.
@@ -140,6 +141,7 @@ public sealed partial class SettingsPage : Page
 
         settings.CheckIntervalMinutes = minutes;
         SettingsStore.Save(settings);
+        Motion.Refresh();
         App.Updates.Restart();
         SavedBar.Title = Localization.T("settings.saved");
         SavedBar.Message = Localization.T("settings.saved.body");
@@ -204,6 +206,7 @@ public sealed partial class SettingsPage : Page
         settings.FallbackSource = FallbackBox.Text.Trim();
         settings.Channel = ChannelBox.SelectedIndex == 1 ? "beta" : "stable";
         settings.AutoReport = AutoReportToggle.IsOn;
+        settings.HubAnimation = AnimToggle.IsOn;
         settings.AutoUpdate = AutoUpdateToggle.IsOn && !BuildInfo.IsPublic;
         settings.CheckIntervalMinutes = Intervals[Math.Clamp(IntervalBox.SelectedIndex, 0, Intervals.Length - 1)];
 

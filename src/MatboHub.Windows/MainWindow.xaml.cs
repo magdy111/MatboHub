@@ -84,6 +84,7 @@ public sealed partial class MainWindow : Window
             {
                 var depth = DepthOf(page.GetType());
                 Motion.PageIn(page, depth >= _depth);
+                if (page is Pages.AppDetailPage && _depth < 2) PlayAppIntro(e.Parameter as string);
                 _depth = depth;
             }
         };
@@ -408,6 +409,24 @@ public sealed partial class MainWindow : Window
 
     /// <summary>How deep the page on screen sits: the rail's pages are one, an app page is two.</summary>
     private int _depth;
+
+    /// <summary>The intro that plays when an app is opened from the Hub.</summary>
+    private void PlayAppIntro(string? id)
+    {
+        try
+        {
+            if (!Motion.Enabled) return;
+            var row = App.Updates.Rows.FirstOrDefault(r => r.Id == id);
+            if (row is null) return;
+            AppIcons.Fill(IntroMark, row);
+            IntroName.Text = row.Title;
+            Motion.AppIntro(IntroLayer, IntroMark);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Window: the app intro could not start ({ex.Message})");
+        }
+    }
 
     private static int DepthOf(Type page) =>
         page == typeof(Pages.AppDetailPage) ? 2 : page == typeof(HomePage) ? 0 : 1;

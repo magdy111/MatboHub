@@ -39,6 +39,9 @@ public sealed class HubSettings
     /// </summary>
     public bool AutoUpdate { get; set; } = true;
 
+    /// <summary>The Hub's animation, intro and transitions. On unless it is switched off.</summary>
+    public bool HubAnimation { get; set; } = true;
+
     /// <summary>
     /// The releases the Hub already tried to install by itself, as "id@version". One download
     /// attempt per release: a release that failed is not tried again until the next one.

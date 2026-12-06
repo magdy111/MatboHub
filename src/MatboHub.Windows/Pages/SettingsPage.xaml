@@ -47,6 +47,15 @@
                            Text="Only when an app fails to install, or the Hub stops, or a new build does not start. One report per problem, three a day at most, and the same log the button sends: no file names, nothing about your work. This switch covers the Hub only; Transfer and Project Archiver each have their own, in their own settings." />
             </StackPanel>
 
+            <StackPanel Spacing="{StaticResource SpaceS}">
+                <TextBlock Tag="loc:settings.anim" Text="Animation"
+                           Style="{StaticResource TextTitleStyle}" TextWrapping="Wrap" />
+                <ToggleSwitch x:Name="AnimToggle" OnContent="" OffContent="" />
+                <TextBlock Tag="loc:settings.anim.hint" TextWrapping="Wrap"
+                           Style="{StaticResource TextCaptionStyle}" Opacity="0.75"
+                           Text="Soft movement when pages and apps open. Off, everything appears at once. Windows' own animation setting is always respected." />
+            </StackPanel>
+
             <StackPanel x:Name="AutoUpdatePanel" Spacing="{StaticResource SpaceS}">
                 <TextBlock Tag="loc:auto.on" Text="Install updates by itself when the Hub is idle"
                            Style="{StaticResource TextTitleStyle}" TextWrapping="Wrap" />

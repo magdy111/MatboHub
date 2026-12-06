@@ -569,6 +569,10 @@ public static class Localization
         ["settings.copied.body"] = ("A summary of the settings is on the clipboard, ready to paste.", "ملخص الإعدادات في الحافظة، جاهز للصق."),
         ["settings.copyfailed"] = ("Could not copy", "تعذّر النسخ"),
         ["home.loading"] = ("Loading the apps on this PC...", "جارٍ تحميل التطبيقات على هذا الجهاز..."),
+        ["settings.anim"] = ("Animation", "الحركة"),
+        ["settings.anim.hint"] = (
+            "Soft movement when pages and apps open. Off, everything appears at once. Windows' own animation setting is always respected.",
+            "حركة هادئة عند فتح الصفحات والتطبيقات. عند الإيقاف يظهر كل شيء دفعة واحدة. إعداد الحركة في ويندوز محترم دائمًا."),
         ["settings.autoreport"] = ("Send a report by itself when something fails", "إرسال تقرير تلقائيًا عند حدوث خطأ"),
         ["settings.autoreport.hint"] = (
             "Only when an app fails to install, or the Hub stops, or a new build does not start. One report per problem, three a day at most, and the same log the button sends: no file names, nothing about your work. This switch covers the Hub only; Transfer and Project Archiver each have their own, in their own settings.",
