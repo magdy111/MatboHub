@@ -446,7 +446,7 @@ internal static class AppCard
     /// </summary>
     public static FrameworkElement ActionGlyphPath(AppRow row, double size, Windows.UI.Color ink)
     {
-        var path = new Path
+        var path = new Microsoft.UI.Xaml.Shapes.Path
         {
             Stroke = new SolidColorBrush(ink),
             StrokeThickness = 2.6,
