@@ -155,12 +155,17 @@ public static class CaptureMode
                 // The short pass is what the light and tinted pages are rendered with, so it
                 // carries every page a colour can break: the lists, an app page, the settings
                 // page and the themes page itself.
+                // The themes page is first, and it is logged either side of the shot. Every short
+                // pass used to die at this page without writing it, and a crash leaves no note of
+                // which page it was on: the last line in the log has to say so by itself.
+                Log.Info("Capture: opening the themes page");
+                failed += await ShotAsync(window, folder, "09-themes", () => window.CaptureNavigate("themes"), 2600);
+                Log.Info("Capture: the themes page was written");
+                failed += await ShotAsync(window, folder, "10-settings", () => window.CaptureNavigate("settings"));
                 failed += await ShotAsync(window, folder, "02-apps", () => window.CaptureNavigate("apps"));
                 failed += await ShotAsync(window, folder, "03-app-project-archiver",
                     () => window.CaptureOpenApp("project-archiver"));
                 failed += await ShotAsync(window, folder, "08-updates", () => window.CaptureNavigate("updates"));
-                failed += await ShotAsync(window, folder, "09-themes", () => window.CaptureNavigate("themes"), 2600);
-                failed += await ShotAsync(window, folder, "10-settings", () => window.CaptureNavigate("settings"));
                 Log.Info($"Capture: short pass done, {failed} page(s) failed");
                 Environment.Exit(failed == 0 ? 0 : 2);
             }
