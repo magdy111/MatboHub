@@ -51,11 +51,11 @@ public static class Palette
     public static SolidColorBrush Brush(Color colour) => new(colour);
 
     /// <summary>The hover and press shades of a surface, kept a step away from the surface itself.</summary>
-    public static Color Hover => Of(PaletteMath.ToHex(PaletteMath.IsLight
+    public static Color Hover => Of(PaletteMath.ToHex(_spec.Light
         ? PaletteMath.Mix(PaletteMath.Parse(_spec.Surface), new PaletteMath.Rgb(0, 0, 0), 0.06)
         : PaletteMath.Mix(PaletteMath.Parse(_spec.Surface), new PaletteMath.Rgb(255, 255, 255), 0.05)));
 
-    public static Color Pressed => Of(PaletteMath.ToHex(PaletteMath.IsLight
+    public static Color Pressed => Of(PaletteMath.ToHex(_spec.Light
         ? PaletteMath.Mix(PaletteMath.Parse(_spec.Surface), new PaletteMath.Rgb(0, 0, 0), 0.12)
         : PaletteMath.Mix(PaletteMath.Parse(_spec.Surface), new PaletteMath.Rgb(255, 255, 255), 0.1)));
 }
