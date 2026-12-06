@@ -153,23 +153,29 @@ internal static class AppCard
                     : new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xF2, 0xF0, 0xED))
             };
 
-            // A quiet ring around the glyph, so the control reads as a control on the band's
-            // scrim without becoming a pill with a word in it.
-            var ring = new Border
+            // The disc: flat white with the glyph cut into it in dark ink, the same family as the
+            // white pill it replaced, only round and small. The update face tints the disc itself
+            // amber, because that is the one he must not miss; the other two stay plain white.
+            var disc = new Border
             {
-                CornerRadius = new CornerRadius(17),
-                BorderThickness = new Thickness(1),
-                BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(
-                    255, 0x6A, 0x6A, 0x6A)),
-                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(90, 0x00, 0x00, 0x00)),
+                CornerRadius = new CornerRadius(wide ? 19 : 17),
+                BorderThickness = new Thickness(2),
+                BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+                Background = new SolidColorBrush(row.HasUpdate
+                    ? Windows.UI.Color.FromArgb(255, 0xE8, 0x8B, 0x4E)
+                    : Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF)),
                 Child = glyph,
                 Width = wide ? 38 : 34,
                 Height = wide ? 38 : 34
             };
 
+            // A fixed dark ink, not a translucent white: the disc is white on every card colour,
+            // so the glyph has to be legible at 34 points on all of them.
+            glyph.Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x1B, 0x1B, 0x1B));
+
             var button = new Button
             {
-                Content = ring,
+                Content = disc,
                 Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
                 BorderThickness = new Thickness(0),
                 Padding = new Thickness(5),
@@ -178,6 +184,12 @@ internal static class AppCard
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Center
             };
+
+            // The control answers the pointer the same way the card does: it dims on press and
+            // comes back on release, so the disc is part of the card rather than a sticker on it.
+            button.PointerPressed += (_, _) => disc.Opacity = 0.82;
+            button.PointerReleased += (_, _) => disc.Opacity = 1;
+            button.PointerExited += (_, _) => disc.Opacity = 1;
 
             // What the face means, in words, for anyone who needs the label: the tooltip and the
             // automation name both say install, update or open rather than showing a bare glyph.
@@ -270,16 +282,16 @@ internal static class AppCard
 
         // Focus is deliberate: a two-pixel accent edge, not the dotted outline, and it goes back
         // to the card's own edge when focus leaves.
+        // The ring goes around the disc, not around the card: the control and the ring are the
+        // same object, and the card's own edge stays as it was so nothing moves when focus lands.
         border.GotFocus += (_, _) =>
         {
-            border.BorderThickness = new Thickness(2);
-            border.BorderBrush = Accent();
+            disc.BorderBrush = Accent();
             Motion.Fade(glow, 0.05, Motion.Fast);
         };
         border.LostFocus += (_, _) =>
         {
-            border.BorderThickness = new Thickness(1);
-            border.BorderBrush = neutralEdge;
+            disc.BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
             Motion.Fade(glow, 0, Motion.Fast);
         };
 

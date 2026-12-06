@@ -535,6 +535,73 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private FrameworkElement? _faceStrip;
+
+    /// <summary>
+    /// Three cards side by side, one for each face of the action - download, update, open -
+    /// laid over the shell so the three can be looked at in one picture instead of described.
+    /// </summary>
+    public void CaptureFaces()
+    {
+        try
+        {
+            var strip = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 16,
+                Padding = new Thickness(28),
+                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x20, 0x20, 0x20)),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+            var faces = new (string id, string title, string desc, string installed, string available, bool update)[]
+            {
+                ("faces-download", "Transfer", "Copy, verify, resume", "", "1.0.5", false),
+                ("faces-update", "Project Archiver", "Archive and restore", "0.2.5", "0.2.6", true),
+                ("faces-open", "Video Assets", "Scenes, notes, media", "0.2.6", "0.2.6", false)
+            };
+
+            foreach (var f in faces)
+            {
+                var row = new Models.AppRow
+                {
+                    Id = f.id,
+                    Title = f.title,
+                    Description = f.desc,
+                    InstalledVersion = f.installed,
+                    AvailableVersion = f.available,
+                    HasUpdate = f.update,
+                    CanInstall = !string.IsNullOrEmpty(f.available)
+                };
+
+                strip.Children.Add(Pages.AppCard.Build(row, _ => { }));
+            }
+
+            Grid.SetRowSpan(strip, 2);
+            _faceStrip = strip;
+            RootGrid.Children.Add(strip);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Capture: the three faces could not be laid out ({ex.Message})");
+        }
+    }
+
+    /// <summary>Takes the three faces away again, so the next page draws on its own.</summary>
+    public void CaptureClearFaces()
+    {
+        try
+        {
+            if (_faceStrip is not null) RootGrid.Children.Remove(_faceStrip);
+            _faceStrip = null;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Capture: the faces overlay could not be removed ({ex.Message})");
+        }
+    }
+
     /// <summary>Opens one of the rail's pages for a capture.</summary>
     public void CaptureNavigate(string tag) => Navigate(tag);
 

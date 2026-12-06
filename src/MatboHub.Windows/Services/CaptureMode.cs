@@ -94,6 +94,11 @@ public static class CaptureMode
                 if (i == 166) window.CaptureNavigate("home");
             }, frames: 200, intervalMs: 33);
 
+            // The three faces of the card action, in one picture.
+            window.CaptureFaces();
+            failed += await ShotAsync(window, folder, "19-faces", () => { }, 700);
+            window.CaptureClearFaces();
+
             // A short pass: the pages whose motion is the whole question, and nothing else.
             if (quick)
             {
