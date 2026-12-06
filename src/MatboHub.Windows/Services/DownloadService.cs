@@ -93,8 +93,8 @@ public static class DownloadService
 
             if (!completed)
             {
-                Log.Info($"Download: {asset.Name} is going down as a single stream");
-                CleanParts(file, statePath);
+                // The parts stay: a connection that dropped is the case the resume is for.
+                Log.Info($"Download: {asset.Name} is going down as a single stream, its parts are kept");
                 TryDelete(file);
                 var single = await DownloadSingleAsync(asset, file, progress, token);
                 if (!single)
