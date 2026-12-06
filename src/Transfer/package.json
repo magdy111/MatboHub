@@ -1,7 +1,7 @@
 {
   "name": "transfer",
   "productName": "Transfer",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Copy files and folders with a queue that resumes, verifies every file, and asks before it fixes anything.",
   "main": "main.js",
   "license": "MIT",
