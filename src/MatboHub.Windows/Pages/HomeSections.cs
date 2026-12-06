@@ -182,7 +182,11 @@ internal static class HomeSections
 
         foreach (var row in rows)
         {
-            strip.Children.Add(CardStyles.Build(row, open, wide));
+            // The card the rest of the Hub draws: its own shape, its own art ground, and the
+            // band at a fixed height. The row used to ask CardStyles, which took the wide flag
+            // and dropped it, so the width fell to the length of the description and a card with
+            // a long one stretched across the window with empty space beside it.
+            strip.Children.Add(AppCard.Build(row, open, wide));
         }
 
         var scroller = new ScrollViewer
