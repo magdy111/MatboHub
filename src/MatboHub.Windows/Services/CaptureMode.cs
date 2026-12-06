@@ -77,6 +77,23 @@ public static class CaptureMode
                 window.CaptureNavigate("home");
             });
 
+            // The motion sample: the whole loop in one take, at the size a person uses, so what
+            // he watches is the movement and not the window.
+            window.CaptureSize(1180, 820);
+            await SettleAsync(900);
+            failed += await ClipAsync(window, folder, "clip-01-loop", i =>
+            {
+                // The pointer arrives on a card and the card answers, then the press lands and
+                // the card opens: the same press he would make, not a state drawn for the camera.
+                if (i == 8) Pointer(window, 240, 560);
+                if (i == 26) Press(down: true);
+                if (i == 30) Press(down: false);
+                if (i == 34) Pointer(window, 900, 240);
+                if (i == 78) window.CaptureNavigate("apps");
+                if (i == 122) window.CaptureOpenApp("project-archiver");
+                if (i == 166) window.CaptureNavigate("home");
+            }, frames: 200, intervalMs: 33);
+
             // A short pass: the pages whose motion is the whole question, and nothing else.
             if (quick)
             {
@@ -211,22 +228,6 @@ public static class CaptureMode
                 window.CaptureOpenApp("project-archiver");
             });
 
-            // The motion sample: the whole loop in one take, at the size a person uses, so what
-            // he watches is the movement and not the window.
-            window.CaptureSize(1180, 820);
-            await SettleAsync(900);
-            failed += await ClipAsync(window, folder, "clip-01-loop", i =>
-            {
-                // The pointer arrives on a card and the card answers, then the press lands and
-                // the card opens: the same press he would make, not a state drawn for the camera.
-                if (i == 8) Pointer(window, 240, 560);
-                if (i == 26) Press(down: true);
-                if (i == 30) Press(down: false);
-                if (i == 34) Pointer(window, 900, 240);
-                if (i == 78) window.CaptureNavigate("apps");
-                if (i == 122) window.CaptureOpenApp("project-archiver");
-                if (i == 166) window.CaptureNavigate("home");
-            }, frames: 200, intervalMs: 33);
 
         }
         catch (Exception ex)
@@ -302,8 +303,10 @@ public static class CaptureMode
     {
         try
         {
+            // The frames are written beside the stills rather than in a folder: the artifact
+            // upload takes the top level of the capture folder, and a clip in a subfolder is a
+            // clip nobody ever sees.
             var target = await StorageFolder.GetFolderFromPathAsync(folder);
-            var clip = await target.CreateFolderAsync(_prefix + name, CreationCollisionOption.ReplaceExisting);
             var stamps = new System.Text.StringBuilder();
 
             for (var i = 0; i < frames; i++)
@@ -323,7 +326,7 @@ public static class CaptureMode
                     reader.ReadBytes(pixels);
                 }
 
-                var file = await clip.CreateFileAsync($"f-{i:0000}.png", CreationCollisionOption.ReplaceExisting);
+                var file = await target.CreateFileAsync(_prefix + name + $"-f{i:0000}.png", CreationCollisionOption.ReplaceExisting);
                 using (var stream = await file.OpenAsync(FileAccessMode.ReadWrite))
                 {
                     var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
@@ -339,7 +342,7 @@ public static class CaptureMode
                 if (wait > 0) await Task.Delay(wait);
             }
 
-            var stampFile = await clip.CreateFileAsync("frames.txt", CreationCollisionOption.ReplaceExisting);
+            var stampFile = await target.CreateFileAsync(_prefix + name + "-frames.txt", CreationCollisionOption.ReplaceExisting);
             await FileIO.WriteTextAsync(stampFile, stamps.ToString());
 
             Log.Info($"Capture: {_prefix}{name} {frames} frames");
