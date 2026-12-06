@@ -493,6 +493,9 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>How many pixels one layout point is on this screen. Only the capture uses it.</summary>
+    public double UiScale => RootGrid.XamlRoot?.RasterizationScale ?? 1.0;
+
     /// <summary>The tree the capture mode renders. Only that mode uses it.</summary>
     public FrameworkElement CaptureRoot => RootGrid;
 

@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Linq;
 using System.IO;
 using System.Threading.Tasks;
@@ -216,10 +217,16 @@ public static class CaptureMode
             await SettleAsync(900);
             failed += await ClipAsync(window, folder, "clip-01-loop", i =>
             {
-                if (i == 10) window.CaptureNavigate("apps");
-                if (i == 60) window.CaptureOpenApp("project-archiver");
-                if (i == 105) window.CaptureNavigate("home");
-            }, frames: 150, intervalMs: 33);
+                // The pointer arrives on a card and the card answers, then the press lands and
+                // the card opens: the same press he would make, not a state drawn for the camera.
+                if (i == 8) Pointer(window, 240, 560);
+                if (i == 26) Press(down: true);
+                if (i == 30) Press(down: false);
+                if (i == 34) Pointer(window, 900, 240);
+                if (i == 78) window.CaptureNavigate("apps");
+                if (i == 122) window.CaptureOpenApp("project-archiver");
+                if (i == 166) window.CaptureNavigate("home");
+            }, frames: 200, intervalMs: 33);
 
         }
         catch (Exception ex)
@@ -238,6 +245,58 @@ public static class CaptureMode
     /// one was taken is written beside it, so the clip can be assembled at the speed it
     /// actually happened and a slowed pass can be made from the same frames.
     /// </summary>
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetCursorPos(int x, int y);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out ScreenPoint point);
+
+    [DllImport("user32.dll")]
+    private static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ScreenPoint
+    {
+        public int X;
+        public int Y;
+    }
+
+    private const uint LeftDown = 0x0002;
+    private const uint LeftUp = 0x0004;
+
+    /// <summary>
+    /// Puts the real pointer on a point inside the window, so the card answers the pointer it
+    /// would answer for him rather than a state drawn for the camera. A point in the window's
+    /// own coordinates becomes a screen point through the window's position and the scale the
+    /// screen is running at.
+    /// </summary>
+    private static void Pointer(MainWindow window, double x, double y)
+    {
+        try
+        {
+            var at = window.AppWindow.Position;
+            var scale = window.UiScale;
+            SetCursorPos(at.X + (int)Math.Round(x * scale), at.Y + (int)Math.Round(y * scale));
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Capture: the pointer could not be moved ({ex.Message})");
+        }
+    }
+
+    /// <summary>The real left button, down or up, on whatever the pointer is over.</summary>
+    private static void Press(bool down)
+    {
+        try
+        {
+            mouse_event(down ? LeftDown : LeftUp, 0, 0, 0, UIntPtr.Zero);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Capture: the press could not be sent ({ex.Message})");
+        }
+    }
+
     private static async Task<int> ClipAsync(MainWindow window, string folder, string name,
         Action<int> at, int frames = 90, int intervalMs = 33)
     {
@@ -273,7 +332,8 @@ public static class CaptureMode
                     await encoder.FlushAsync();
                 }
 
-                stamps.AppendLine($"{i}\t{(int)(DateTimeOffset.UtcNow - started).TotalMilliseconds}");
+                GetCursorPos(out var cursor);
+                stamps.AppendLine($"{i}\t{(int)(DateTimeOffset.UtcNow - started).TotalMilliseconds}\t{cursor.X}\t{cursor.Y}");
                 var spent = (int)(DateTimeOffset.UtcNow - started).TotalMilliseconds;
                 var wait = intervalMs - spent;
                 if (wait > 0) await Task.Delay(wait);
