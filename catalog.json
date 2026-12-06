@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T20:47:53.1813040Z",
+  "generated": "2026-12-06T21:10:43.027Z",
   "apps": [
     {
       "id": "appshub",
@@ -41,31 +41,31 @@
     },
     {
       "id": "matbo-hub",
-      "version": "0.1.54",
-      "tag": "matbo-hub-v0.1.54",
+      "version": "0.1.55",
+      "tag": "matbo-hub-v0.1.55",
       "platforms": [
         "windows-x64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.1.54.zip",
-          "size": 12391803,
-          "sha256": "fdb1cb0cd1f4cde22dc00218bb525e585845237b6124d1af0d953b6149dbcb9a",
-          "setup": "MatboHub-Setup-0.1.54.exe",
-          "setupSize": 9479280,
-          "setupSha256": "f8cc10b2dd3fdb4b0cb76a5eaa37d43573f73c7be7e56e49e871758377cb377d"
+          "asset": "matbohub-win-x64-0.1.55.zip",
+          "size": 12392026,
+          "sha256": "e958e6f1563471e4329f42b2010b5d5d292cec8014ec9c7b2e0df4554ada9a6b",
+          "setup": "MatboHub-Setup-0.1.55.exe",
+          "setupSize": 9487171,
+          "setupSha256": "52f60553401b4b7cec7f1327562291497dd7e50b05e843235f08503021aecc7a"
         }
       },
-      "asset": "matbohub-win-x64-0.1.54.zip",
-      "size": 12391803,
-      "sha256": "fdb1cb0cd1f4cde22dc00218bb525e585845237b6124d1af0d953b6149dbcb9a",
+      "asset": "matbohub-win-x64-0.1.55.zip",
+      "size": 12392026,
+      "sha256": "e958e6f1563471e4329f42b2010b5d5d292cec8014ec9c7b2e0df4554ada9a6b",
       "publicAsset": "",
       "publicSize": 0,
       "publicSha256": "",
       "prerelease": false,
-      "published": "2026-12-06T20:24:39Z",
-      "notes": "- App cards now grow a little under the pointer and come back smoothly when it leaves, in the same soft style as the rest of the Hub's motion. The card sits above its neighbours while it grows, and the grid does not move.\n- It follows the Animation switch in Settings and Windows' own animation setting.",
-      "notesAr": "- تكبر بطاقات التطبيقات قليلًا تحت المؤشر وتعود بسلاسة عند مغادرته، بالأسلوب الهادئ نفسه لبقية حركة التطبيق. تعلو البطاقة جاراتها أثناء التكبير، ولا تتحرك الشبكة.\n- تتبع مفتاح «الحركة» في الإعدادات وإعداد الحركة في ويندوز.",
+      "published": "2026-12-06T21:10:40Z",
+      "notes": "- A card no longer appears as an empty shape while its picture is on its way. The app's letter is on the card from the moment it is drawn, on the same neutral field, and the art replaces it as soon as it arrives.\n- This also covers a picture that is missing or cannot be reached: the card keeps its tile and its name instead of going blank.\n- A card whose name has not arrived yet shows the app's id in the band rather than an empty line.",
+      "notesAr": "- لم تعد البطاقة تظهر شكلًا فارغًا أثناء وصول صورتها. يظهر حرف التطبيق على البطاقة من لحظة رسمها على الحقل المحايد نفسه، وتحل الصورة محله بمجرد وصولها.\n- يشمل ذلك صورة مفقودة أو تعذّر الوصول إليها: تحتفظ البطاقة ببلاطتها واسمها بدل أن تفرغ.\n- البطاقة التي لم يصل اسمها بعد تُظهر معرّف التطبيق في الشريط بدل سطر فارغ.",
       "screenshots": [],
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png",
       "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-card.png",
@@ -119,7 +119,23 @@
       "sha256": "bf2b20302c7dccc83ce16e01ec057ae9c50f8e1069e79754de696fce9fcd8d10",
       "prerelease": false,
       "published": "2026-12-06T20:47:53.1744900Z",
-      "notes": "# Transfer 1.0.9\r\n\r\n## English\r\n\r\n- Version 1.0.8 was never added to the catalog: its release step stopped before it got there. 1.0.9 is the same change, so go straight from 1.0.7.\r\n- A source drive that goes away no longer fails every file one by one. The copy shows a single card for the offline source, waits for the drive to come back (it checks every five seconds, for up to an hour) and carries on from the bytes already copied. Files on other drives keep copying meanwhile.\r\n\r\n## العربية\r\n\r\n- الإصدار 1.0.8 لم يُضف إلى الفهرس قط: توقفت خطوة إصداره قبل الوصول إلى ذلك. الإصدار 1.0.9 يحمل التغيير نفسه، فالانتقال يكون مباشرة من 1.0.7.\r\n- لم يعد انقطاع قرص المصدر يُفشل الملفات واحدًا بعد الآخر. تظهر بطاقة واحدة للمصدر المنقطع، وينتظر النقل عودة القرص (يفحصه كل خمس ثوانٍ وحتى ساعة)، ثم يكمل من البايتات التي نُسخت. أما الملفات على الأقراص الأخرى فيستمر نقلها خلال ذلك.\r\n"
+      "notes": "# Transfer 1.0.9\r\n\r\n## English\r\n\r\n- Version 1.0.8 was never added to the catalog: its release step stopped before it got there. 1.0.9 is the same change, so go straight from 1.0.7.\r\n- A source drive that goes away no longer fails every file one by one. The copy shows a single card for the offline source, waits for the drive to come back (it checks every five seconds, for up to an hour) and carries on from the bytes already copied. Files on other drives keep copying meanwhile.\r\n\r\n## العربية\r\n\r\n- الإصدار 1.0.8 لم يُضف إلى الفهرس قط: توقفت خطوة إصداره قبل الوصول إلى ذلك. الإصدار 1.0.9 يحمل التغيير نفسه، فالانتقال يكون مباشرة من 1.0.7.\r\n- لم يعد انقطاع قرص المصدر يُفشل الملفات واحدًا بعد الآخر. تظهر بطاقة واحدة للمصدر المنقطع، وينتظر النقل عودة القرص (يفحصه كل خمس ثوانٍ وحتى ساعة)، ثم يكمل من البايتات التي نُسخت. أما الملفات على الأقراص الأخرى فيستمر نقلها خلال ذلك.\r\n",
+      "platforms": [
+        "windows-x64"
+      ],
+      "downloads": {
+        "windows-x64": {
+          "asset": "transfer-win-x64-1.0.9.zip",
+          "size": 121074782,
+          "sha256": "bf2b20302c7dccc83ce16e01ec057ae9c50f8e1069e79754de696fce9fcd8d10"
+        }
+      },
+      "publicAsset": "",
+      "publicSize": 0,
+      "publicSha256": "",
+      "notesAr": "- الإصدار 1.0.8 لم يُضف إلى الفهرس قط: توقفت خطوة إصداره قبل الوصول إلى ذلك. الإصدار 1.0.9 يحمل التغيير نفسه، فالانتقال يكون مباشرة من 1.0.7.\n- لم يعد انقطاع قرص المصدر يُفشل الملفات واحدًا بعد الآخر. تظهر بطاقة واحدة للمصدر المنقطع، وينتظر النقل عودة القرص (يفحصه كل خمس ثوانٍ وحتى ساعة)، ثم يكمل من البايتات التي نُسخت. أما الملفات على الأقراص الأخرى فيستمر نقلها خلال ذلك.",
+      "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/transfer-card.png",
+      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/transfer-hero.png"
     },
     {
       "id": "video-assets",
