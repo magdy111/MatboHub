@@ -570,9 +570,10 @@ class Transfer {
     if (this.driveWait) return;
     this.driveWait = true;
     j.waitingForDrive = true;
+    let gaveUp = false;
     this.save(true); this.push(true);
     try {
-      const every = this.driveWaitMs || 5000, tries = Math.ceil(3600000 / every); // an hour
+      const every = this.driveWaitMs || 5000, tries = Math.ceil((this.driveWaitTotalMs || 3600000) / every); // an hour
       for (let i = 0; i < tries; i++) {
         await new Promise(r => setTimeout(r, every));
         if (this.state.job !== j || j.state === 'cancelled' || this.stopped) return;
@@ -595,9 +596,18 @@ class Transfer {
         return;
       }
       this.log.warn('the drive did not come back within the hour');
+      gaveUp = true;
     } finally {
       this.driveWait = false;
       j.waitingForDrive = false;
+      // The card that started this wait was closed when he approved it. Without it the job
+      // sits in "waiting" with nothing to answer and Resume does nothing, so it comes back.
+      if (gaveUp) {
+        const closed = (j.problems || []).find(p => p.closed && p.cause === 'drive-offline' &&
+          (p.files || []).some(id => files.some(f => f.id === id)));
+        if (closed) { closed.closed = false; this.log.info('the drive wait is over: the card is back'); }
+        this.save(true); this.push(true);
+      }
     }
   }
 
