@@ -140,34 +140,30 @@ internal static class AppCard
         if (row.CanInstall || !string.IsNullOrEmpty(row.InstalledVersion))
         {
             // The action is one icon, and that one icon has three faces: a download when the
-            // app is not here, a pair of arrows when a newer version is waiting, and a play
-            // when it is installed and current. Same size and same place in all three, so the
-            // card never shifts and he never has to look for the button again. The faces are
-            // told apart by shape first; only the update face carries colour, because that is
-            // the one he must not miss, and nothing here waits on a hover.
+            // app is not here, a pair of circular arrows when a newer version is waiting, and a
+            // window with an arrow leaving it when it is installed and current. Same size and
+            // same place in all three, so the card never shifts and he never has to look for the
+            // button again. The faces are told apart by shape alone: every disc is the same flat
+            // white, and nothing here waits on a hover.
             var label = ActionLabel(row);
             var face = ActionGlyph(row);
 
             var glyph = new FontIcon
             {
                 Glyph = face,
-                FontSize = wide ? 20 : 17,
-                Foreground = row.HasUpdate
-                    ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xE8, 0x8B, 0x4E))
-                    : new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xF2, 0xF0, 0xED))
+                FontSize = wide ? 20 : 17
             };
 
             // The disc: flat white with the glyph cut into it in dark ink, the same family as the
-            // white pill it replaced, only round and small. The update face tints the disc itself
-            // amber, because that is the one he must not miss; the other two stay plain white.
+            // white pill it replaced, only round and small. One disc for all three faces: the
+            // same material, the same white, no tint on any of them, because the face is carried
+            // by its glyph and the disc is only the plate the glyph sits on.
             disc = new Border
             {
                 CornerRadius = new CornerRadius(wide ? 19 : 17),
                 BorderThickness = new Thickness(2),
                 BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-                Background = new SolidColorBrush(row.HasUpdate
-                    ? Windows.UI.Color.FromArgb(255, 0xE8, 0x8B, 0x4E)
-                    : Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF)),
+                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF)),
                 Child = glyph,
                 Width = wide ? 38 : 34,
                 Height = wide ? 38 : 34
@@ -374,11 +370,14 @@ internal static class AppCard
 
     /// <summary>
     /// The glyph the action wears, in all three states: a download when the app is not here, a
-    /// pair of arrows when a newer version is waiting, a play when it is installed and current.
-    /// The card draws it alone and the hero draws it with the word, so it is one symbol.
+    /// pair of circular arrows when a newer version is waiting, a window with an arrow leaving it
+    /// when it is installed and current. The card draws it alone and the hero draws it with the
+    /// word, so it is one symbol. The open face used to be a chevron, which at this size read as
+    /// moving forward through the Hub rather than launching something; a window with an arrow out
+    /// of it says the app opens as its own window, which is what pressing it does.
     /// </summary>
     public static string ActionGlyph(AppRow row) =>
-        row.HasUpdate ? "\uE895" : string.IsNullOrEmpty(row.InstalledVersion) ? "\uE896" : "\uE768";
+        row.HasUpdate ? "\uE895" : string.IsNullOrEmpty(row.InstalledVersion) ? "\uE896" : "\uE8A7";
 
     public static string ActionLabel(AppRow row)
     {
