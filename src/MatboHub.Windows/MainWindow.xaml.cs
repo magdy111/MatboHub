@@ -684,49 +684,6 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>The louder round: the same one app, three compositions with the energy turned up.</summary>
-    public void CaptureArtLoud()
-    {
-        try
-        {
-            var strip = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Spacing = 16,
-                Padding = new Thickness(28),
-                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x20, 0x20, 0x20)),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-
-            var row = App.Updates.Rows.FirstOrDefault(r => r.Id == "transfer") ?? new Models.AppRow
-            {
-                Id = "transfer",
-                Title = "Transfer",
-                Description = "Copy, verify, resume",
-                IconUrl = "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/transfer-256.png",
-                AvailableVersion = "1.0.5",
-                CanInstall = true
-            };
-
-            foreach (var style in new[]
-                     {
-                         Services.PosterStyle.DotsLoud, Services.PosterStyle.RingsLoud, Services.PosterStyle.Shards
-                     })
-            {
-                strip.Children.Add(Pages.AppCard.Build(row, _ => { }, artStyle: Pages.AppCard.CardArt.Poster, poster: style));
-            }
-
-            Grid.SetRowSpan(strip, 2);
-            _artStrip = strip;
-            RootGrid.Children.Add(strip);
-        }
-        catch (Exception ex)
-        {
-            Log.Warn($"Capture: the louder art treatments could not be laid out ({ex.Message})");
-        }
-    }
-
     /// <summary>Takes the two art treatments away again, so the next page draws on its own.</summary>
     public void CaptureClearArt()
     {

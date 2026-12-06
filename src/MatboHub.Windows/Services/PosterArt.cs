@@ -20,16 +20,7 @@ public enum PosterStyle
     Dots,
 
     /// <summary>Diagonal bands under a large soft bloom.</summary>
-    Bands,
-
-    /// <summary>The dot field pushed hard: a hot light source, a denser field, a sweep of sparks.</summary>
-    DotsLoud,
-
-    /// <summary>Heavy overlapping rings round a hot core, cut by two bright slashes.</summary>
-    RingsLoud,
-
-    /// <summary>Big angular shards thrown across a hard bloom.</summary>
-    Shards
+    Bands
 }
 
 /// <summary>
@@ -90,15 +81,6 @@ public static class PosterArt
                 break;
             case PosterStyle.Bands:
                 Bands(canvas, ref seed, light, mid, deep, accent);
-                break;
-            case PosterStyle.DotsLoud:
-                DotsLoud(canvas, ref seed, light, mid, deep, accent);
-                break;
-            case PosterStyle.RingsLoud:
-                RingsLoud(canvas, ref seed, light, mid, deep, accent);
-                break;
-            case PosterStyle.Shards:
-                Shards(canvas, ref seed, light, mid, deep, accent);
                 break;
             default:
                 Rings(canvas, ref seed, light, mid, deep, accent);
@@ -208,123 +190,6 @@ public static class PosterArt
         Ring(canvas, 78, 78, 96, accent, 3, 0.5);
     }
 
-    // ---------------------------------------------------------------- loud: dots
-
-    private static void DotsLoud(Canvas canvas, ref uint seed, Color light, Color mid, Color deep, Color accent)
-    {
-        // Shadow first: a pool of near-black in the lower left, so the light in the upper right
-        // has something to be bright against.
-        Shade(canvas, -70, 40, 300, 190);
-        Shade(canvas, 150, 150, 260, 120);
-
-        // The beam, wide and bright, crossing the whole card.
-        var beam = new Rectangle { Width = 120, Height = 520 };
-        var beamFill = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
-        beamFill.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0, light.R, light.G, light.B), Offset = 0 });
-        beamFill.GradientStops.Add(new GradientStop { Color = Color.FromArgb(210, light.R, light.G, light.B), Offset = 0.5 });
-        beamFill.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0, light.R, light.G, light.B), Offset = 1 });
-        beam.Fill = beamFill;
-        beam.RenderTransform = new RotateTransform { Angle = -24, CenterX = 60, CenterY = 250 };
-        Canvas.SetLeft(beam, 168);
-        Canvas.SetTop(beam, -140);
-        canvas.Children.Add(beam);
-
-        // The light source: a hot core inside a wide bloom.
-        Glow(canvas, 96, -22, 260, mid, 150);
-        Hot(canvas, 168, 40, 96, light, 235);
-
-        // A ring thrown out of the light, and one more further off.
-        Ring(canvas, 210, 112, -8, light, 2.5, 0.6);
-        Ring(canvas, 300, 66, -56, accent, 2, 0.4);
-
-        // The field: denser than the quiet version, brighter close to the light.
-        for (var row = 0; row < 7; row++)
-        {
-            for (var col = 0; col < 11; col++)
-            {
-                var x = 14 + col * 27 + Rand(ref seed, -6, 6);
-                var y = 8 + row * 20 + Rand(ref seed, -4, 4);
-                var size = Rand(ref seed, 2.5, 7.5);
-                var near = 1.0 - (Math.Abs(x - 190) + Math.Abs(y - 62)) / 300.0;
-                var glow = Math.Max(0, near);
-                var tone = col % 3 == 0 ? accent : light;
-                Dot(canvas, x, y, size, tone, 0.22 + glow * 0.72);
-                if (size > 6.2 && glow > 0.45)
-                {
-                    Spark(canvas, x - 5, y - 5, size * 3.4, light, 0.85);
-                }
-            }
-        }
-
-        // Two sparks of the eye, away from the field, so the composition has a second beat.
-        Spark(canvas, 236, 26, 34, accent, 0.9);
-        Spark(canvas, 40, 96, 22, light, 0.75);
-
-        // A thin bright slash under the light, the edge of the beam.
-        Slash(canvas, 150, -30, 2, 330, light, 0.7);
-    }
-
-    // ---------------------------------------------------------------- loud: rings
-
-    private static void RingsLoud(Canvas canvas, ref uint seed, Color light, Color mid, Color deep, Color accent)
-    {
-        Shade(canvas, -80, 60, 280, 185);
-
-        Glow(canvas, 66, -44, 300, mid, 165);
-        Hot(canvas, 130, 16, 120, light, 225);
-
-        // Heavy rings, each one offset, so they read as a set thrown out of the core.
-        Ring(canvas, 300, 60, -70, light, 3, 0.5);
-        Ring(canvas, 240, 92, -40, accent, 8, 0.8);
-        Ring(canvas, 186, 118, -14, mid, 12, 0.9);
-        Ring(canvas, 130, 146, 12, light, 5, 0.85);
-
-        // Two slashes cutting the rings, the strongest lines on the card.
-        Slash(canvas, 120, -40, 3, 360, light, 0.8);
-        Slash(canvas, 208, -60, 2, 300, accent, 0.7);
-
-        Spark(canvas, 244, 18, 40, light, 0.95);
-        Spark(canvas, 60, 88, 24, accent, 0.8);
-        Spark(canvas, 176, 96, 16, light, 0.7);
-
-        for (var i = 0; i < 9; i++)
-        {
-            var size = Rand(ref seed, 3, 7);
-            Dot(canvas, Rand(ref seed, 20, W - 20), Rand(ref seed, 14, 126), size,
-                i % 2 == 0 ? accent : light, 0.45 + Rand(ref seed, 0, 0.5));
-        }
-    }
-
-    // ---------------------------------------------------------------- loud: shards
-
-    private static void Shards(Canvas canvas, ref uint seed, Color light, Color mid, Color deep, Color accent)
-    {
-        Shade(canvas, 120, 90, 300, 150);
-
-        Glow(canvas, 80, -50, 280, light, 150);
-
-        // Big angular shards, hard edges, no blur: they are the loudest thing on the card.
-        Shard(canvas, 78, 44, 96, -26, accent, 0.55);
-        Shard(canvas, 52, 88, 74, 18, mid, 0.7);
-        Shard(canvas, 104, 18, 62, -52, light, 0.5);
-        Shard(canvas, 46, 60, 40, -8, light, 0.85);
-
-        // A hard bloom behind the shards' meeting point.
-        Hot(canvas, 44, 34, 110, light, 210);
-
-        Ring(canvas, 250, 40, -56, light, 2, 0.4);
-        Slash(canvas, 96, -20, 2.5, 330, light, 0.65);
-
-        Spark(canvas, 132, 30, 38, light, 0.95);
-        Spark(canvas, 206, 74, 20, accent, 0.8);
-
-        for (var i = 0; i < 6; i++)
-        {
-            Dot(canvas, Rand(ref seed, 180, W - 20), Rand(ref seed, 16, 110), Rand(ref seed, 3, 6),
-                light, 0.4 + Rand(ref seed, 0, 0.45));
-        }
-    }
-
     // ---------------------------------------------------------------- primitives
 
     private static void Ring(Canvas canvas, double size, double left, double top, Color colour, double thickness, double opacity)
@@ -372,104 +237,6 @@ public static class PosterArt
         Canvas.SetLeft(glow, left);
         Canvas.SetTop(glow, top);
         canvas.Children.Add(glow);
-    }
-
-    /// <summary>A pool of near-black, so the light has something to be bright against.</summary>
-    private static void Shade(Canvas canvas, double left, double top, double diameter, byte alpha)
-    {
-        var shade = new Ellipse { Width = diameter, Height = diameter };
-        var brush = new RadialGradientBrush
-        {
-            Center = new Point(0.5, 0.5),
-            GradientOrigin = new Point(0.5, 0.5),
-            RadiusX = 0.5,
-            RadiusY = 0.5
-        };
-        var dark = Color.FromArgb(255, 0x0C, 0x0C, 0x0E);
-        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(alpha, dark.R, dark.G, dark.B), Offset = 0 });
-        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb((byte)(alpha / 2), dark.R, dark.G, dark.B), Offset = 0.5 });
-        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0, dark.R, dark.G, dark.B), Offset = 1 });
-        shade.Fill = brush;
-        Canvas.SetLeft(shade, left);
-        Canvas.SetTop(shade, top);
-        canvas.Children.Add(shade);
-    }
-
-    /// <summary>A small bright source: a solid centre with a short falloff round it.</summary>
-    private static void Hot(Canvas canvas, double left, double top, double diameter, Color colour, byte alpha)
-    {
-        var halo = new Ellipse { Width = diameter, Height = diameter };
-        var brush = new RadialGradientBrush
-        {
-            Center = new Point(0.5, 0.5),
-            GradientOrigin = new Point(0.5, 0.5),
-            RadiusX = 0.5,
-            RadiusY = 0.5
-        };
-        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(alpha, colour.R, colour.G, colour.B), Offset = 0 });
-        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb((byte)(alpha * 0.5), colour.R, colour.G, colour.B), Offset = 0.35 });
-        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0, colour.R, colour.G, colour.B), Offset = 1 });
-        halo.Fill = brush;
-        Canvas.SetLeft(halo, left);
-        Canvas.SetTop(halo, top);
-        canvas.Children.Add(halo);
-
-        var core = new Ellipse
-        {
-            Width = diameter * 0.3,
-            Height = diameter * 0.3,
-            Fill = new SolidColorBrush(Color.FromArgb((byte)Math.Clamp(alpha + 20, 0, 255), colour.R, colour.G, colour.B))
-        };
-        Canvas.SetLeft(core, left + diameter * 0.35);
-        Canvas.SetTop(core, top + diameter * 0.35);
-        canvas.Children.Add(core);
-    }
-
-    /// <summary>A four-point star: the thing the eye lands on first.</summary>
-    private static void Spark(Canvas canvas, double left, double top, double size, Color colour, double opacity)
-    {
-        var star = new Polygon();
-        star.Points.Add(new Point(size / 2, 0));
-        star.Points.Add(new Point(size * 0.62, size * 0.38));
-        star.Points.Add(new Point(size, size / 2));
-        star.Points.Add(new Point(size * 0.62, size * 0.62));
-        star.Points.Add(new Point(size / 2, size));
-        star.Points.Add(new Point(size * 0.38, size * 0.62));
-        star.Points.Add(new Point(0, size / 2));
-        star.Points.Add(new Point(size * 0.38, size * 0.38));
-        star.Fill = new SolidColorBrush(Color.FromArgb((byte)(255 * Math.Clamp(opacity, 0, 1)), colour.R, colour.G, colour.B));
-        Canvas.SetLeft(star, left);
-        Canvas.SetTop(star, top);
-        canvas.Children.Add(star);
-    }
-
-    /// <summary>A thin bright line, as long as the card and turned on its own centre.</summary>
-    private static void Slash(Canvas canvas, double left, double top, double thickness, double length, Color colour, double opacity)
-    {
-        var line = new Rectangle
-        {
-            Width = thickness,
-            Height = length,
-            Fill = new SolidColorBrush(Color.FromArgb((byte)(255 * Math.Clamp(opacity, 0, 1)), colour.R, colour.G, colour.B)),
-            RenderTransform = new RotateTransform { Angle = 34, CenterX = thickness / 2, CenterY = length / 2 }
-        };
-        Canvas.SetLeft(line, left);
-        Canvas.SetTop(line, top);
-        canvas.Children.Add(line);
-    }
-
-    /// <summary>An angular wedge, thrown across the card at an angle.</summary>
-    private static void Shard(Canvas canvas, double left, double top, double size, double angle, Color colour, double opacity)
-    {
-        var shard = new Polygon();
-        shard.Points.Add(new Point(0, 0));
-        shard.Points.Add(new Point(size, size * 0.34));
-        shard.Points.Add(new Point(size * 0.22, size));
-        shard.Fill = new SolidColorBrush(Color.FromArgb((byte)(255 * Math.Clamp(opacity, 0, 1)), colour.R, colour.G, colour.B));
-        shard.RenderTransform = new RotateTransform { Angle = angle, CenterX = size * 0.5, CenterY = size * 0.5 };
-        Canvas.SetLeft(shard, left);
-        Canvas.SetTop(shard, top);
-        canvas.Children.Add(shard);
     }
 
     // ---------------------------------------------------------------- colour
