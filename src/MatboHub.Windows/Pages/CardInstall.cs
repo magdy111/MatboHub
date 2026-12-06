@@ -55,7 +55,7 @@ internal sealed class CardInstall
         {
             Height = 4,
             CornerRadius = new CornerRadius(2),
-            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x3A, 0x3A, 0x3A)),
+            Background = new SolidColorBrush(Palette.Border),
             Margin = new Thickness(0, 4, 0, 0)
         };
         _track.Children.Add(_fill);

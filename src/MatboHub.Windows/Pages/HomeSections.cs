@@ -218,8 +218,8 @@ internal static class HomeSections
             StartPoint = new Windows.Foundation.Point(0, 0),
             EndPoint = new Windows.Foundation.Point(1, 1)
         };
-        brush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, 0x3A, 0x3A, 0x3A), Offset = 0 });
-        brush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, 0x2A, 0x2A, 0x2A), Offset = 0.55 });
+        brush.GradientStops.Add(new GradientStop { Color = Palette.Border, Offset = 0 });
+        brush.GradientStops.Add(new GradientStop { Color = Palette.Surface, Offset = 0.55 });
         brush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, 0x22, 0x22, 0x22), Offset = 1 });
         return brush;
     }

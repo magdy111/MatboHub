@@ -184,7 +184,7 @@ public sealed partial class AppDetailPage : Page
         };
         brush.GradientStops.Add(new GradientStop
         {
-            Color = Windows.UI.Color.FromArgb(255, 0xC8, 0x70, 0x3D),
+            Color = Palette.Accent,
             Offset = 0
         });
         brush.GradientStops.Add(new GradientStop
@@ -982,8 +982,8 @@ public sealed partial class AppDetailPage : Page
 
         _rollbackArmed = true;
         RollbackButton.Content = string.Format(Localization.T("detail.rollback.confirm"), target);
-        RollbackButton.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF));
-        RollbackButton.Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x1B, 0x1B, 0x1B));
+        RollbackButton.Background = new SolidColorBrush(Palette.ButtonFace);
+        RollbackButton.Foreground = new SolidColorBrush(Palette.ButtonInk);
 
         var timer = DispatcherQueue.CreateTimer();
         timer.Interval = TimeSpan.FromSeconds(6);
@@ -1557,7 +1557,7 @@ public sealed partial class AppDetailPage : Page
                 Padding = new Thickness(16, 14, 16, 16),
                 Background = HomeSections.TileGradient(),
                 BorderThickness = new Thickness(1),
-                BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x38, 0x38, 0x38)),
+                BorderBrush = new SolidColorBrush(Palette.Surface),
                 VerticalAlignment = VerticalAlignment.Top,
                 Child = panel
             };

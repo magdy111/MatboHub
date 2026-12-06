@@ -98,7 +98,7 @@ internal static class AppCard
         // in it keeps the neutral field and the hairline edge instead of a made-up tint.
         var shelf = CardStyles.Current == CardStyle.Shelf;
         var neutralEdge = shelf
-            ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x3C, 0x3C, 0x3C))
+            ? new SolidColorBrush(Palette.CardEdge)
             : Stroke();
 
         var border = new HandButton
@@ -148,7 +148,7 @@ internal static class AppCard
             TextTrimming = TextTrimming.CharacterEllipsis,
             MaxLines = 1,
             Foreground = shelf
-                ? (Brush)new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xF2, 0xF0, 0xED))
+                ? (Brush)new SolidColorBrush(Palette.TextSoft)
                 : null
         });
         text.Children.Add(new TextBlock
@@ -191,7 +191,7 @@ internal static class AppCard
             // The three faces are drawn, not typed: a font glyph cannot be made heavier, and the
             // line inside the disc has to be thick enough to read at 34 points and stay crisp at
             // 200 percent. Vector paths take a stroke weight and scale with the display.
-            var glyph = ActionGlyphPath(row, wide ? 20 : 17, Windows.UI.Color.FromArgb(255, 0x1B, 0x1B, 0x1B));
+            var glyph = ActionGlyphPath(row, wide ? 20 : 17, Palette.ButtonInk);
 
             // The disc: flat white with the glyph cut into it in dark ink, the same family as the
             // white pill it replaced, only round and small. One disc for all three faces: the
@@ -202,7 +202,7 @@ internal static class AppCard
                 CornerRadius = new CornerRadius(wide ? 19 : 17),
                 BorderThickness = new Thickness(2),
                 BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF)),
+                Background = new SolidColorBrush(Palette.ButtonFace),
                 Child = glyph,
                 Width = wide ? 38 : 34,
                 Height = wide ? 38 : 34
@@ -346,7 +346,7 @@ internal static class AppCard
         var glow = new Border
         {
             CornerRadius = new CornerRadius(Tokens.RadiusCard),
-            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF)),
+            Background = new SolidColorBrush(Palette.ButtonFace),
             Opacity = 0,
             IsHitTestVisible = false
         };
@@ -431,7 +431,7 @@ internal static class AppCard
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 MaxLines = 1,
                 Opacity = 0.86,
-                Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF))
+                Foreground = new SolidColorBrush(Palette.ButtonFace)
             });
         }
 
@@ -445,7 +445,7 @@ internal static class AppCard
             TextTrimming = TextTrimming.CharacterEllipsis,
             MaxLines = 1,
             LineHeight = wide ? 32 : 23,
-            Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF))
+            Foreground = new SolidColorBrush(Palette.ButtonFace)
         });
 
         var sub = CardWord(row, "sub");
@@ -459,7 +459,7 @@ internal static class AppCard
                 TextWrapping = TextWrapping.NoWrap,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 MaxLines = 1,
-                Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF))
+                Foreground = new SolidColorBrush(Palette.ButtonFace)
             });
         }
 
@@ -555,10 +555,10 @@ internal static class AppCard
     /// neutral the shelf uses, not a theme lookup: the shell is pinned dark, and a looked-up
     /// card brush came back light on a dark page, which left white text on a pale panel.
     /// </summary>
-    public static Brush Background() => new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x26, 0x26, 0x26));
+    public static Brush Background() => new SolidColorBrush(Palette.Card);
 
     /// <summary>The panel edge, matching <see cref="Background"/>.</summary>
-    public static Brush Stroke() => new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x3C, 0x3C, 0x3C));
+    public static Brush Stroke() => new SolidColorBrush(Palette.CardEdge);
 
     /// <summary>
     /// The face of the action, drawn as a path in a 24 unit box so its stroke can be set rather

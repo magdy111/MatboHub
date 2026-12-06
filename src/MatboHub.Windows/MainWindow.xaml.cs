@@ -233,9 +233,10 @@ public sealed partial class MainWindow : Window
         try
         {
             SystemBackdrop = null;
-            RootGrid.RequestedTheme = ElementTheme.Dark;
-            RootGrid.Background = new SolidColorBrush(Tokens.ColorBg);
-            Log.Info("Backdrop: the Hub's own dark page");
+            ThemeStore.Apply(SettingsStore.Load());
+            RootGrid.RequestedTheme = Palette.IsLight ? ElementTheme.Light : ElementTheme.Dark;
+            RootGrid.Background = new SolidColorBrush(Palette.Bg);
+            Log.Info("Backdrop: the Hub's own page, " + Palette.Id);
         }
         catch (Exception ex)
         {
@@ -253,12 +254,12 @@ public sealed partial class MainWindow : Window
             // The window is dark on every machine now, so the system's own caption buttons
             // cannot be left to guess from the desktop's theme.
             var bar = AppWindow.TitleBar;
-            bar.ButtonForegroundColor = Tokens.ColorText;
-            bar.ButtonHoverForegroundColor = Tokens.ColorText;
-            bar.ButtonHoverBackgroundColor = Windows.UI.Color.FromArgb(255, 0x2A, 0x2A, 0x2A);
-            bar.ButtonPressedForegroundColor = Tokens.ColorText;
-            bar.ButtonPressedBackgroundColor = Windows.UI.Color.FromArgb(255, 0x33, 0x33, 0x33);
-            bar.ButtonInactiveForegroundColor = Tokens.ColorTextDim;
+            bar.ButtonForegroundColor = Palette.Text;
+            bar.ButtonHoverForegroundColor = Palette.Text;
+            bar.ButtonHoverBackgroundColor = Palette.Hover;
+            bar.ButtonPressedForegroundColor = Palette.Text;
+            bar.ButtonPressedBackgroundColor = Palette.Pressed;
+            bar.ButtonInactiveForegroundColor = Palette.TextDim;
 
             Log.Info("Title bar: extended");
         }
@@ -436,6 +437,7 @@ public sealed partial class MainWindow : Window
         {
             "home" => typeof(HomePage),
             "updates" => typeof(UpdatesPage),
+            "themes" => typeof(ThemesPage),
             "settings" => typeof(SettingsPage),
             "builder" => BuilderGate.IsUnlocked() ? typeof(BuilderPage) : typeof(AppsPage),
             _ => typeof(AppsPage)
@@ -574,7 +576,7 @@ public sealed partial class MainWindow : Window
                 Orientation = Orientation.Horizontal,
                 Spacing = 16,
                 Padding = new Thickness(28),
-                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x20, 0x20, 0x20)),
+                Background = new SolidColorBrush(Palette.Bg),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             };
@@ -628,7 +630,7 @@ public sealed partial class MainWindow : Window
                 Orientation = Orientation.Horizontal,
                 Spacing = 16,
                 Padding = new Thickness(28),
-                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x20, 0x20, 0x20)),
+                Background = new SolidColorBrush(Palette.Bg),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             };
@@ -642,7 +644,7 @@ public sealed partial class MainWindow : Window
                 CanInstall = true
             };
 
-            var flat = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x2A, 0x2A, 0x2A));
+            var flat = new SolidColorBrush(Palette.Surface);
             strip.Children.Add(Pages.AppCard.Build(row, _ => { }, groundBrush: flat));
             strip.Children.Add(Pages.AppCard.Build(row, _ => { }));
 
@@ -672,7 +674,7 @@ public sealed partial class MainWindow : Window
                 Orientation = Orientation.Horizontal,
                 Spacing = 16,
                 Padding = new Thickness(28),
-                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x20, 0x20, 0x20)),
+                Background = new SolidColorBrush(Palette.Bg),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             };
@@ -717,7 +719,7 @@ public sealed partial class MainWindow : Window
                 Orientation = Orientation.Horizontal,
                 Spacing = 16,
                 Padding = new Thickness(28),
-                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x20, 0x20, 0x20)),
+                Background = new SolidColorBrush(Palette.Bg),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             };
@@ -771,7 +773,7 @@ public sealed partial class MainWindow : Window
                 Orientation = Orientation.Vertical,
                 Spacing = 20,
                 Padding = new Thickness(28),
-                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x20, 0x20, 0x20)),
+                Background = new SolidColorBrush(Palette.Bg),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             };
@@ -806,20 +808,20 @@ public sealed partial class MainWindow : Window
                 FontSize = 10,
                 CharacterSpacing = 140,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x9A, 0x9A, 0xA2))
+                Foreground = new SolidColorBrush(Palette.QuietSoft)
             });
             header.Children.Add(new TextBlock
             {
                 Text = "Your apps, one window",
                 FontSize = 21,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xF2, 0xF0, 0xED))
+                Foreground = new SolidColorBrush(Palette.TextSoft)
             });
             header.Children.Add(new TextBlock
             {
                 Text = "Copy and resume, archive and restore, scenes and media.",
                 FontSize = 12.5,
-                Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x9A, 0x9A, 0xA2))
+                Foreground = new SolidColorBrush(Palette.QuietSoft)
             });
             column.Children.Add(header);
 
@@ -903,26 +905,42 @@ public sealed partial class MainWindow : Window
         return true;
     }
 
+    /// <summary>
+    /// Put a page in force while the window is open: paint the shell with it and rebuild the page
+    /// that is showing, because a page reads the palette once while it builds.
+    /// </summary>
+    public void ApplyTheme(ThemeSpec spec)
+    {
+        Palette.Use(spec);
+        RootGrid.RequestedTheme = spec.Light ? ElementTheme.Light : ElementTheme.Dark;
+        RootGrid.Background = new SolidColorBrush(Palette.Bg);
+        TryExtendTitleBar();
+        ThemeStore.Publish(spec);
+        var current = string.IsNullOrEmpty(_current) ? "home" : _current;
+        ContentFrame.Content = null;
+        Navigate(current);
+        UpdateRail();
+    }
+
     private void UpdateRail()
     {
         Paint(HomeNav, HomeIcon, HomeLabel, _current == "home");
         Paint(AppsNav, AppsIcon, AppsLabel, _current == "apps");
         Paint(UpdatesNav, UpdatesIcon, UpdatesLabel, _current == "updates");
+        Paint(ThemesNav, ThemesIcon, ThemesLabel, _current == "themes");
         Paint(BuilderNav, BuilderIcon, BuilderLabel, _current == "builder");
         Paint(SettingsNav, SettingsIcon, SettingsLabel, _current == "settings");
     }
 
     private static void Paint(Button button, FontIcon icon, TextBlock label, bool active)
     {
-        var brush = active
-            ? Resource("AccentTextFillColorPrimaryBrush", "TextFillColorPrimaryBrush")
-            : Resource("TextFillColorSecondaryBrush", "TextFillColorPrimaryBrush");
+        var brush = new SolidColorBrush(active ? Palette.Text : Palette.TextMuted);
 
         icon.Foreground = brush;
         label.Foreground = brush;
         label.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
         button.Background = active
-            ? Resource("SubtleFillColorSecondaryBrush", "TextFillColorPrimaryBrush")
+            ? new SolidColorBrush(Palette.Surface)
             : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
     }
 

@@ -32,5 +32,6 @@
     <Compile Include="..\..\src\MatboHub.Windows\Services\LibraryText.cs" Link="Hub\LibraryText.cs" />
     <Compile Include="..\..\src\MatboHub.Windows\Services\IdleRead.cs" Link="Hub\IdleRead.cs" />
     <Compile Include="..\..\src\MatboHub.Windows\Services\DownloadEngine.cs" Link="Hub\DownloadEngine.cs" />
+    <Compile Include="..\..\src\MatboHub.Windows\Services\PaletteMath.cs" Link="Hub\PaletteMath.cs" />
   </ItemGroup>
 </Project>
