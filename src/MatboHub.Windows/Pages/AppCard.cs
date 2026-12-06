@@ -41,7 +41,13 @@ internal static class AppCard
         Soft,
 
         /// <summary>The app's icon, large and sharp, over a stronger band scrim.</summary>
-        Sharp
+        Sharp,
+
+        /// <summary>
+        /// The app's icon larger than the card, bled past the right edge and clipped to the
+        /// card's own corner, so the picture is the card rather than a plate inside it.
+        /// </summary>
+        Bleed
     }
 
     // The drawn glyph a card wears before its icon arrives, and for good when there is none. The
@@ -256,21 +262,41 @@ internal static class AppCard
             Uri.TryCreate(row.IconUrl, UriKind.Absolute, out var iconUri))
         {
             var soft = artStyle == CardArt.Soft;
+            var bleed = artStyle == CardArt.Bleed;
+
+            // A bled icon is bigger than the card and hangs past its right edge, so what reaches
+            // the edge is the icon's own picture and never the frame drawn around it.
+            var size = bleed ? SquareHeight * 1.75 : SquareWidth * 0.66;
+
             var picture = new Image
             {
                 // A soft one is decoded tiny and drawn large: the picture is resampled down and
                 // back up, which is a blur without pulling an effect library into the app.
                 Source = new BitmapImage { UriSource = iconUri, DecodePixelWidth = soft ? 16 : 256 },
-                Width = SquareWidth * 0.66,
-                Height = SquareWidth * 0.66,
+                Width = size,
+                Height = size,
                 Stretch = Stretch.UniformToFill,
                 Opacity = soft ? 0.42 : 0.92,
                 HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(0, 10, 26, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = bleed ? new Thickness(0, 0, -size * 0.42, 0) : new Thickness(0, 10, 26, 0),
                 IsHitTestVisible = false
             };
-            art.Children.Add(picture);
+
+            if (bleed)
+            {
+                // Clipped to the card's own corner, so nothing of the picture spills outside it.
+                art.Children.Add(new Border
+                {
+                    CornerRadius = new CornerRadius(Tokens.RadiusCard),
+                    Child = picture,
+                    IsHitTestVisible = false
+                });
+            }
+            else
+            {
+                art.Children.Add(picture);
+            }
         }
 
         // Under the pointer the art lifts very slightly in brightness, so the whole card answers
@@ -285,7 +311,7 @@ internal static class AppCard
         art.Children.Add(glow);
 
         var band = new Grid { Height = BandHeight, VerticalAlignment = VerticalAlignment.Bottom, Padding = new Thickness(14, 0, 14, 0) };
-        band.Background = artStyle == CardArt.Sharp ? BandScrim(strong: true) : BandScrim();
+        band.Background = artStyle is CardArt.Sharp or CardArt.Bleed ? BandScrim(strong: true) : BandScrim();
         band.Children.Add(grid);
 
         art.Children.Add(band);

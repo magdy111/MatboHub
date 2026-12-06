@@ -654,17 +654,13 @@ public sealed partial class MainWindow : Window
                 VerticalAlignment = VerticalAlignment.Center
             };
 
-            var row = App.Updates.Rows.FirstOrDefault(r => r.Id == "transfer") ?? new Models.AppRow
+            // All four, busiest first, so the picture shows the worst case and not the best one.
+            foreach (var id in new[] { "video-assets", "matbo-hub", "project-archiver", "transfer" })
             {
-                Id = "transfer",
-                Title = "Transfer",
-                Description = "Copy, verify, resume",
-                AvailableVersion = "1.0.5",
-                CanInstall = true
-            };
-
-            strip.Children.Add(Pages.AppCard.Build(row, _ => { }, artStyle: Pages.AppCard.CardArt.Soft));
-            strip.Children.Add(Pages.AppCard.Build(row, _ => { }, artStyle: Pages.AppCard.CardArt.Sharp));
+                var row = App.Updates.Rows.FirstOrDefault(r => r.Id == id);
+                if (row is null) continue;
+                strip.Children.Add(Pages.AppCard.Build(row, _ => { }, artStyle: Pages.AppCard.CardArt.Bleed));
+            }
 
             Grid.SetRowSpan(strip, 2);
             _artStrip = strip;
