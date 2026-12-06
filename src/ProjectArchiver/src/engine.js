@@ -148,6 +148,9 @@ async function restore(zipFile, destDir, opts = {}) {
     const target = path.join(mediaDir, m.entry.split('/')[1], baseName(m.original));
     let state = 'new';
     try { const st = await fsp.stat(target); state = (st.size === m.size && await hashFile(target) === m.sha256) ? 'same' : 'conflict'; } catch {}
+    // A restore that was killed left its own part file beside the target: it is this app's
+    // file, named after his media, and nothing else would ever remove it.
+    try { await fs.promises.unlink(target + '.part'); } catch {}
     plan.push({ m, target, state }); if (state === 'conflict') conflicts.push(target);
   }
   const ad = ADAPTERS[man.kind];
