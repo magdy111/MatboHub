@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Matbo.Design;
 using System.IO;
 using MatboHub.Pages;
@@ -629,6 +630,63 @@ public sealed partial class MainWindow : Window
         catch (Exception ex)
         {
             Log.Warn($"Capture: the two grounds could not be laid out ({ex.Message})");
+        }
+    }
+
+    private FrameworkElement? _artStrip;
+
+    /// <summary>
+    /// One card twice, the same in everything but the art: the icon softened and dimmed on the
+    /// left, the icon sharp over a stronger band on the right. The two answers to the question of
+    /// what fills a card's field, in one picture.
+    /// </summary>
+    public void CaptureArt()
+    {
+        try
+        {
+            var strip = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 16,
+                Padding = new Thickness(28),
+                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x20, 0x20, 0x20)),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+            var row = App.Updates.Rows.FirstOrDefault(r => r.Id == "transfer") ?? new Models.AppRow
+            {
+                Id = "transfer",
+                Title = "Transfer",
+                Description = "Copy, verify, resume",
+                AvailableVersion = "1.0.5",
+                CanInstall = true
+            };
+
+            strip.Children.Add(Pages.AppCard.Build(row, _ => { }, artStyle: Pages.AppCard.CardArt.Soft));
+            strip.Children.Add(Pages.AppCard.Build(row, _ => { }, artStyle: Pages.AppCard.CardArt.Sharp));
+
+            Grid.SetRowSpan(strip, 2);
+            _artStrip = strip;
+            RootGrid.Children.Add(strip);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Capture: the two art treatments could not be laid out ({ex.Message})");
+        }
+    }
+
+    /// <summary>Takes the two art treatments away again, so the next page draws on its own.</summary>
+    public void CaptureClearArt()
+    {
+        try
+        {
+            if (_artStrip is not null) RootGrid.Children.Remove(_artStrip);
+            _artStrip = null;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Capture: the art overlay could not be removed ({ex.Message})");
         }
     }
 

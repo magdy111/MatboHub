@@ -105,6 +105,11 @@ public static class CaptureMode
             failed += await ShotAsync(window, folder, "20-grounds", () => { }, 700);
             window.CaptureClearGrounds();
 
+            // The two ways to fill the card's field with the app's own icon, in one picture.
+            window.CaptureArt();
+            failed += await ShotAsync(window, folder, "21-art", () => { }, 1600);
+            window.CaptureClearArt();
+
             // A short pass: the pages whose motion is the whole question, and nothing else.
             if (quick)
             {

@@ -6,6 +6,7 @@ using MatboHub.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Text;
 
 namespace MatboHub.Pages;
@@ -30,6 +31,19 @@ internal static class AppCard
         }
     }
 
+    /// <summary>What fills a card's field, when the card is drawn with art at all.</summary>
+    public enum CardArt
+    {
+        /// <summary>The neutral field on its own.</summary>
+        None,
+
+        /// <summary>The app's icon, large, softened and dimmed: the card reads as a poster.</summary>
+        Soft,
+
+        /// <summary>The app's icon, large and sharp, over a stronger band scrim.</summary>
+        Sharp
+    }
+
     // The drawn glyph a card wears before its icon arrives, and for good when there is none. The
     // glyph still differs from app to app so an icon-less card is not mistaken for another one;
     // the tile it sits on is neutral, like the card.
@@ -48,7 +62,7 @@ internal static class AppCard
     /// <summary>The band at the bottom of a card: a fixed height, the same on every card.</summary>
     private const double BandHeight = 74;
 
-    public static FrameworkElement Build(AppRow row, Action<AppRow> open, bool wide = false, Brush? groundBrush = null)
+    public static FrameworkElement Build(AppRow row, Action<AppRow> open, bool wide = false, Brush? groundBrush = null, CardArt artStyle = CardArt.None)
     {
         // A Button, so the card is reachable with the keyboard: it takes focus, Enter and Space
         // open the app, and the focus ring is drawn here instead of the dotted default.
@@ -234,6 +248,31 @@ internal static class AppCard
         };
         art.Children.Add(ground);
 
+        // The card is an advert for the app, and the only picture we have of an app is its icon.
+        // So the icon is drawn large in the field: softened and dimmed when the card wants a
+        // poster, sharp when it wants the mark itself. The field underneath stays neutral; the
+        // colour in the card is the app's own icon and nothing else.
+        if (artStyle != CardArt.None && !string.IsNullOrWhiteSpace(row.IconUrl) &&
+            Uri.TryCreate(row.IconUrl, UriKind.Absolute, out var iconUri))
+        {
+            var soft = artStyle == CardArt.Soft;
+            var picture = new Image
+            {
+                // A soft one is decoded tiny and drawn large: the picture is resampled down and
+                // back up, which is a blur without pulling an effect library into the app.
+                Source = new BitmapImage { UriSource = iconUri, DecodePixelWidth = soft ? 16 : 256 },
+                Width = SquareWidth * 0.66,
+                Height = SquareWidth * 0.66,
+                Stretch = Stretch.UniformToFill,
+                Opacity = soft ? 0.42 : 0.92,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, 10, 26, 0),
+                IsHitTestVisible = false
+            };
+            art.Children.Add(picture);
+        }
+
         // Under the pointer the art lifts very slightly in brightness, so the whole card answers
         // rather than only its border. It is an overlay, so nothing about the card's box moves.
         var glow = new Border
@@ -246,7 +285,7 @@ internal static class AppCard
         art.Children.Add(glow);
 
         var band = new Grid { Height = BandHeight, VerticalAlignment = VerticalAlignment.Bottom, Padding = new Thickness(14, 0, 14, 0) };
-        band.Background = BandScrim();
+        band.Background = artStyle == CardArt.Sharp ? BandScrim(strong: true) : BandScrim();
         band.Children.Add(grid);
 
         art.Children.Add(band);
@@ -438,16 +477,28 @@ internal static class AppCard
     /// The band: a fixed-height scrim, darkest at its bottom edge, the same on every card. It is
     /// what makes the words legible by construction instead of by luck with the art.
     /// </summary>
-    private static Brush BandScrim()
+    private static Brush BandScrim(bool strong = false)
     {
         var brush = new LinearGradientBrush
         {
             StartPoint = new Windows.Foundation.Point(0, 0),
             EndPoint = new Windows.Foundation.Point(0, 1)
         };
-        brush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(0, 6, 6, 8), Offset = 0 });
-        brush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(190, 6, 6, 8), Offset = 0.45 });
-        brush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(235, 6, 6, 8), Offset = 1 });
+        // A card whose art reaches the band keeps a sharp picture behind the words, so the scrim
+        // over it starts higher and goes darker: the words are still read against the band, not
+        // against whatever the icon happens to be doing.
+        brush.GradientStops.Add(new GradientStop
+        {
+            Color = Windows.UI.Color.FromArgb(strong ? (byte)90 : (byte)0, 6, 6, 8), Offset = 0
+        });
+        brush.GradientStops.Add(new GradientStop
+        {
+            Color = Windows.UI.Color.FromArgb(strong ? (byte)220 : (byte)190, 6, 6, 8), Offset = 0.45
+        });
+        brush.GradientStops.Add(new GradientStop
+        {
+            Color = Windows.UI.Color.FromArgb(strong ? (byte)248 : (byte)235, 6, 6, 8), Offset = 1
+        });
         return brush;
     }
 
