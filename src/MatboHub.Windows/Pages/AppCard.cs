@@ -102,7 +102,7 @@ internal static class AppCard
         });
         text.Children.Add(new TextBlock
         {
-            Text = StateLine(row),
+            Text = string.IsNullOrWhiteSpace(row.Description) ? StateLine(row) : row.Description,
             FontSize = lineSize,
             Opacity = 0.72,
             TextWrapping = TextWrapping.NoWrap,
@@ -163,16 +163,17 @@ internal static class AppCard
         // and the action. The band is a constant - same height, same gradient, same place on
         // every card - so the words never depend on what the art happens to be doing.
         var art = new Grid();
-        art.Children.Add(new Border
+
+        // The art is the app's own colour, taken from its icon, the same way the shelf tiles
+        // take theirs. The hash-picked ground it used to wear painted every card the same warm
+        // orange whatever app it was, which is the opposite of one card per app.
+        var ground = new Border
         {
             CornerRadius = new CornerRadius(Tokens.RadiusCard),
             Background = ArtGround(row)
-        });
-        art.Children.Add(new Border
-        {
-            CornerRadius = new CornerRadius(Tokens.RadiusCard),
-            Background = Bloom(row)
-        });
+        };
+        IconPalette.Apply(ground, row);
+        art.Children.Add(ground);
 
         var band = new Grid { Height = BandHeight, VerticalAlignment = VerticalAlignment.Bottom, Padding = new Thickness(14, 0, 14, 0) };
         band.Background = BandScrim();
