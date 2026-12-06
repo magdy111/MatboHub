@@ -1,6 +1,7 @@
 using System;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
@@ -54,19 +55,37 @@ public static class Motion
 
         try
         {
-            var grow = new ScaleTransform { ScaleX = 1, ScaleY = 1 };
-            var move = new TranslateTransform { X = 0, Y = 0 };
-            var group = new TransformGroup();
-            group.Children.Add(grow);
-            group.Children.Add(move);
-            element.RenderTransform = group;
-            element.RenderTransformOrigin = new Windows.Foundation.Point(0.5, 0.5);
+            // The lift runs on the compositor, not the UI thread. A Storyboard over
+            // ScaleTransform and TranslateTransform is a dependent animation: it re-renders the
+            // element on the UI thread every frame, and every card on the page pays that while
+            // the pointer moves. The visual's Scale and Translation are animated by the
+            // compositor instead, so the UI thread is not woken at all. It is the same pattern
+            // the hero carousel already uses through OpacityTransition and TranslationTransition.
+            ElementCompositionPreview.SetIsTranslationEnabled(element, true);
 
-            element.PointerEntered += (_, _) => Animate(element, grow, move, scale, -rise, Fast);
-            element.PointerExited += (_, _) => Animate(element, grow, move, 1, 0, Fast);
-            element.PointerCaptureLost += (_, _) => Animate(element, grow, move, 1, 0, Fast);
-            element.PointerPressed += (_, _) => Animate(element, grow, move, scale - 0.02, 0, 80);
-            element.PointerReleased += (_, _) => Animate(element, grow, move, scale, -rise, Fast);
+            var visual = ElementCompositionPreview.GetElementVisual(element);
+
+            // Scale grows from the middle. The size is not known until the element is laid out,
+            // so the centre is set when the size arrives rather than read as zero here - a
+            // zero centre point grows the card out of its top-left corner.
+            element.SizeChanged += (_, e) =>
+            {
+                try
+                {
+                    visual.CenterPoint = new System.Numerics.Vector3(
+                        (float)e.NewSize.Width / 2, (float)e.NewSize.Height / 2, 0);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn($"Motion: the scale centre could not be set ({ex.Message})");
+                }
+            };
+
+            element.PointerEntered += (_, _) => Animate(visual, scale, -rise, Fast);
+            element.PointerExited += (_, _) => Animate(visual, 1, 0, Fast);
+            element.PointerCaptureLost += (_, _) => Animate(visual, 1, 0, Fast);
+            element.PointerPressed += (_, _) => Animate(visual, scale - 0.02, 0, 80);
+            element.PointerReleased += (_, _) => Animate(visual, scale, -rise, Fast);
         }
         catch (Exception ex)
         {
@@ -76,18 +95,30 @@ public static class Motion
         return element;
     }
 
-    private static void Animate(UIElement element, ScaleTransform grow, TranslateTransform move,
-        double scale, double rise, int ms)
+    /// <summary>
+    /// One lift or one return, on the compositor. The curve matches <see cref="Ease"/> so the
+    /// lift and the rest of the Hub still move the same way.
+    /// </summary>
+    private static void Animate(Microsoft.UI.Composition.Visual visual, double scale, double rise, int ms)
     {
         if (!Enabled) return;
 
         try
         {
-            var story = new Storyboard();
-            story.Children.Add(Tween(grow, "ScaleX", scale, ms));
-            story.Children.Add(Tween(grow, "ScaleY", scale, ms));
-            story.Children.Add(Tween(move, "Y", rise, ms));
-            story.Begin();
+            var compositor = visual.Compositor;
+            var ease = compositor.CreateCubicBezierEasingFunction(
+                new System.Numerics.Vector2(0.1f, 0.9f), new System.Numerics.Vector2(0.2f, 1f));
+            var length = TimeSpan.FromMilliseconds(ms);
+
+            var grow = compositor.CreateVector3KeyFrameAnimation();
+            grow.InsertKeyFrame(1f, new System.Numerics.Vector3((float)scale, (float)scale, 1f), ease);
+            grow.Duration = length;
+            visual.StartAnimation("Scale", grow);
+
+            var move = compositor.CreateVector3KeyFrameAnimation();
+            move.InsertKeyFrame(1f, new System.Numerics.Vector3(0f, (float)rise, 0f), ease);
+            move.Duration = length;
+            visual.StartAnimation("Translation", move);
         }
         catch (Exception ex)
         {
