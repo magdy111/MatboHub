@@ -13,7 +13,7 @@
     },
     "matbo-hub": {
       "name": "MatboHub",
-      "description": "The Hub itself. Keep it current and it keeps everything else current.",
+      "description": "Every app, one place",
       "category": "Utilities",
       "categoryAr": "أدوات",
       "glyph": "\\uE7B8",
@@ -23,7 +23,7 @@
     },
     "project-archiver": {
       "name": "Project Archiver",
-      "description": "Archive finished projects and the media they use, then restore them later.",
+      "description": "Archive and restore",
       "category": "Utilities",
       "categoryAr": "أدوات",
       "glyph": "\\uE7B8",
@@ -33,7 +33,7 @@
     },
     "transfer": {
       "name": "Transfer",
-      "description": "Copy files and folders with a queue that resumes, verifies every file, and asks before it fixes anything.",
+      "description": "Copy, verify, resume",
       "category": "Utilities",
       "categoryAr": "أدوات",
       "glyph": "\\uE7B8",
@@ -43,7 +43,7 @@
     },
     "video-assets": {
       "name": "Video Assets",
-      "description": "A project folder, scene by scene, with a note and the script beside the frames, favourites, and the shots you already used.",
+      "description": "Scenes, notes, media",
       "category": "Video",
       "categoryAr": "فيديو",
       "glyph": "\\uE714",

@@ -16,7 +16,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <Version>0.1.39</Version>
+    <Version>0.1.42</Version>
     <Product>MatboHub</Product>
     <Company>MatboHub</Company>
     <FileDescription>MatboHub</FileDescription>

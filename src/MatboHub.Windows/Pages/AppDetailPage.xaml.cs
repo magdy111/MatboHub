@@ -246,8 +246,11 @@ public sealed partial class AppDetailPage : Page
 
         NameText.Text = _entry.Name;
         TopNameText.Text = _entry.Name;
-        DescText.Text = _entry.Description;
-        DescText.FlowDirection = Prose.DirectionOf(_entry.Description);
+        // The page has room for the whole sentence; the card only has one line beside the
+        // action, so the registry keeps the two strings apart and the short one is the card's.
+        var about = string.IsNullOrWhiteSpace(_entry.DescriptionLong) ? _entry.Description : _entry.DescriptionLong;
+        DescText.Text = about;
+        DescText.FlowDirection = Prose.DirectionOf(about);
         ShortDescText.Text = _entry.Description;
 
         // The Store's Show more, on the description and on the changelog: both are long enough
@@ -258,7 +261,7 @@ public sealed partial class AppDetailPage : Page
         NotesHost.MaxHeight = 260;
         DescToggle.Content = Localization.T("detail.showmore");
         NotesToggle.Content = Localization.T("detail.showmore");
-        DescToggle.Visibility = _entry.Description.Length > 220 ? Visibility.Visible : Visibility.Collapsed;
+        DescToggle.Visibility = about.Length > 220 ? Visibility.Visible : Visibility.Collapsed;
 
         FillFacts();
         FillReqs();

@@ -121,15 +121,26 @@ internal static class AppCard
         // app that is on the machine and can be opened. A placeholder entry gets no button.
         if (row.CanInstall || !string.IsNullOrEmpty(row.InstalledVersion))
         {
-            // The button is the last thing to take room: it shrinks so the name keeps its line,
-            // and on a 300-wide card it is a compact pill rather than half the band.
-            var button = new Button
+            // The action is the last thing to take room and it takes as little as it can: a
+            // compact pill, so the band's width goes to the words and a description fits whole
+            // beside it instead of ending in an ellipsis. What he presses is bigger than what he
+            // sees: the button around the pill keeps a comfortable target at 100 and at 200
+            // percent scaling while the pill itself stays quiet.
+            var label = new TextBlock
             {
-                Content = ActionLabel(row),
-                MinWidth = wide ? 96 : 72,
-                Padding = wide ? new Thickness(16, 6, 16, 6) : new Thickness(10, 4, 10, 4),
-                FontSize = wide ? 14 : 12,
-                VerticalAlignment = VerticalAlignment.Center
+                Text = ActionLabel(row),
+                FontSize = wide ? 13 : 11
+            };
+
+            var pill = new Border
+            {
+                CornerRadius = new CornerRadius(Tokens.RadiusChip),
+                Padding = wide ? new Thickness(12, 5, 12, 5) : new Thickness(9, 3, 9, 3),
+                BorderThickness = new Thickness(1),
+                VerticalAlignment = VerticalAlignment.Center,
+                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x2D, 0x2D, 0x2D)),
+                BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x48, 0x48, 0x48)),
+                Child = label
             };
 
             // One primary treatment in the whole Hub: white on the dark shell with dark ink on
@@ -137,9 +148,36 @@ internal static class AppCard
             // instead, which made two different primary buttons for the same action.
             if (row.HasUpdate || string.IsNullOrEmpty(row.InstalledVersion))
             {
-                button.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF));
-                button.Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x1B, 0x1B, 0x1B));
-                button.BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF));
+                pill.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF));
+                pill.BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF));
+                label.Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x1B, 0x1B, 0x1B));
+            }
+            else
+            {
+                label.Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xF2, 0xF0, 0xED));
+            }
+
+            var button = new Button
+            {
+                Content = pill,
+                Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(6, 4, 6, 4),
+                MinWidth = wide ? 76 : 56,
+                MinHeight = 40,
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
+
+            // The frame is there to be pressed, not to be seen. Without this the shell's own
+            // button states paint a grey box of their own around the pill under the pointer.
+            foreach (var state in new[]
+                     {
+                         "ButtonBackgroundPointerOver", "ButtonBackgroundPressed",
+                         "ButtonBorderBrushPointerOver", "ButtonBorderBrushPressed"
+                     })
+            {
+                button.Resources[state] = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
             }
 
             // The button installs where it is: the card shows the transfer instead of taking

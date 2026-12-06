@@ -8,6 +8,14 @@ public sealed class RegistryEntry
     public string Id { get; init; } = "";
     public string Name { get; init; } = "";
     public string Description { get; init; } = "";
+
+    /// <summary>
+    /// The same app in one full sentence, for the app's own page, where there is room for it.
+    /// The card wears <see cref="Description"/>, which has to fit whole on one line beside the
+    /// action, so the card's line and the page's sentence are deliberately not the same string.
+    /// </summary>
+    public string DescriptionLong { get; init; } = "";
+
     public string Glyph { get; init; } = "\uE7B8";
     public string Repo { get; init; } = "";
     public string Notes { get; init; } = "";
@@ -58,7 +66,8 @@ public static class AppRegistry
         {
             Id = "video-assets",
             Name = "Video Assets",
-            Description = "A project folder, scene by scene, with a note and the script beside the frames, favourites, and the shots you already used.",
+            Description = "Scenes, notes, media",
+            DescriptionLong = "A project folder, scene by scene, with a note and the script beside the frames, favourites, and the shots you already used.",
             Glyph = "\uE714",
             Repo = "magdy111/MatboHub",
             DataFolder = "VideoAssets",
@@ -86,7 +95,8 @@ public static class AppRegistry
         {
             Id = "project-archiver",
             Name = "Project Archiver",
-            Description = "Archive finished projects and the media they use, then restore them later.",
+            Description = "Archive and restore",
+            DescriptionLong = "Archive finished projects and the media they use, then restore them later.",
             Glyph = "\uE7B8",
             Repo = "magdy111/MatboHub",
             Category = "Utilities",
@@ -111,7 +121,8 @@ public static class AppRegistry
         {
             Id = "transfer",
             Name = "Transfer",
-            Description = "Copy files and folders with a queue that resumes, verifies every file, and asks before it fixes anything.",
+            Description = "Copy, verify, resume",
+            DescriptionLong = "Copy files and folders with a queue that resumes, verifies every file, and asks before it fixes anything.",
             Glyph = "\uE8AB",
             Repo = "magdy111/MatboHub",
             Category = "Files",
@@ -136,7 +147,8 @@ public static class AppRegistry
         {
             Id = "matbo-hub",
             Name = "MatboHub",
-            Description = "The hub itself. Keep it current and it keeps everything else current.",
+            Description = "Every app, one place",
+            DescriptionLong = "The hub itself. Keep it current and it keeps everything else current.",
             Glyph = "\uE80F",
             Repo = "magdy111/MatboHub",
             Category = "Utilities",

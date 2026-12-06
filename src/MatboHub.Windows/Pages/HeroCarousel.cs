@@ -236,11 +236,13 @@ public sealed class HeroCarousel : Grid
             Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
             TextWrapping = TextWrapping.Wrap
         });
-        if (!string.IsNullOrWhiteSpace(row.Description))
+        // The wide card has the room the square one does not, so it shows the whole sentence.
+        var line = string.IsNullOrWhiteSpace(row.DescriptionLong) ? row.Description : row.DescriptionLong;
+        if (!string.IsNullOrWhiteSpace(line))
         {
             text.Children.Add(new TextBlock
             {
-                Text = row.Description,
+                Text = line,
                 FontSize = Tokens.TypeBodySize,
                 Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
                 Opacity = 0.93,

@@ -59,6 +59,12 @@ public sealed class AppRow
     public bool HasRepo { get; set; } = true;
     public string Title { get; set; } = "";
     public string Description { get; set; } = "";
+
+    /// <summary>
+    /// The app in one full sentence, for its own page. The card wears <see cref="Description"/>,
+    /// which has to fit on one line beside the action.
+    /// </summary>
+    public string DescriptionLong { get; set; } = "";
     public string InstalledVersion { get; set; } = "";
     public string AvailableVersion { get; set; } = "";
     public string Status { get; set; } = "";
