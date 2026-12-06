@@ -190,20 +190,30 @@ public sealed class HeroCarousel : Grid
         gradient.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, 0xD8, 0x62, 0x2A), Offset = 0.5 });
         gradient.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, 0xE8, 0x8B, 0x4E), Offset = 1 });
 
-        // The slide wears the Hub's own block, never a screenshot: a picture of another window
-        // under this app's name reads as a broken page, and an icon stretched to fill the slide
-        // is a blurred blob. The app's icon sits at its own size in the content instead.
+        // The slide wears the app's own hero picture when the catalog names one - the same
+        // picture the wide card draws, through the same cache, so it survives being offline.
+        // The Hub's amber block stays underneath as the fallback: a machine that has not fetched
+        // the picture yet, or a catalog entry without one, gets the block rather than a hole.
+        // What is never drawn is a screenshot of another window, which under this app's name
+        // reads as a broken page.
         var backdrop = new Border { CornerRadius = new CornerRadius(Tokens.RadiusCard), Background = gradient };
         root.Children.Add(backdrop);
+        if (!string.IsNullOrWhiteSpace(row.HeroCardUrl))
+        {
+            CardPicture.Fill(backdrop, row, wide: true);
+        }
 
-        // Darkens the side the text sits on so the words stay readable on any picture.
+        // Darkens the side the text sits on so the words stay readable on any picture. Over the
+        // hero art it has to carry more weight than over the flat block, because the picture is
+        // bright exactly where the title lands.
+        var picture = !string.IsNullOrWhiteSpace(row.HeroCardUrl);
         var shade = new LinearGradientBrush
         {
             StartPoint = new Windows.Foundation.Point(0, 0.5),
             EndPoint = new Windows.Foundation.Point(1, 0.5)
         };
-        shade.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(70, 0, 0, 0), Offset = 0 });
-        shade.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(0, 0, 0, 0), Offset = 0.55 });
+        shade.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(picture ? (byte)150 : (byte)70, 0, 0, 0), Offset = 0 });
+        shade.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(picture ? (byte)60 : (byte)0, 0, 0, 0), Offset = 0.55 });
         shade.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(0, 0, 0, 0), Offset = 1 });
         root.Children.Add(new Border { CornerRadius = new CornerRadius(Tokens.RadiusCard), Background = shade });
 
