@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T19:43:57.215Z",
+  "generated": "2026-12-06T20:03:42.113Z",
   "apps": [
     {
       "id": "appshub",
@@ -41,31 +41,31 @@
     },
     {
       "id": "matbo-hub",
-      "version": "0.1.51",
-      "tag": "matbo-hub-v0.1.51",
+      "version": "0.1.52",
+      "tag": "matbo-hub-v0.1.52",
       "platforms": [
         "windows-x64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.1.51.zip",
-          "size": 12390158,
-          "sha256": "9fdc3ef68f97f4a1732a5d003da474fd020d6dd56706c807b1c24322d82123bd",
-          "setup": "MatboHub-Setup-0.1.51.exe",
-          "setupSize": 9499139,
-          "setupSha256": "9a2a3edb216e0975107e54c2ed2d6dd33397949ed8b7c55e5e9564a6ec993b70"
+          "asset": "matbohub-win-x64-0.1.52.zip",
+          "size": 12391413,
+          "sha256": "caeb82868f2c6ae1eae23bcf44b9160d82793babde894909a36f02f5d79d2740",
+          "setup": "MatboHub-Setup-0.1.52.exe",
+          "setupSize": 9507405,
+          "setupSha256": "36d8e2625666ae7f04a44a3a52f867798d488097e841fd3610e7522d0a5157ca"
         }
       },
-      "asset": "matbohub-win-x64-0.1.51.zip",
-      "size": 12390158,
-      "sha256": "9fdc3ef68f97f4a1732a5d003da474fd020d6dd56706c807b1c24322d82123bd",
+      "asset": "matbohub-win-x64-0.1.52.zip",
+      "size": 12391413,
+      "sha256": "caeb82868f2c6ae1eae23bcf44b9160d82793babde894909a36f02f5d79d2740",
       "publicAsset": "",
       "publicSize": 0,
       "publicSha256": "",
       "prerelease": false,
-      "published": "2026-12-06T19:43:54Z",
-      "notes": "- The Hub now moves softly: pages slide and fade in, lists come up one after another, and opening an app plays a short intro with its icon and name.\n- A new Animation switch in Settings turns it all off. Windows' own animation setting is still respected.",
-      "notesAr": "- صار للتطبيق حركة هادئة: تنزلق الصفحات وتظهر تدريجيًا، وتصعد القوائم واحدًا بعد الآخر، وعند فتح تطبيق تظهر مقدمة قصيرة بأيقونته واسمه.\n- مفتاح جديد باسم «الحركة» في الإعدادات يوقف كل ذلك، وإعداد الحركة في ويندوز ما زال محترمًا.",
+      "published": "2026-12-06T20:03:39Z",
+      "notes": "- The download bar now follows the real progress. Leaving the app's page and coming back, or clicking elsewhere while a download runs, no longer makes it glitch or lose its place.\n- Section headings on Home and Apps sit closer to their content.",
+      "notesAr": "- شريط التنزيل يتبع التقدم الفعلي الآن. الخروج من صفحة التطبيق والعودة إليها، أو النقر في مكان آخر أثناء التنزيل، لم يعد يربكه أو يُضيّع موضعه.\n- عناوين الأقسام في الرئيسية والتطبيقات صارت أقرب إلى محتواها.",
       "screenshots": [],
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png",
       "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-card.png",
