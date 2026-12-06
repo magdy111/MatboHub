@@ -326,7 +326,7 @@ public sealed partial class UpdatesPage : Page
         var entry = AppRegistry.All.FirstOrDefault(e => string.Equals(e.Id, row.Id, StringComparison.OrdinalIgnoreCase));
         if (entry is null || !entry.HasRepo) return;
 
-        var url = Services.ReleasesClient.LatestPageUrl(entry.Repo);
+        var url = Services.ReleasePages.For(entry.Repo, entry.Id);
         try
         {
             await Windows.System.Launcher.LaunchUriAsync(new Uri(url));
@@ -352,10 +352,13 @@ public sealed partial class UpdatesPage : Page
 
     private async void OpenReleasePage_Click(object sender, RoutedEventArgs e)
     {
-        var repo = FirstRepo();
-        if (string.IsNullOrEmpty(repo)) return;
+        // The check that failed was the Hub's own, so the page is the Hub's releases. It used to
+        // be whichever app the registry listed first, which is another app's page.
+        var entry = AppRegistry.All.FirstOrDefault(a => string.Equals(a.Id, "matbo-hub", StringComparison.OrdinalIgnoreCase) && a.HasRepo)
+                    ?? AppRegistry.All.FirstOrDefault(a => a.HasRepo);
+        if (entry is null) return;
 
-        var url = Services.ReleasesClient.LatestPageUrl(repo);
+        var url = Services.ReleasePages.For(entry.Repo, entry.Id);
 
         try
         {

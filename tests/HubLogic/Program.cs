@@ -16,6 +16,7 @@ IdleReadTests.All();
 DownloadEngineTests.All();
 VersionUtilTests.All();
 BuiltAppsTextTests.All();
+ReleasePagesTests.All();
 PerfLineTests.All();
 RenameMigrationTests.All();
 
