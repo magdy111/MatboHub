@@ -103,7 +103,7 @@ public static class TodayArt
         // card in one un-virtualized StackPanel, so a Home page carried roughly 7,000-9,000 of
         // them and paid that cost on every scroll frame. As a single geometry the same picture
         // is one element and one draw.
-        var dots = new Path
+        var dots = new Microsoft.UI.Xaml.Shapes.Path
         {
             Data = DotTexture(w, h),
             Fill = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255)),
