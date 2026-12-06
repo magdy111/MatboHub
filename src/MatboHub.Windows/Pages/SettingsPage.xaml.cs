@@ -347,6 +347,78 @@ public sealed partial class SettingsPage : Page
         }
     }
 
+    /// <summary>
+    /// The one report a person asks for. It is built here, shown as a list of what is inside,
+    /// and sent only if they press Send. Cancelling sends nothing.
+    /// </summary>
+    private async void FullReport_Click(object sender, RoutedEventArgs e)
+    {
+        FullReportButton.IsEnabled = false;
+        try
+        {
+            var report = await Task.Run(FullReport.Build);
+
+            var contents = new System.Text.StringBuilder();
+            contents.AppendLine(Localization.T("report.dialog.body"));
+            contents.AppendLine();
+            foreach (var line in report.Included)
+            {
+                contents.AppendLine("- " + line);
+            }
+            contents.AppendLine();
+            contents.Append(Localization.T("report.dialog.size") + " " + report.Characters.ToString("N0") +
+                            " " + Localization.T("report.dialog.chars"));
+
+            var dialog = new ContentDialog
+            {
+                Title = Localization.T("report.dialog.title"),
+                Content = new TextBlock
+                {
+                    Text = contents.ToString(),
+                    TextWrapping = TextWrapping.Wrap,
+                    IsTextSelectionEnabled = true
+                },
+                PrimaryButtonText = Localization.T("report.dialog.send"),
+                CloseButtonText = Localization.T("report.dialog.cancel"),
+                DefaultButton = ContentDialogButton.Close,
+                FlowDirection = Localization.Direction,
+                XamlRoot = XamlRoot
+            };
+
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+            var attempt = await FullReport.SendAsync(report);
+            if (attempt.Ok)
+            {
+                ReportBar.Severity = InfoBarSeverity.Success;
+                ReportBar.Title = Localization.T("report.sent");
+                ReportBar.Message = attempt.Number > 0
+                    ? Localization.T("report.sent.body") + " #" + attempt.Number
+                    : Localization.T("report.sent.body");
+            }
+            else
+            {
+                ReportBar.Severity = InfoBarSeverity.Warning;
+                ReportBar.Title = Localization.T("report.failed");
+                ReportBar.Message = attempt.Message;
+            }
+
+            ReportBar.IsOpen = true;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Report: the report could not be built ({ex.GetType().Name}: {ex.Message})");
+            ReportBar.Severity = InfoBarSeverity.Warning;
+            ReportBar.Title = Localization.T("report.failed");
+            ReportBar.Message = ex.Message;
+            ReportBar.IsOpen = true;
+        }
+        finally
+        {
+            FullReportButton.IsEnabled = true;
+        }
+    }
+
     private void OpenData_Click(object sender, RoutedEventArgs e)
     {
         try

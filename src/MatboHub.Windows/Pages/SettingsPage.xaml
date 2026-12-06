@@ -44,7 +44,7 @@
                 <ToggleSwitch x:Name="AutoReportToggle" OnContent="" OffContent="" />
                 <TextBlock Tag="loc:settings.autoreport.hint" TextWrapping="Wrap"
                            Style="{StaticResource TextCaptionStyle}" Opacity="0.75"
-                           Text="Only when an app fails to install, or the Hub stops, or a new build does not start. One report per problem, three a day at most, and the same log the button sends: no file names, nothing about your work." />
+                           Text="Only when an app fails to install, or the Hub stops, or a new build does not start. One report per problem, three a day at most, and the same log the button sends: no file names, nothing about your work. This switch covers the Hub only; Transfer and Project Archiver each have their own, in their own settings." />
             </StackPanel>
 
             <StackPanel x:Name="AutoUpdatePanel" Spacing="{StaticResource SpaceS}">
@@ -88,6 +88,14 @@
                     <Button Tag="loc:action.check" Content="Check again" Click="RefreshHelper_Click" />
                 </StackPanel>
                 <InfoBar x:Name="HelperBar" IsOpen="False" IsClosable="True" Severity="Informational" />
+            </StackPanel>
+
+            <StackPanel Spacing="{StaticResource SpaceS}">
+                <TextBlock Tag="loc:report.title" Text="Send a report" Style="{StaticResource TextTitleStyle}" />
+                <TextBlock Tag="loc:report.hint" TextWrapping="Wrap" Style="{StaticResource TextCaptionStyle}" Opacity="0.75"
+                           Text="Gathers the log of every app, the facts about this machine and the build, and the crash file, into one report. Nothing is sent until you have seen what is inside and pressed Send." />
+                <Button x:Name="FullReportButton" Tag="loc:report.build" Content="Build the report" Click="FullReport_Click" />
+                <InfoBar x:Name="ReportBar" IsOpen="False" IsClosable="True" Severity="Informational" />
             </StackPanel>
 
             <StackPanel Orientation="Horizontal" Spacing="{StaticResource SpaceM}">
