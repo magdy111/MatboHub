@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T11:37:30.352Z",
+  "generated": "2026-12-06T13:22:57.177Z",
   "apps": [
     {
       "id": "appshub",
@@ -41,31 +41,31 @@
     },
     {
       "id": "matbo-hub",
-      "version": "0.1.45",
-      "tag": "matbo-hub-v0.1.45",
+      "version": "0.1.46",
+      "tag": "matbo-hub-v0.1.46",
       "platforms": [
         "windows-x64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.1.45.zip",
-          "size": 12363599,
-          "sha256": "efdf18607e39f888d73ab0e8f18ad8936b4c714ca4cbcc4a4bc1e496d918d1fe",
-          "setup": "MatboHub-Setup-0.1.45.exe",
-          "setupSize": 9465643,
-          "setupSha256": "852d712e42ccb82da6648446db38fa40d9aa22b9042ab4089cdab359db76a561"
+          "asset": "matbohub-win-x64-0.1.46.zip",
+          "size": 12365923,
+          "sha256": "bbd8f8a21e8f43b119db7c21b1f9451d14b381893fe4905e659b16241ce6232d",
+          "setup": "MatboHub-Setup-0.1.46.exe",
+          "setupSize": 9474425,
+          "setupSha256": "66a8ea2fff12ac9763c15011a8b8a9f07007ba633ff736bba628c2363fc56091"
         }
       },
-      "asset": "matbohub-win-x64-0.1.45.zip",
-      "size": 12363599,
-      "sha256": "efdf18607e39f888d73ab0e8f18ad8936b4c714ca4cbcc4a4bc1e496d918d1fe",
+      "asset": "matbohub-win-x64-0.1.46.zip",
+      "size": 12365923,
+      "sha256": "bbd8f8a21e8f43b119db7c21b1f9451d14b381893fe4905e659b16241ce6232d",
       "publicAsset": "",
       "publicSize": 0,
       "publicSha256": "",
       "prerelease": false,
-      "published": "2026-12-06T11:37:27Z",
-      "notes": "- Every app's card is its own artwork now, the same picture across the family, drawn once and kept with the code. The card is a picture rather than something assembled as it is drawn, so the four cards finally read as one set.\n- The picture is kept on the machine the first time it is seen, so a card comes up the same way on a machine that is offline.\n- A card whose picture is missing falls back to the card the Hub draws. Nothing goes blank.\n- The hero keeps the app's colour and takes its mark from the same place the card does, and keeps it on disk as well.\n- A card's ground stays neutral, the same field on every card: the icon, the name and the art are what tell one app from another.",
-      "notesAr": "- كل تطبيق بقى ليه فنه على الكارت، نفس الصورة على كل الكروت، اترسمت مرة وبتتحفظ مع الكود. الكارت بقى صورة مش حاجة بتتركب وقت الرسم، فالأربع كروت بقوا شكل واحد.\n- الصورة بتتحفظ على الجهاز أول مرة تظهر، فالكارت بيطلع زي ما هو حتى من غير نت.\n- الكارت اللي صورته ناقصة بيرجع للكارت اللي الهاب بيرسمه. مفيش حاجة بتفضل فاضية.\n- الصدر (الهيرو) بيفضل بلون التطبيق وبياخد علامته من نفس المكان اللي الكارت بياخده منه، وبيتحفظ على الجهاز كمان.\n- أرضية الكارت فضلت محايدة، نفس الأرضية على كل كارت: الأيقونة والاسم والفن هما اللي بيفرّقوا بين تطبيق وتاني.",
+      "published": "2026-12-06T13:22:54Z",
+      "notes": "matbo-hub 0.1.46",
+      "notesAr": "",
       "screenshots": [],
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png",
       "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-card.png",
