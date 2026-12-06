@@ -39,16 +39,35 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         Log.Info("App: launching");
+
+        // One copy only: a second launch is someone asking for the window they already have.
+        if (!SingleInstance.Take())
+        {
+            SingleInstance.Raise();
+            Environment.Exit(0);
+            return;
+        }
+
         Workspace.Load();
         Loc.Load();
         Log.Info("Language: " + (Loc.IsArabic ? "ar" : "en"));
         Main = new MainWindow();
+
+        var ui = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+        SingleInstance.Listen(() =>
+        {
+            if (ui is null) return;
+            ui.TryEnqueue(() => Main?.BringForward());
+        });
+
         Main.Activate();
         Log.Info("App: window active");
     }
 
     public static void Shutdown()
     {
+        SingleInstance.Stop();
+
         try
         {
             Workspace.Flush();

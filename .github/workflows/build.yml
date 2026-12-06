@@ -44,6 +44,9 @@ jobs:
       - name: Video Assets strings check
         shell: bash
         run: node tests/video-assets-strings-lint/run.js
+      - name: Video Assets single instance check
+        shell: bash
+        run: node tests/video-assets-single-instance/run.js
 
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v4

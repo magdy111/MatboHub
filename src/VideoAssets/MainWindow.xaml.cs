@@ -292,6 +292,28 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>A second launch asked for this window: shown, restored if minimized, in front.</summary>
+    public void BringForward()
+    {
+        try
+        {
+            Log.Info("Window: bringing the window forward");
+            AppWindow.Show();
+
+            if (AppWindow.Presenter is OverlappedPresenter presenter &&
+                presenter.State == OverlappedPresenterState.Minimized)
+            {
+                presenter.Restore();
+            }
+
+            Activate();
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Window: could not be brought forward ({ex.Message})");
+        }
+    }
+
     public void ShowSettings() => Navigate("settings");
 
     /// <summary>Open a scene from another page.</summary>
