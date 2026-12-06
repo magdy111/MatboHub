@@ -141,7 +141,9 @@ internal static class AppCard
         var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(new TextBlock
         {
-            Text = row.Title,
+            // The name, never nothing: a row whose title has not arrived yet wears its id,
+            // because a card with a picture and no name is not a card a person can read.
+            Text = string.IsNullOrWhiteSpace(row.Title) ? row.Id : row.Title,
             FontSize = nameSize,
             FontWeight = Tokens.TypeTitleFontWeight,
             TextWrapping = TextWrapping.NoWrap,
