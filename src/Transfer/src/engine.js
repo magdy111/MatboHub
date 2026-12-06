@@ -11,6 +11,12 @@ const PREALLOC_MIN = 4 * 1024 * 1024, PREALLOC_MAX = 64 * 1024 * 1024;
 const PIPE_MIN = 4 * 1024 * 1024;
 const SAVE_MS = 1000, LIST_MAX = 500;
 const SPEED_MS = 2000;
+// The window draws speed against progress, so the engine keeps a bounded history of
+// (bytes done, bytes per second). 388 points is one per pixel column of the graph at the
+// card's real width; when the buffer fills, every second point is kept and the sampling
+// interval doubles, so a two-hour job costs exactly what a two-minute one costs: two
+// typed arrays of 388 numbers, 6.2 KB.
+const SERIES_MAX = 388, SERIES_MS = 250;
 const PART = '.part';
 
 const uid = () => crypto.randomBytes(6).toString('hex');
@@ -34,6 +40,13 @@ class Transfer {
     this.lastSave = 0;
     this.lastEmit = 0;
     this.lastState = '';
+    this.seriesP = new Float64Array(SERIES_MAX);
+    this.seriesV = new Float64Array(SERIES_MAX);
+    this.seriesN = 0;
+    this.seriesMs = SERIES_MS;
+    this.seriesAt = 0;
+    this.seriesSent = 0;
+    this.seriesReset = true;
     this.load();
   }
 
@@ -113,6 +126,7 @@ class Transfer {
     const job = { id: uid(), createdAt: nowIso(), dest: dest || '', state: dest ? 'ready' : 'needs-dest', files: [], problems: [], parts: [], startedAt: null, finishedAt: null };
     Transfer.merge(job, files);
     this.state = { job };
+    this.resetSeries();
     this.finished = false;
     this.save(true);
     this.log.info(`job created: ${job.files.length} files`);
@@ -269,6 +283,7 @@ class Transfer {
     if (j && j.state === 'running') return false;
     if (j) await this.cleanupParts(j);
     this.state = { job: null };
+    this.resetSeries();
     this.save(true); this.push();
     return true;
   }
@@ -312,6 +327,21 @@ class Transfer {
     this.afterWork();
   }
 
+  // The job is over: close the curve at the last byte, with the last speed it actually had.
+  // Without this the curve stops wherever the last sample happened to catch it, short of the
+  // end, and the gap reads as missing data rather than as a finished job.
+  finishSeries(j) {
+    if (!this.seriesN) return;
+    const total = j.files.reduce((a, f) => a + f.size, 0);
+    let v = 0;
+    for (let i = this.seriesN - 1; i >= 0; i--) if (this.seriesV[i] > 0) { v = this.seriesV[i]; break; }
+    const keep = this.speed;
+    this.speed = v;
+    this.seriesAt = 0;
+    this.recordSample(total, Date.now());
+    this.speed = keep;
+  }
+
   afterWork() {
     const j = this.state.job;
     if (!j) return;
@@ -323,6 +353,7 @@ class Transfer {
       else if (j.state === 'running') {
         j.state = 'done';
         j.finishedAt = nowIso();
+        this.finishSeries(j);
         this.log.info(`job finished: ${j.files.filter(f => f.state === 'done').length} done, ${failed.length} failed, ${j.files.filter(f => f.state === 'skipped').length} skipped`);
         this.save(true);
         this.reportJob();
@@ -674,14 +705,54 @@ class Transfer {
     if (recent.length > 1) {
       const dt = (recent[recent.length - 1][0] - recent[0][0]) / 1000;
       const db = recent[recent.length - 1][1] - recent[0][1];
-      if (dt > 0.2 && db >= 0) this.speed = db / dt;
+      // A job six percent in has a speed. The first speed used to need a fifth of a second
+      // of samples, so the card showed 0 KB/s next to a rising percentage until then. Any
+      // movement over a short gap is a real speed; no movement over the whole window is a
+      // stall and does read zero.
+      if (db > 0 && dt > 0.02) this.speed = db / dt;
+      else if (dt > 0.2 && db >= 0) this.speed = db / dt;
     }
+    this.recordSample(total, t);
     if (t - this.lastEmit > 120) this.push(true);
+  }
+
+  // ---------- speed history ----------
+  resetSeries() {
+    this.seriesN = 0; this.seriesMs = SERIES_MS; this.seriesAt = 0;
+    this.seriesSent = 0; this.seriesReset = true;
+  }
+
+  // One point every seriesMs, and never more than SERIES_MAX of them. When the buffer is
+  // full the history keeps every second point and halves its resolution, so the shape of a
+  // two-hour job survives at 388 points and nothing grows with the length of the job.
+  recordSample(total, t = Date.now()) {
+    if (this.seriesN && t - this.seriesAt < this.seriesMs) return;
+    this.seriesAt = t;
+    if (this.seriesN >= SERIES_MAX) {
+      for (let i = 0, k = 0; i < SERIES_MAX; i += 2, k++) { this.seriesP[k] = this.seriesP[i]; this.seriesV[k] = this.seriesV[i]; }
+      this.seriesN = SERIES_MAX >> 1;
+      this.seriesMs *= 2;
+      this.seriesReset = true;
+    }
+    this.seriesP[this.seriesN] = total;
+    this.seriesV[this.seriesN] = this.speed || 0;
+    this.seriesN++;
+  }
+
+  // Only what the window has not seen: the whole series on the first push, after a
+  // decimation or a new job, otherwise the one or two points added since the last push.
+  // Reading is pure; push() moves the marker, so an API reply that also carries a snapshot
+  // cannot swallow points the window has not been sent yet.
+  seriesSlice() {
+    const from = this.seriesReset ? 0 : Math.min(this.seriesSent, this.seriesN);
+    const p = [], v = [];
+    for (let i = from; i < this.seriesN; i++) { p.push(Math.round(this.seriesP[i])); v.push(Math.round(this.seriesV[i])); }
+    return { from, p, v };
   }
 
   snapshot() {
     const j = this.state.job;
-    if (!j) return { job: null, counts: {}, speed: 0, eta: 0, doneBytes: 0, totalBytes: 0, problems: [] };
+    if (!j) return { job: null, counts: {}, speed: 0, eta: 0, doneBytes: 0, totalBytes: 0, problems: [], series: { from: 0, p: [], v: [] } };
     const totalBytes = j.files.reduce((a, f) => a + f.size, 0);
     const doneBytes = j.files.reduce((a, f) => a + Math.min(f.done || 0, f.size), 0);
     const speed = this.speed || 0;
@@ -690,6 +761,7 @@ class Transfer {
     return {
       job: { id: j.id, dest: j.dest, state: j.state, files: j.files.length, waitingForDrive: !!j.waitingForDrive },
       counts: this.counts(), speed, eta, doneBytes, totalBytes, active,
+      series: this.seriesSlice(),
       problems: j.problems.filter(p => !p.closed).map(p => {
         const ids = (Array.isArray(p.files) && p.files.length) ? p.files : (p.fileId ? [p.fileId] : []);
         const group = ids.map(id => j.files.find(x => x.id === id)).filter(Boolean);
@@ -714,7 +786,10 @@ class Transfer {
     if (!force && state === this.lastState && t - this.lastEmit < 250) return;
     this.lastState = state;
     this.lastEmit = t;
-    this.emit(this.snapshot());
+    const snap = this.snapshot();
+    this.emit(snap);
+    this.seriesSent = this.seriesN;
+    this.seriesReset = false;
   }
 }
 

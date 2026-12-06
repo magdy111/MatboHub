@@ -68,7 +68,6 @@ async function child(root) {
       jname: document.getElementById('jname').textContent,
       cnt: document.getElementById('cnt').textContent,
       eta: document.getElementById('eta').textContent,
-      bar: document.getElementById('bar').style.width,
       primary: document.getElementById('bPrimary').textContent,
       exp: document.getElementById('expLabel').textContent,
       rows: [...document.querySelectorAll('#files > div')].map(d => d.textContent)
