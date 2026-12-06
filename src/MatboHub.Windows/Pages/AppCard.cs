@@ -57,6 +57,9 @@ internal static class AppCard
             BorderBrush = neutralEdge,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            // Without this the art collapses to the band's own height and sits centred, which
+            // draws the band as a strip through the middle with art above and below it.
+            VerticalContentAlignment = VerticalAlignment.Stretch,
             UseSystemFocusVisuals = false
         };
 
@@ -78,13 +81,21 @@ internal static class AppCard
         Grid.SetColumn(icon, 0);
         grid.Children.Add(icon);
 
-        var text = new StackPanel { Spacing = Tokens.SpaceXs, VerticalAlignment = VerticalAlignment.Center };
+        // The words inside the band are sized from the card's own width, and they stay on one
+        // line each: a name that wraps and a state line that runs past the card's edge are both
+        // worse than a name that ends in an ellipsis. Nothing in a card is cut off by its edge.
+        var nameSize = wide ? 22.0 : 16.0;
+        var lineSize = wide ? 13.0 : 12.0;
+
+        var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(new TextBlock
         {
             Text = row.Title,
-            FontSize = Tokens.TypeTitleSize,
+            FontSize = nameSize,
             FontWeight = Tokens.TypeTitleFontWeight,
-            TextWrapping = TextWrapping.Wrap,
+            TextWrapping = TextWrapping.NoWrap,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            MaxLines = 1,
             Foreground = shelf
                 ? (Brush)new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xF2, 0xF0, 0xED))
                 : null
@@ -92,9 +103,11 @@ internal static class AppCard
         text.Children.Add(new TextBlock
         {
             Text = StateLine(row),
-            FontSize = Tokens.TypeBodySize,
+            FontSize = lineSize,
             Opacity = 0.72,
-            TextWrapping = TextWrapping.Wrap,
+            TextWrapping = TextWrapping.NoWrap,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            MaxLines = 1,
             Foreground = shelf
                 ? (Brush)new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xD8, 0xD4, 0xCE))
                 : null
@@ -108,10 +121,14 @@ internal static class AppCard
         // app that is on the machine and can be opened. A placeholder entry gets no button.
         if (row.CanInstall || !string.IsNullOrEmpty(row.InstalledVersion))
         {
+            // The button is the last thing to take room: it shrinks so the name keeps its line,
+            // and on a 300-wide card it is a compact pill rather than half the band.
             var button = new Button
             {
                 Content = ActionLabel(row),
-                MinWidth = 96,
+                MinWidth = wide ? 96 : 72,
+                Padding = wide ? new Thickness(16, 6, 16, 6) : new Thickness(10, 4, 10, 4),
+                FontSize = wide ? 14 : 12,
                 VerticalAlignment = VerticalAlignment.Center
             };
 

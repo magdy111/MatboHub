@@ -128,13 +128,13 @@ public sealed partial class HomePage : Page
         // scroll sideways, then the whole list. A row with nothing in it is not drawn.
         // The first row that actually draws is the wide one: that is the row he lands on, and
         // wide is the treatment he chose for it. Every row under it is the 4:3 card.
-        var wideUsed = false;
+        // Every row under the hero is the near-square card, including a row that holds one app:
+        // one card at the row's column width, at the start edge, with the rest of the row empty.
+        // The wide shape belongs to the hero alone.
         void Row(string title, System.Collections.Generic.List<AppRow> list, Action seeAll)
         {
-            var wide = !wideUsed;
-            var element = HomeSections.CardRow(title, list, OpenApp, seeAll, wide);
+            var element = HomeSections.CardRow(title, list, OpenApp, seeAll, wide: false);
             if (element is null) return;
-            wideUsed = true;
             Body.Children.Add(element);
         }
 
