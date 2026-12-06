@@ -22,7 +22,7 @@ public sealed class InstallOutcome
 /// </summary>
 public static class InstallFlow
 {
-    public static async Task<InstallOutcome> RunAsync(AppEntry entry, ReleaseInfo release, ReleaseAsset asset)
+    public static async Task<InstallOutcome> RunAsync(RegistryEntry entry, ReleaseInfo release, ReleaseAsset asset)
     {
         // Read before the install moves the pointer, so a copy that will not start can still
         // name the version to go back to.
