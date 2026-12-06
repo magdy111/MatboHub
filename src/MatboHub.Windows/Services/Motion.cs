@@ -196,7 +196,7 @@ public static class Motion
             if (element.ActualWidth < 1) from = 1f;
             v.CenterPoint = new System.Numerics.Vector3((float)element.ActualWidth / 2, (float)element.ActualHeight / 2, 0);
             v.Opacity = 0;
-            v.Translation = new System.Numerics.Vector3(dx, dy, 0);
+            v.Properties.InsertVector3("Translation", new System.Numerics.Vector3(dx, dy, 0));
             v.Scale = new System.Numerics.Vector3(from, from, 1);
 
             var length = TimeSpan.FromMilliseconds(ms);
@@ -239,7 +239,7 @@ public static class Motion
             {
                 timer.Stop();
                 v.Opacity = 1;
-                v.Translation = System.Numerics.Vector3.Zero;
+                v.Properties.InsertVector3("Translation", System.Numerics.Vector3.Zero);
                 v.Scale = new System.Numerics.Vector3(1, 1, 1);
             };
             timer.Start();
