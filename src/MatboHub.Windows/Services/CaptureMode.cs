@@ -260,6 +260,11 @@ public static class CaptureMode
             // layout size, because a page shown large on a dense screen has to come from 2x
             // pixels. Named apart from the review shots so one set cannot be mistaken for the
             // other, and taken last so they carry the same build as everything above.
+            // The review shots above leave a cancelled transfer on the Updates page. Nobody opens
+            // the Hub to find one, so it is let go the way the app lets go of a finished one.
+            for (var waited = 0; waited < 20000 && TransferService.Busy; waited += 250) await Task.Delay(250);
+            TransferService.Clear();
+
             window.CaptureSize(1440, 960);
             await SettleAsync(1600);
             failed += await DocShotAsync(window, folder, "docs-01-home", () => window.CaptureNavigate("home"));
