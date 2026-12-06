@@ -194,6 +194,22 @@ public static class CaptureMode
                 });
             }
 
+            // The floor the window holds: 860x600 logical is the smallest size the Hub allows,
+            // and a picture at exactly that size is the only proof the layout is fitted there
+            // rather than argued to be.
+            failed += await ShotAsync(window, folder, "18-home-min", () =>
+            {
+                window.CaptureSize(860, 600);
+                window.CaptureNavigate("apps");
+                window.CaptureNavigate("home");
+            });
+
+            failed += await ShotAsync(window, folder, "18a-app-min", () =>
+            {
+                window.CaptureSize(860, 600);
+                window.CaptureOpenApp("project-archiver");
+            });
+
         }
         catch (Exception ex)
         {
