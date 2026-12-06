@@ -41,7 +41,7 @@ If you have an older copy called Apps Hub, run the new setup once and it replace
 | التطبيق | ما يفعله | التحميل |
 |---|---|---|
 | **MatboHub** | يعرض التطبيقات المتاحة وينزّلها | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.1.46) |
-| **Project Archiver** | يجمع مشروع فيديو مع وسائطه في أرشيف واحد (تجريبي) | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.6) |
+| **Project Archiver** | يجمع مشروع فيديو مع وسائطه في أرشيف واحد (تجريبي) | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.7) |
 | **Transfer** | ينسخ الملفات الكبيرة مع إيقاف مؤقت واستئناف | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/transfer-v1.0.5) |
 | **Video Assets** | يعرض صور كل مشهد ومقاطعه بجانب نصه | [الإصدار](https://github.com/magdy111/MatboHub/releases/tag/video-assets-v0.1.3) |
 
@@ -50,7 +50,7 @@ If you have an older copy called Apps Hub, run the new setup once and it replace
 | App | What it does | Get it |
 |---|---|---|
 | **MatboHub** | Shows the available apps and downloads them | [Release](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.1.46) |
-| **Project Archiver** | Packs a video project with its media into one archive (beta) | [Release](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.6) |
+| **Project Archiver** | Packs a video project with its media into one archive (beta) | [Release](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.7) |
 | **Transfer** | Copies large files with pause and resume | [Release](https://github.com/magdy111/MatboHub/releases/tag/transfer-v1.0.5) |
 | **Video Assets** | Shows each scene's images and clips beside its script | [Release](https://github.com/magdy111/MatboHub/releases/tag/video-assets-v0.1.3) |
 
@@ -74,11 +74,11 @@ Shows the available apps, downloads them and checks each file is intact before i
 
 <div dir="rtl">
 
-يجمع مشروع Premiere Pro أو After Effects أو DaVinci Resolve مع الوسائط التي يستخدمها في أرشيف واحد، ويستعيده لاحقًا. نسخة تجريبية. [التحميل](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.6)
+يجمع مشروع Premiere Pro أو After Effects أو DaVinci Resolve مع الوسائط التي يستخدمها في أرشيف واحد، ويستعيده لاحقًا. نسخة تجريبية. [التحميل](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.7)
 
 </div>
 
-Packs a Premiere Pro, After Effects or DaVinci Resolve project together with the media it uses into one archive, and restores it later. Beta. [Download](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.6)
+Packs a Premiere Pro, After Effects or DaVinci Resolve project together with the media it uses into one archive, and restores it later. Beta. [Download](https://github.com/magdy111/MatboHub/releases/tag/project-archiver-v0.2.7)
 
 ### Transfer
 
