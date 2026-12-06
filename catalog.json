@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T20:24:42.753Z",
+  "generated": "2026-12-06T20:47:53.1813040Z",
   "apps": [
     {
       "id": "appshub",
@@ -107,35 +107,19 @@
     },
     {
       "id": "transfer",
-      "version": "1.0.7",
-      "tag": "transfer-v1.0.7",
-      "asset": "transfer-win-x64-1.0.7.zip",
+      "version": "1.0.9",
+      "tag": "transfer-v1.0.9",
+      "asset": "transfer-win-x64-1.0.9.zip",
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/transfer-256.png",
       "screenshots": [
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/transfer-1-main.png",
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/transfer-2-failures.png"
       ],
-      "size": 121064576,
-      "sha256": "9f426af4492fd752cb3aff8d7cd444311680ff05284f66faf1968dd9682e1e76",
+      "size": 121074782,
+      "sha256": "bf2b20302c7dccc83ce16e01ec057ae9c50f8e1069e79754de696fce9fcd8d10",
       "prerelease": false,
-      "published": "2026-12-06T16:28:31Z",
-      "notes": "# 1.0.7\n\n- يُفحص اسم الملف في الوجهة قبل بدء النقل، فلا يُنقل ملف كامل ثم يُرفض بعد ذلك.\n- تُعدّ الملفات التي لم تُنقل وتُعرض على الشاشة، ومعها زر «إعادة المحاولة» يعيد الملفات الفاشلة والمتروكة إلى قائمة الانتظار.\n- زر «اختيار مجلد» بجانب زر الإضافة، فلا يبقى إضافة مجلد معتمدًا على السحب فقط.\n- التقرير الذي يُكتب أثناء انقطاع الشبكة يُرسل عند التشغيل التالي بدل أن يضيع.\n- تعود بطاقة القرص إلى الظهور إذا انتهت مدة الانتظار، فلا تبقى قائمة النقل معلّقة على بطاقة لا جواب لها.\n- لوحة الإعدادات تحبس التركيز داخلها ويغلقها زر Escape، وتصبح الصفحة التي تحتها غير قابلة للتفاعل.\n",
-      "platforms": [
-        "windows-x64"
-      ],
-      "downloads": {
-        "windows-x64": {
-          "asset": "transfer-win-x64-1.0.7.zip",
-          "size": 121064576,
-          "sha256": "9f426af4492fd752cb3aff8d7cd444311680ff05284f66faf1968dd9682e1e76"
-        }
-      },
-      "publicAsset": "",
-      "publicSize": 0,
-      "publicSha256": "",
-      "notesAr": "",
-      "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/transfer-card.png",
-      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/transfer-hero.png"
+      "published": "2026-12-06T20:47:53.1744900Z",
+      "notes": "# Transfer 1.0.9\r\n\r\n## English\r\n\r\n- Version 1.0.8 was never added to the catalog: its release step stopped before it got there. 1.0.9 is the same change, so go straight from 1.0.7.\r\n- A source drive that goes away no longer fails every file one by one. The copy shows a single card for the offline source, waits for the drive to come back (it checks every five seconds, for up to an hour) and carries on from the bytes already copied. Files on other drives keep copying meanwhile.\r\n\r\n## العربية\r\n\r\n- الإصدار 1.0.8 لم يُضف إلى الفهرس قط: توقفت خطوة إصداره قبل الوصول إلى ذلك. الإصدار 1.0.9 يحمل التغيير نفسه، فالانتقال يكون مباشرة من 1.0.7.\r\n- لم يعد انقطاع قرص المصدر يُفشل الملفات واحدًا بعد الآخر. تظهر بطاقة واحدة للمصدر المنقطع، وينتظر النقل عودة القرص (يفحصه كل خمس ثوانٍ وحتى ساعة)، ثم يكمل من البايتات التي نُسخت. أما الملفات على الأقراص الأخرى فيستمر نقلها خلال ذلك.\r\n"
     },
     {
       "id": "video-assets",
