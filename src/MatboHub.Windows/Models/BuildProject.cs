@@ -25,6 +25,12 @@ public sealed class BuildProject
     public string Framework { get; set; } = "";
 
     public string AddedAt { get; set; } = "";
+
+    /// <summary>
+    /// The branch commit this project was last built from. Empty for a project he pointed at a
+    /// folder: there is no branch behind it to watch.
+    /// </summary>
+    public string LastCommit { get; set; } = "";
 }
 
 /// <summary>What a failed build leaves behind, so the failure row can say what happened.</summary>
