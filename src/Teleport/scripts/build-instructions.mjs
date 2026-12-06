@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Turns release-notes/transfer-<version>-instructions.md into the plain-text file that
-// ships inside the package next to Transfer.exe, so the instructions are readable in
+// ships inside the package next to Teleport.exe, so the instructions are readable in
 // Notepad on Windows with nothing else installed. One source, two files.
 //
 // Usage: node scripts/build-instructions.mjs [--version 1.0.0] [--out path/HOW-TO-AR-EN.txt]
@@ -79,7 +79,7 @@ if (text.length < 4000) {
   process.exit(1);
 }
 
-const outPath = arg('out', path.join(appRoot, 'dist', 'Transfer-win32-x64', 'HOW-TO-AR-EN.txt'));
+const outPath = arg('out', path.join(appRoot, 'dist', 'Teleport-win32-x64', 'HOW-TO-AR-EN.txt'));
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 // A BOM, so Windows Notepad opens the Arabic in the right encoding, and CRLF for Notepad.
 fs.writeFileSync(outPath, '\uFEFF' + text.replace(/\n/g, '\r\n') + '\r\n', 'utf8');

@@ -1,6 +1,6 @@
 {
-  "name": "transfer",
-  "productName": "Transfer",
+  "name": "teleport",
+  "productName": "Teleport",
   "version": "1.0.4",
   "description": "Copy files and folders with a queue that resumes, verifies every file, and asks before it fixes anything.",
   "main": "main.js",

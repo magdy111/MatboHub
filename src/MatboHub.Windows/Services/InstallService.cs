@@ -64,7 +64,16 @@ public static class InstallService
         try
         {
             var folder = VersionFolder(id, version);
-            if (!Directory.Exists(folder)) return "";
+            if (!Directory.Exists(folder))
+            {
+                // An app that was renamed keeps its earlier builds under the old id. They are
+                // not moved: the new build lands in its own folder and this stops mattering,
+                // but until then the copy already on the machine still has to be launchable.
+                var legacy = Legacy.OldVersionFolder(id, version);
+                if (legacy is null) return "";
+                folder = legacy;
+            }
+
             return FindExe(folder, id) ?? "";
         }
         catch (Exception ex)

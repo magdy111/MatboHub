@@ -581,7 +581,7 @@ public sealed partial class MainWindow : Window
 
             var faces = new (string id, string title, string desc, string installed, string available, bool update)[]
             {
-                ("faces-download", "Transfer", "Copy, verify, resume", "", "1.0.5", false),
+                ("faces-download", "Teleport", "Copy, verify, resume", "", "1.1.0", false),
                 ("faces-update", "Project Archiver", "Archive and restore", "0.2.5", "0.2.6", true),
                 ("faces-open", "Video Assets", "Scenes, notes, media", "0.2.6", "0.2.6", false)
             };
@@ -635,10 +635,10 @@ public sealed partial class MainWindow : Window
 
             var row = new Models.AppRow
             {
-                Id = "transfer",
-                Title = "Transfer",
+                Id = "teleport",
+                Title = "Teleport",
                 Description = "Copy, verify, resume",
-                AvailableVersion = "1.0.5",
+                AvailableVersion = "1.1.0",
                 CanInstall = true
             };
 
@@ -679,13 +679,13 @@ public sealed partial class MainWindow : Window
 
             // One app, three compositions, so the choice is made by pointing rather than by
             // describing: rings, dots and bands, all in the same app's colour.
-            var row = App.Updates.Rows.FirstOrDefault(r => r.Id == "transfer") ?? new Models.AppRow
+            var row = App.Updates.Rows.FirstOrDefault(r => r.Id == "teleport") ?? new Models.AppRow
             {
-                Id = "transfer",
-                Title = "Transfer",
+                Id = "teleport",
+                Title = "Teleport",
                 Description = "Copy, verify, resume",
-                IconUrl = "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/transfer-256.png",
-                AvailableVersion = "1.0.5",
+                IconUrl = "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/teleport-256.png",
+                AvailableVersion = "1.1.0",
                 CanInstall = true
             };
 
@@ -722,7 +722,7 @@ public sealed partial class MainWindow : Window
                 VerticalAlignment = VerticalAlignment.Center
             };
 
-            var wanted = new[] { "transfer", "project-archiver", "video-assets", "matbo-hub", "appshub" };
+            var wanted = new[] { "teleport", "project-archiver", "video-assets", "matbo-hub", "appshub" };
             var rows = new System.Collections.Generic.List<Models.AppRow>();
             foreach (var id in wanted)
             {
@@ -737,11 +737,11 @@ public sealed partial class MainWindow : Window
             {
                 rows.Add(new Models.AppRow
                 {
-                    Id = "transfer",
-                    Title = "Transfer",
+                    Id = "teleport",
+                    Title = "Teleport",
                     Description = "Copy, verify, resume",
-                    IconUrl = "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/transfer-256.png",
-                    AvailableVersion = "1.0.5",
+                    IconUrl = "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/teleport-256.png",
+                    AvailableVersion = "1.1.0",
                     CanInstall = true
                 });
             }
@@ -791,12 +791,12 @@ public sealed partial class MainWindow : Window
                 };
             }
 
-            var transfer = Row("transfer", "Transfer", "Copy, verify, resume", "transfer");
+            var teleport = Row("teleport", "Teleport", "Copy, verify, resume", "teleport");
             var archiver = Row("project-archiver", "Project Archiver", "Archive and restore", "project-archiver");
             var video = Row("video-assets", "Video Assets", "Scenes, notes, media", "video-assets");
 
             // The wide card: the words are on the art.
-            column.Children.Add(Pages.AppCard.Build(transfer, _ => { }, wide: true, artStyle: Pages.AppCard.CardArt.Today));
+            column.Children.Add(Pages.AppCard.Build(teleport, _ => { }, wide: true, artStyle: Pages.AppCard.CardArt.Today));
 
             // The row: a section header on the page, then cards that are picture plus strip.
             var header = new StackPanel { Spacing = 2, Margin = new Thickness(2, 6, 0, 0) };
@@ -824,7 +824,7 @@ public sealed partial class MainWindow : Window
             column.Children.Add(header);
 
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 };
-            foreach (var r in new[] { transfer, archiver, video })
+            foreach (var r in new[] { teleport, archiver, video })
             {
                 row.Children.Add(Pages.AppCard.Build(r, _ => { }, artStyle: Pages.AppCard.CardArt.Art));
             }

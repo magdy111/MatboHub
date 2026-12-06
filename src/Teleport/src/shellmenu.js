@@ -6,18 +6,26 @@
 const { execFile } = require('child_process');
 const path = require('path');
 
-const VERB = 'TransferWithApp';
+const VERB = 'TeleportWithApp';
+// The verb the app registered under its old name. Removing it is part of unregistering,
+// because a right-click entry nobody removes is a menu item that opens nothing.
+const LEGACY_VERB = 'TransferWithApp';
 const ROOTS = ['*', 'Directory', 'Drive'];
 const run = (args) => new Promise(res => execFile('reg.exe', args, { windowsHide: true }, (e, so, se) => res({ ok: !e, out: so, err: se })));
 
 function exePath() {
-  // In a packaged build this is Transfer.exe; in dev it is electron.exe with the app path.
+  // In a packaged build this is Teleport.exe; in dev it is electron.exe with the app path.
   return process.execPath;
 }
 
 async function register(appName) {
   if (process.platform !== 'win32') return { ok: false, why: 'windows-only' };
   const exe = exePath();
+
+  // The entry from the app's old name is taken away first, so the menu never carries two
+  // entries for one program. A key that is not there is not an error.
+  for (const root of ROOTS) await run(['delete', `HKCU\\Software\\Classes\\${root}\\shell\\${LEGACY_VERB}`, '/f']);
+
   const results = [];
   for (const root of ROOTS) {
     const base = `HKCU\\Software\\Classes\\${root}\\shell\\${VERB}`;
@@ -34,6 +42,10 @@ async function unregister() {
   if (process.platform !== 'win32') return { ok: false, why: 'windows-only' };
   const results = [];
   for (const root of ROOTS) results.push(await run(['delete', `HKCU\\Software\\Classes\\${root}\\shell\\${VERB}`, '/f']));
+
+  // And the old name's entry, if this machine still has one.
+  for (const root of ROOTS) await run(['delete', `HKCU\\Software\\Classes\\${root}\\shell\\${LEGACY_VERB}`, '/f']);
+
   return { ok: results.every(r => r.ok) };
 }
 

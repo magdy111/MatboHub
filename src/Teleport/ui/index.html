@@ -1,4 +1,4 @@
-<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>نقل</title><link rel="stylesheet" href="/assets/design/tokens.css">
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تيليبورت</title><link rel="stylesheet" href="/assets/design/tokens.css">
 <style>
 *{box-sizing:border-box}html,body{font-family:var(--ff);margin:0;height:100%;overflow:hidden}
 body{background:#202020;color:#f2f0ee;font:13px/1.5 'Segoe UI Variable','Segoe UI','Noto Sans Arabic','Noto Sans',sans-serif;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
@@ -94,7 +94,7 @@ html[data-font="cairo"]{--ff:"CairoArabic","Segoe UI",system-ui,sans-serif}
   <div class="mrow"><span class="mmeta" id="mmeta"></span><span class="mbtns"><button id="mPause">❚❚</button><button id="mExpand">⤢</button></span></div>
 </div>
 <header class="bar">
-  <div class="brand"><span class="logo"></span><span id="appName">نقل</span></div>
+  <div class="brand"><span class="logo"></span><span id="appName">تيليبورت</span></div>
   <div class="winbtns"><button id="bMini" title="الشكل المصغّر">⤢</button><button id="bMin">—</button><button class="x" id="bClose">×</button></div>
 </header>
 <main>
@@ -173,7 +173,7 @@ const T = {
   setRepHint:'يُرسل نوع العطل والمرحلة والأعداد فقط. لا تُرسل أسماء ملفاتك ولا مساراتها ولا محتواها.',
   setVerify:'التحقق من كل ملف بعد نسخه (SHA-256)', setVerifyHint:'يقرأ كل ملف مرة أخرى بعد نسخه ويقارن البصمة. أبطأ، وأأمن.',
   setParallel:'عدد الملفات المنقولة في وقت واحد', setParallelHint:'ملف واحد أهدأ للقرص، وأكثر من واحد أسرع في الملفات الصغيرة.',
-  setMenu:'إضافة «نقل» إلى قائمة الزر الأيمن للملفات والمجلدات',
+  setMenu:'إضافة «تيليبورت» إلى قائمة الزر الأيمن للملفات والمجلدات',
   setMenuHint:'يفتح التطبيق بالملفات المحددة ويبدأ. لا يستبدل النسخ واللصق في المستكشف.',
   setPaste:'اجعل Ctrl+V يعمل بمحرك التطبيق داخل المستكشف',
   setPasteHint:'عند الضغط على Ctrl+V داخل مجلد في المستكشف، ينقل التطبيق الملفات الموجودة في الحافظة بمحركه بدل نسخ ويندوز: يتوقف ويستأنف ويتحقق من كل ملف. وإذا تعذر أي جزء من السلسلة، يلصق ويندوز بالطريقة المعتادة. لا يمكن اعتراض النوافذ التي تعمل بصلاحيات المسؤول، وستُلصق بالطريقة المعتادة.',
@@ -198,7 +198,7 @@ const T = {
   setRepHint:'Only the kind of failure, the stage and the counts are sent. No file names, no paths, no content.',
   setVerify:'Verify every file after copying (SHA-256)', setVerifyHint:'Reads each file again after copying and compares the hash. Slower, safer.',
   setParallel:'Files copied at the same time', setParallelHint:'One file is gentler on the drive; more is faster on many small files.',
-  setMenu:'Add "Transfer" to the right-click menu for files and folders',
+  setMenu:'Add "Teleport" to the right-click menu for files and folders',
   setMenuHint:'Opens the app with the selected items and starts. It does not replace Ctrl+C and Ctrl+V in Explorer.',
   setPaste:'Let our Ctrl+V copy inside Explorer',
   setPasteHint:'Press Ctrl+V in a folder and the app copies the files on the clipboard with its own engine instead of Windows: it pauses, resumes and verifies every file. If any step fails, Windows pastes normally. Windows running as administrator cannot be intercepted and will paste normally.',
@@ -233,8 +233,8 @@ let S = { snap: null, settings: null, expanded: false, alts: {} };
 function apply() {
   document.documentElement.dir = L === 'ar' ? 'rtl' : 'ltr';
   document.documentElement.lang = L;
-  document.title = L === 'ar' ? 'نقل' : 'Transfer';
-  $('appName').textContent = L === 'ar' ? 'نقل' : 'Transfer';
+  document.title = L === 'ar' ? 'تيليبورت' : 'Teleport';
+  $('appName').textContent = L === 'ar' ? 'تيليبورت' : 'Teleport';
   document.querySelectorAll('[data-k]').forEach(e => { const v = T[L][e.dataset.k]; if (v) e.textContent = v; });
   $('bLang').textContent = L === 'ar' ? 'EN' : 'AR';
   renderPasteState();

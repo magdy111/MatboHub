@@ -9,9 +9,9 @@ const { createPasteHook } = require('./src/pastehook');
 process.on('uncaughtException', e => Log.error('uncaught: ' + (e && e.stack || e)));
 process.on('unhandledRejection', e => Log.error('unhandled: ' + (e && e.stack || e)));
 
-const APP_NAME = 'Transfer';
-const APP_NAME_AR = 'نقل';
-const APP_NAME_EN = 'Transfer';
+const APP_NAME = 'Teleport';
+const APP_NAME_AR = 'تيليبورت';
+const APP_NAME_EN = 'Teleport';
 const TRAY = {
   ar: { open: 'فتح ', mini: 'الشكل المصغّر', pause: 'إيقاف مؤقت', resume: 'استئناف', quit: 'خروج', pickFiles: 'اختيار ملفات أو مجلدات', pickDir: 'اختيار مجلد النقل' },
   en: { open: 'Open ', mini: 'Mini window', pause: 'Pause', resume: 'Resume', quit: 'Quit', pickFiles: 'Choose files or folders', pickDir: 'Choose the destination folder' }
@@ -108,7 +108,7 @@ function pathsFromArgv(argv) {
   const skip = new Set([process.execPath, path.join(__dirname, 'main.js')]);
   for (const a of argv.slice(1)) {
     if (!a || a.startsWith('-') || a.startsWith('--')) continue;
-    if (skip.has(a) || a.endsWith('electron.exe') || a.endsWith('Transfer.exe')) continue;
+    if (skip.has(a) || a.endsWith('electron.exe') || a.endsWith('Teleport.exe') || a.endsWith('Transfer.exe')) continue;
     if (a === '.' || a === '..') continue;
     try { if (fs.existsSync(a)) out.push(path.resolve(a)); } catch {}
   }

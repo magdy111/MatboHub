@@ -6,7 +6,7 @@ const ENDPOINT = process.env.TR_ENDPOINT || 'https://appshub-logs.magdy-matbouly
 const KEY = '3c78af211d33a70c879309d379ab8fbc2dfed1e4'; // the same public filter key the Hub sends; the server's own caps are the protection
 const APP = 'transfer';
 const MAX_LOG = 1024 * 1024, MAX_FAIL_DAY = 3, MAX_OK_DAY = 3, MAX_DISTINCT = 40, MAX_PENDING = 3;
-const dataDir = () => process.env.TR_DATA || path.join(process.env.LOCALAPPDATA || process.env.APPDATA || path.join(os.homedir(), '.local', 'share'), 'Transfer');
+const dataDir = () => process.env.TR_DATA || path.join(process.env.LOCALAPPDATA || process.env.APPDATA || path.join(os.homedir(), '.local', 'share'), 'Teleport');
 const f = n => path.join(dataDir(), n);
 const rd = (file, d) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return d; } };
 const wr = (file, o) => { try { fs.mkdirSync(dataDir(), { recursive: true }); fs.writeFileSync(file, JSON.stringify(o, null, 1)); } catch {} };

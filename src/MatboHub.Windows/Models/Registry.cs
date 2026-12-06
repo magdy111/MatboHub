@@ -54,6 +54,16 @@ public sealed class RegistryEntry
 public static class AppRegistry
 {
     /// <summary>
+    /// Ids that were renamed, and the id that replaced them.
+    ///
+    /// An id is what a machine's records, its install folder and the catalog are filed under, so
+    /// renaming an app leaves the old id behind in a cached catalog. Anything listed here is
+    /// never offered as an app of its own: the rename is the app moving, not a second app.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> Retired =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["transfer"] = "teleport" };
+
+    /// <summary>
     /// Every app the Hub works from: the ones compiled into this build, plus any the catalog
     /// lists that this build has never heard of. Reading the merged list is what makes a new
     /// app appear without a new Hub, and the compiled list is the floor when nothing is cached.
@@ -119,8 +129,8 @@ public static class AppRegistry
         },
         new RegistryEntry
         {
-            Id = "transfer",
-            Name = "Transfer",
+            Id = "teleport",
+            Name = "Teleport",
             Description = "Copy, verify, resume",
             DescriptionLong = "Copy files and folders with a queue that resumes, verifies every file, and asks before it fixes anything.",
             Glyph = "\uE8AB",
@@ -141,7 +151,8 @@ public static class AppRegistry
                 "الفشل جملة واحدة: ما حدث، وما سيحدث بعده، وزر واحد. والملف المفتوح في برنامج آخر يُعاد تلقائيًا.",
                 "المصدر لا يُمسّ: لا يُحذف منه شيء ولا يُنقل."
             },
-            Notes = "Installs to Program Files\\MatboHub\\apps\\transfer."
+            Notes = "Installs to Program Files\\MatboHub\\apps\\teleport.",
+            DataFolder = "Teleport"
         },
         new RegistryEntry
         {

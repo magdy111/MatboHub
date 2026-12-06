@@ -33,6 +33,15 @@ public static class CatalogEntries
             {
                 if (string.IsNullOrWhiteSpace(app.Id) || known.Contains(app.Id)) continue;
 
+                // A renamed app is not a second app. The old id can still be in a cached catalog
+                // written before the rename, and listing it would offer an app whose only build
+                // is the one the rename already carried over.
+                if (AppRegistry.Retired.TryGetValue(app.Id, out var successor))
+                {
+                    Log.Info($"Catalog: {app.Id} is retired in favour of {successor}, so it is not listed");
+                    continue;
+                }
+
                 // A name is the least an app needs. A catalog entry without one is a half-written
                 // entry, and a nameless row on the page is worse than not showing it at all.
                 if (string.IsNullOrWhiteSpace(app.Name))
