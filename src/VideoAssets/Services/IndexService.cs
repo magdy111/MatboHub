@@ -131,6 +131,9 @@ public static class IndexService
     /// The walk. Runs off the UI thread and reports batches, so a folder with tens of
     /// thousands of files fills in as it goes instead of holding the window still.
     /// </summary>
+    /// <summary>The folders the last walk could not list, for the status line.</summary>
+    public static IReadOnlyList<string> LastUnreadable { get; private set; } = Array.Empty<string>();
+
     public static Task<ProjectIndex> ScanAsync(ProjectIndex index, Action<ProjectIndex, int> progress,
         CancellationToken token)
     {
@@ -281,6 +284,7 @@ public static class IndexService
 
             // A folder that could not be read is not a folder whose files were deleted: what
             // the last scan found there stays in the index instead of disappearing.
+            LastUnreadable = unreadable;
             if (unreadable.Count > 0)
             {
                 var seen = items.Select(i => i.Relative).ToHashSet(StringComparer.OrdinalIgnoreCase);
