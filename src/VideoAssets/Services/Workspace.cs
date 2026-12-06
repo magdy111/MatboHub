@@ -286,7 +286,9 @@ public static class Workspace
 
             Post(() =>
             {
-                SetStatus($"{index.Items.Count} files \u00b7 indexed {index.UpdatedAt:HH:mm}");
+                var unread = IndexService.LastUnreadable.Count;
+                SetStatus($"{index.Items.Count} files \u00b7 indexed {index.UpdatedAt:HH:mm}" +
+                          (unread > 0 ? $" \u00b7 {unread} folders could not be read" : ""));
                 Changed?.Invoke(null, EventArgs.Empty);
             });
         }
