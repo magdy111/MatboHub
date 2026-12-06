@@ -322,7 +322,11 @@ public sealed partial class AppDetailPage : Page
                                   !string.Equals(_id, "matbo-hub", StringComparison.OrdinalIgnoreCase)
             ? Visibility.Visible
             : Visibility.Collapsed;
-        RollbackButton.IsEnabled = InstallService.CanRollback(_id) && !_busy;
+        // A button that is greyed out and never says why reads as broken. Rolling back needs a
+        // previous version still on this PC, so with none the button is not drawn at all.
+        var canRollback = InstallService.CanRollback(_id);
+        RollbackButton.Visibility = canRollback ? Visibility.Visible : Visibility.Collapsed;
+        RollbackButton.IsEnabled = canRollback && !_busy;
 
         FillPanels();
         FillDiscover();
