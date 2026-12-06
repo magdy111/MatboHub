@@ -212,8 +212,9 @@ public sealed class HeroCarousel : Grid
             StartPoint = new Windows.Foundation.Point(0, 0.5),
             EndPoint = new Windows.Foundation.Point(1, 0.5)
         };
-        shade.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(picture ? (byte)150 : (byte)70, 0, 0, 0), Offset = 0 });
-        shade.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(picture ? (byte)60 : (byte)0, 0, 0, 0), Offset = 0.55 });
+        shade.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(picture ? (byte)175 : (byte)70, 0, 0, 0), Offset = 0 });
+        shade.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(picture ? (byte)95 : (byte)0, 0, 0, 0), Offset = 0.5 });
+        shade.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(picture ? (byte)20 : (byte)0, 0, 0, 0), Offset = 0.82 });
         shade.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(0, 0, 0, 0), Offset = 1 });
         root.Children.Add(new Border { CornerRadius = new CornerRadius(Tokens.RadiusCard), Background = shade });
 
@@ -236,7 +237,10 @@ public sealed class HeroCarousel : Grid
         {
             VerticalAlignment = VerticalAlignment.Center,
             Spacing = Tokens.SpaceS,
-            MaxWidth = 560
+            // Over a picture the words take the side the art leaves empty, and the measure is
+            // narrower so the sentence stops before the art's own subject instead of crossing it.
+            HorizontalAlignment = picture ? HorizontalAlignment.Left : HorizontalAlignment.Stretch,
+            MaxWidth = picture ? 420 : 560
         };
         text.Children.Add(new TextBlock
         {
