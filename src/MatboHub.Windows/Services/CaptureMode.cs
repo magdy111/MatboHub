@@ -116,6 +116,12 @@ public static class CaptureMode
             failed += await ShotAsync(window, folder, "23-today", () => { }, 2200);
             window.CaptureClearArt();
 
+            // Both card types in one picture: the wide card with its words on the art, and a
+            // row of cards with a section header above them.
+            window.CaptureBoth();
+            failed += await ShotAsync(window, folder, "24-both", () => { }, 2400);
+            window.CaptureClearArt();
+
             // A short pass: the pages whose motion is the whole question, and nothing else.
             if (quick)
             {

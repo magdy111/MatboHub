@@ -738,6 +738,86 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>Both card types in one picture: the wide Today card, and a row with its header.</summary>
+    public void CaptureBoth()
+    {
+        try
+        {
+            var column = new StackPanel
+            {
+                Orientation = Orientation.Vertical,
+                Spacing = 20,
+                Padding = new Thickness(28),
+                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x20, 0x20, 0x20)),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+            Models.AppRow Row(string id, string title, string description, string icon)
+            {
+                var found = App.Updates.Rows.FirstOrDefault(r => r.Id == id);
+                if (found is not null) return found;
+                return new Models.AppRow
+                {
+                    Id = id,
+                    Title = title,
+                    Description = description,
+                    IconUrl = $"https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/{icon}-256.png",
+                    AvailableVersion = "1.0.5",
+                    CanInstall = true
+                };
+            }
+
+            var transfer = Row("transfer", "Transfer", "Copy, verify, resume", "transfer");
+            var archiver = Row("project-archiver", "Project Archiver", "Archive and restore", "project-archiver");
+            var video = Row("video-assets", "Video Assets", "Scenes, notes, media", "video-assets");
+
+            // The wide card: the words are on the art.
+            column.Children.Add(Pages.AppCard.Build(transfer, _ => { }, wide: true, artStyle: Pages.AppCard.CardArt.Today));
+
+            // The row: a section header on the page, then cards that are picture plus strip.
+            var header = new StackPanel { Spacing = 2, Margin = new Thickness(2, 6, 0, 0) };
+            header.Children.Add(new TextBlock
+            {
+                Text = "NOW AVAILABLE",
+                FontSize = 10,
+                CharacterSpacing = 140,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x9A, 0x9A, 0xA2))
+            });
+            header.Children.Add(new TextBlock
+            {
+                Text = "Your apps, one window",
+                FontSize = 21,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xF2, 0xF0, 0xED))
+            });
+            header.Children.Add(new TextBlock
+            {
+                Text = "Copy and resume, archive and restore, scenes and media.",
+                FontSize = 12.5,
+                Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x9A, 0x9A, 0xA2))
+            });
+            column.Children.Add(header);
+
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 };
+            foreach (var r in new[] { transfer, archiver, video })
+            {
+                row.Children.Add(Pages.AppCard.Build(r, _ => { }, artStyle: Pages.AppCard.CardArt.Art));
+            }
+
+            column.Children.Add(row);
+
+            Grid.SetRowSpan(column, 2);
+            _artStrip = column;
+            RootGrid.Children.Add(column);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Capture: the two card types could not be laid out ({ex.Message})");
+        }
+    }
+
     /// <summary>Takes the two art treatments away again, so the next page draws on its own.</summary>
     public void CaptureClearArt()
     {

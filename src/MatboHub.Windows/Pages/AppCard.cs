@@ -61,7 +61,14 @@ internal static class AppCard
         /// The store's "Today" shape: artwork filling the card edge to edge, a small all-caps
         /// kicker, a large title and one line under it, with the band kept underneath.
         /// </summary>
-        Today
+        Today,
+
+        /// <summary>
+        /// The store's row shape: artwork filling the card edge to edge with the band on top of
+        /// it, and nothing written on the art. The words live in the section header above the
+        /// row, so a row of these stays quiet and the header does the talking.
+        /// </summary>
+        Art
     }
 
     // The drawn glyph a card wears before its icon arrives, and for good when there is none. The
@@ -278,14 +285,20 @@ internal static class AppCard
             art.Children.Add(posterHost);
             PosterArt.Fill(posterHost, row, poster);
         }
-        else if (artStyle == CardArt.Today)
+        else if (artStyle is CardArt.Today or CardArt.Art)
         {
             // The picture is the card: a field washed in the app's own colour, the mark large in
             // its light, and the words sitting on the lower part of the art over a scrim.
             var todayHost = new Border { CornerRadius = new CornerRadius(Tokens.RadiusCard) };
             art.Children.Add(todayHost);
             TodayArt.Fill(todayHost, row, wide);
-            art.Children.Add(TodayWords(row, wide));
+
+            // The wide card carries its words on the art. A card in a row does not: its words
+            // are in the header above the row, and the card is the picture plus the strip.
+            if (artStyle == CardArt.Today)
+            {
+                art.Children.Add(TodayWords(row, wide));
+            }
         }
         else if (artStyle != CardArt.None && !string.IsNullOrWhiteSpace(row.IconUrl) &&
             Uri.TryCreate(row.IconUrl, UriKind.Absolute, out var iconUri))
