@@ -51,6 +51,9 @@ jobs:
       - name: Second launch check
         shell: bash
         run: node tests/hub-second-launch/run.js
+      - name: Accessibility check
+        shell: bash
+        run: node tests/hub-accessibility/run.js
 
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v4

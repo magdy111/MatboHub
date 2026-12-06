@@ -975,6 +975,11 @@ public sealed partial class MainWindow : Window
 
             Localization.Apply(RootGrid);
             LangLabel.Text = Localization.T("lang.switch");
+
+            // The visible word on the switch is the language it goes to, so its name says what it
+            // is instead; the search box is named after what it searches.
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(LangButton, Localization.T("lang.name"));
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(SearchBox, Localization.T("shell.search"));
             UpdateCheckState();
         }
         catch (Exception ex)

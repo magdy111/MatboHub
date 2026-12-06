@@ -39,6 +39,7 @@ public sealed partial class AppDetailPage : Page
         Loaded += (_, _) =>
         {
             Localization.Apply(this);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(BackButton, Localization.T("detail.back.name"));
             Motion.Lift(InstallButton, 1.01, 1);
             Motion.Lift(CheckButton, 1.01, 1);
             Motion.Lift(OpenButton, 1.01, 1);

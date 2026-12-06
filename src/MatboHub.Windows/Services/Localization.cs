@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
@@ -90,11 +92,105 @@ public static class Localization
         try
         {
             ApplyNode(root);
+            NameButtons(root);
         }
         catch (Exception ex)
         {
             Log.Warn($"Language: the page text could not be applied ({ex.Message})");
         }
+    }
+
+    /// <summary>
+    /// A button whose content is a panel (an icon over a label, an icon next to one) has no name
+    /// the screen reader can say: Windows only reads a button's name from its content when the
+    /// content is text. Every such button is named from its own label here, in the language on
+    /// screen, so the rail, the language switch and the back arrow are all spoken.
+    ///
+    /// A name set in XAML is left alone: only the names this method wrote are ever replaced.
+    /// </summary>
+    private static void NameButtons(DependencyObject root)
+    {
+        foreach (var button in Buttons(root))
+        {
+            var name = NameFor(button);
+            if (string.IsNullOrWhiteSpace(name)) continue;
+
+            var current = AutomationProperties.GetName(button);
+            if (!string.IsNullOrWhiteSpace(current) && !_named.ContainsKey(button)) continue;
+
+            AutomationProperties.SetName(button, name);
+            _named.Remove(button);
+            _named.Add(button, string.Empty);
+        }
+    }
+
+    private static readonly ConditionalWeakTable<DependencyObject, string> _named = new();
+
+    private static IEnumerable<DependencyObject> Buttons(DependencyObject node)
+    {
+        if (node is Button or ToggleButton or HyperlinkButton) yield return node;
+
+        var count = VisualTreeHelper.GetChildrenCount(node);
+        for (var i = 0; i < count; i++)
+        {
+            foreach (var found in Buttons(VisualTreeHelper.GetChild(node, i))) yield return found;
+        }
+    }
+
+    /// <summary>The words already on the button, in the language on screen.</summary>
+    private static string NameFor(DependencyObject button)
+    {
+        if (button is not FrameworkElement element) return "";
+
+        if (element.Tag is string tag && tag.StartsWith("loc:", StringComparison.Ordinal))
+        {
+            return T(tag.Substring(4));
+        }
+
+        if (element is ContentControl { Content: string text } && !string.IsNullOrWhiteSpace(text))
+        {
+            return text.Trim();
+        }
+
+        var label = Label(element);
+        if (!string.IsNullOrWhiteSpace(label)) return label;
+
+        return ToolTipService.GetToolTip(element) as string ?? "";
+    }
+
+    private static string Label(DependencyObject node)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(node);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(node, i);
+
+            if (child is TextBlock { Tag: string tag } && tag.StartsWith("loc:", StringComparison.Ordinal))
+            {
+                return T(tag.Substring(4));
+            }
+
+            var deeper = Label(child);
+            if (!string.IsNullOrWhiteSpace(deeper)) return deeper;
+        }
+
+        // Second pass: a label with no loc: tag still says what the button does.
+        return Text(node);
+    }
+
+    private static string Text(DependencyObject node)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(node);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(node, i);
+            if (child is TextBlock block && !string.IsNullOrWhiteSpace(block.Text)) return block.Text.Trim();
+
+            var deeper = Text(child);
+            if (!string.IsNullOrWhiteSpace(deeper)) return deeper;
+        }
+
+        return "";
     }
 
     private static void ApplyNode(DependencyObject node)
@@ -219,6 +315,7 @@ public static class Localization
 
         // detail page
         ["detail.back"] = ("Apps", "التطبيقات"),
+        ["detail.back.name"] = ("Back", "رجوع"),
         ["detail.publisher"] = ("MatboHub", "MatboHub"),
         ["detail.features"] = ("Features", "المزايا"),
         ["detail.whatsnew"] = ("What's new in this version", "ما الجديد في هذه النسخة"),
