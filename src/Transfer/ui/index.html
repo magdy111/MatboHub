@@ -28,6 +28,8 @@ main::-webkit-scrollbar{width:8px}main::-webkit-scrollbar-thumb{background:#3a3a
 .btn.p{background:#c8703d;border-color:#c8703d;color:#1a1208;font-weight:700}
 .btn.p:hover{background:#d67c47}
 .btn:disabled{opacity:.4;cursor:default}
+.btn.warn{background:#4a2a26;border-color:#6e3a32;color:#ffb4a6}
+.btn.warn:hover{background:#5a322c}
 .btn.wide{width:100%}
 .dest{display:flex;align-items:center;gap:var(--space-s);font-size:var(--fs-body);line-height:var(--lh-body);color:#9a9a9a}
 .dest .p{min-width:0;direction:ltr;text-align:left;color:#cfcfcf;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;font-size:var(--fs-body);line-height:var(--lh-body)}
@@ -109,7 +111,7 @@ html[data-font="cairo"]{--ff:"CairoArabic","Segoe UI",system-ui,sans-serif}
     <div class="card" id="destCard">
       <div class="dest"><span data-k="to"></span><span class="p" id="destPath"></span><button class="btn" id="bDest" data-k="change"></button></div>
     </div>
-    <div class="row"><button class="btn p" id="bPrimary" style="flex:1"></button><button class="btn" id="bAdd" data-k="add"></button></div>
+    <div class="row"><button class="btn p" id="bPrimary" style="flex:1"></button><button class="btn" id="bCancel"></button><button class="btn" id="bAdd" data-k="add"></button></div>
   </section>
 
   <section id="probSec" class="hide" style="display:flex;flex-direction:column;gap:8px">
@@ -162,7 +164,7 @@ const T = {
   mini:'الشكل المصغّر', showingFirst:'عرض أول {n} من {t}',
   dropTitle:'أفلت الملفات أو المجلدات هنا', dropSub:'أو انقر للاختيار. سأنقلها بالترتيب وأتحقق من كل ملف.',
   to:'إلى:', change:'تغيير', add:'إضافة',
-  pause:'إيقاف مؤقت', resume:'استئناف', start:'ابدأ النقل', chooseDest:'اختر مكان النقل', cancel:'إلغاء', retryFailed:'أعد محاولة الملفات الفاشلة', clear:'مهمة جديدة',
+  pause:'إيقاف مؤقت', resume:'استئناف', start:'ابدأ النقل', chooseDest:'اختر مكان النقل', cancel:'إلغاء', cancelConfirm:'تأكيد الإلغاء', cancelHint:'يوقف النقل ويمسح الملفات التي لم تكتمل. الملفات التي تم نسخها تبقى.', retryFailed:'أعد محاولة الملفات الفاشلة', clear:'مهمة جديدة',
   probHead:'بحاجة إلى قرارك', whatWillDo:'ما سيفعله', approve:'موافق', other:'اختيار آخر',
   altRetry:'أعد المحاولة', altSkip:'تخطَّ هذا الملف', altKeepBoth:'احفظ النسختين', altReplace:'استبدل الموجود', altShorten:'قصّر الاسم',
   files:'الملفات', showList:'عرض القائمة', hideList:'إخفاء القائمة',
@@ -188,7 +190,7 @@ const T = {
   mini:'Mini window', showingFirst:'Showing the first {n} of {t}',
   dropTitle:'Drop files or folders here', dropSub:'Or click to choose. They are copied in order and every file is verified.',
   to:'To:', change:'Change', add:'Add',
-  pause:'Pause', resume:'Resume', start:'Start', chooseDest:'Choose destination', cancel:'Cancel', retryFailed:'Retry failed', clear:'New job',
+  pause:'Pause', resume:'Resume', start:'Start', chooseDest:'Choose destination', cancel:'Cancel', cancelConfirm:'Confirm cancel', cancelHint:'Stops the transfer and removes the files that did not finish. The files already copied stay.', retryFailed:'Retry failed', clear:'New job',
   probHead:'need your decision', whatWillDo:'What it will do', approve:'Approve', other:'Other options',
   altRetry:'Retry', altSkip:'Skip this file', altKeepBoth:'Keep both', altReplace:'Replace existing', altShorten:'Shorten the name',
   files:'Files', showList:'Show list', hideList:'Hide list',
@@ -286,7 +288,7 @@ function render() {
   $('queueSec').classList.toggle('hide', !job || !s.list || !s.list.length);
   const probs = (s && s.problems) || [];
   $('probSec').classList.toggle('hide', !probs.length);
-  if (!job) { if ($('files').firstChild || (S.rows && S.rows.length)) { $('files').innerHTML = ''; S.rows = []; } return; }
+  if (!job) { if ($('files').firstChild || (S.rows && S.rows.length)) { $('files').innerHTML = ''; S.rows = []; } $('bCancel').classList.add('hide'); return; }
   const c = s.counts || {};
   const pctv = s.totalBytes ? Math.min(100, Math.round(s.doneBytes / s.totalBytes * 100)) : 0;
   setText($('pct'), iso(nf(pctv) + '%'));
@@ -309,6 +311,19 @@ function render() {
     else if (job.state === 'waiting') { b.textContent = T[L].resume; b.onclick = () => post('/api/resume'); }
     else if (!job.dest) { b.textContent = T[L].chooseDest; b.onclick = pickDest; }
     else { b.textContent = T[L].start; b.onclick = () => post('/api/start'); }
+  }
+  // Cancel is its own control, and it is never the widest thing on the card. It arms once and
+  // then cancels, so a stray click while a copy is running cannot throw the job away.
+  const canCancel = job.state !== 'done' && job.state !== 'cancelled';
+  if (S.cancelJob !== job.id || S.cancelState !== job.state) {
+    S.cancelJob = job.id; S.cancelState = job.state;
+    S.cancelArmed = false; clearTimeout(S.cancelTimer);
+  }
+  $('bCancel').classList.toggle('hide', !canCancel);
+  if (canCancel) {
+    setText($('bCancel'), S.cancelArmed ? T[L].cancelConfirm : T[L].cancel);
+    $('bCancel').classList.toggle('warn', !!S.cancelArmed);
+    if ($('bCancel').title !== T[L].cancelHint) $('bCancel').title = T[L].cancelHint;
   }
   setText($('bAdd'), T[L].add);
   setText($('expLabel'), T[L].files + ' · ' + iso(nf(c.total || 0)) + ' · ' + (S.expanded ? T[L].hideList : T[L].showList));
@@ -397,6 +412,18 @@ $('mPause') && ($('mPause').onclick = () => post('/api/pause'));
 
 // ---- wiring
 if (!isMini) {
+  $('bCancel').onclick = () => {
+    if (!S.cancelArmed) {
+      S.cancelArmed = true;
+      clearTimeout(S.cancelTimer);
+      S.cancelTimer = setTimeout(() => { S.cancelArmed = false; render(); }, 4000);
+      render();
+      return;
+    }
+    S.cancelArmed = false; clearTimeout(S.cancelTimer);
+    post('/api/cancel');
+    render();
+  };
   $('empty').onclick = pickFiles;
   $('bAdd').onclick = pickFiles;
   $('bDest').onclick = pickDest;
