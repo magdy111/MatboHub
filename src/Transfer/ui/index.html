@@ -29,6 +29,7 @@ main::-webkit-scrollbar{width:8px}main::-webkit-scrollbar-thumb{background:#3a3a
 .btn.p:hover{background:#d67c47}
 .btn:disabled{opacity:.4;cursor:default}
 .btn.warn{background:#4a2a26;border-color:#6e3a32;color:#ffb4a6}
+.btn.gone{visibility:hidden;pointer-events:none}
 .btn.warn:hover{background:#5a322c}
 .btn.wide{width:100%}
 .dest{display:flex;align-items:center;gap:var(--space-s);font-size:var(--fs-body);line-height:var(--lh-body);color:#9a9a9a}
@@ -111,7 +112,7 @@ html[data-font="cairo"]{--ff:"CairoArabic","Segoe UI",system-ui,sans-serif}
     <div class="card" id="destCard">
       <div class="dest"><span data-k="to"></span><span class="p" id="destPath"></span><button class="btn" id="bDest" data-k="change"></button></div>
     </div>
-    <div class="row"><button class="btn p" id="bPrimary" style="flex:1"></button><button class="btn" id="bCancel"></button><button class="btn" id="bAdd" data-k="add"></button></div>
+    <div class="row"><button class="btn p" id="bPrimary" style="flex:1"></button><button class="btn" id="bNew"></button><button class="btn" id="bCancel"></button><button class="btn" id="bAdd" data-k="add"></button></div>
   </section>
 
   <section id="probSec" class="hide" style="display:flex;flex-direction:column;gap:8px">
@@ -224,6 +225,7 @@ const $ = i => document.getElementById(i);
 // Writing the same string back into a node still makes the page repaint it. State arrives four
 // times a second and most of it has not changed, so each write is compared first and skipped
 // when the text is already there.
+const setShown = (e, on) => { const hidden = e.classList.contains('hide'); if (on === hidden) e.classList.toggle('hide', !on); };
 const setText = (e, v) => {
   if (!e || e.textContent === v) return;
   const n = e.firstChild;
@@ -288,7 +290,7 @@ function render() {
   $('queueSec').classList.toggle('hide', !job || !s.list || !s.list.length);
   const probs = (s && s.problems) || [];
   $('probSec').classList.toggle('hide', !probs.length);
-  if (!job) { if ($('files').firstChild || (S.rows && S.rows.length)) { $('files').innerHTML = ''; S.rows = []; } $('bCancel').classList.add('hide'); return; }
+  if (!job) { if ($('files').firstChild || (S.rows && S.rows.length)) { $('files').innerHTML = ''; S.rows = []; } $('bCancel').classList.add('hide'); $('bNew').classList.add('hide'); return; }
   const c = s.counts || {};
   const pctv = s.totalBytes ? Math.min(100, Math.round(s.doneBytes / s.totalBytes * 100)) : 0;
   setText($('pct'), iso(nf(pctv) + '%'));
@@ -301,16 +303,25 @@ function render() {
   setText($('eta'), job.state === 'running' && s.eta ? f(T[L].eta, { t: dur(s.eta) }) : '');
   setText($('cnt'), f(T[L].of, { d: iso(nf(c.copied || 0)), t: iso(nf(c.total || 0)) }));
   setText($('destPath'), job.dest ? iso(job.dest) : '—');
+  // The accent button only ever acts on the job that is on screen. When the job is over it
+  // leaves the row instead of turning into "new job" under the finger that was on pause a
+  // moment earlier, and clearing a finished job is its own quiet control.
   const b = $('bPrimary');
+  const finished = job.state === 'done' || job.state === 'cancelled';
+  // It keeps its place in the row and takes no click, so nothing slides under the finger that
+  // was on pause a moment ago.
+  if (b.classList.contains('gone') !== finished) { b.classList.toggle('gone', finished); b.disabled = finished; }
+  setShown($('bNew'), finished);
   const bState = job.state + (job.dest ? '|d' : '|n');
   if (S.bState !== bState) {
     S.bState = bState;
     if (job.state === 'running') { b.textContent = T[L].pause; b.onclick = () => post('/api/pause'); }
     else if (job.state === 'paused') { b.textContent = T[L].resume; b.onclick = () => post('/api/resume'); }
-    else if (job.state === 'done') { b.textContent = T[L].clear; b.onclick = () => post('/api/clear'); }
     else if (job.state === 'waiting') { b.textContent = T[L].resume; b.onclick = () => post('/api/resume'); }
-    else if (!job.dest) { b.textContent = T[L].chooseDest; b.onclick = pickDest; }
-    else { b.textContent = T[L].start; b.onclick = () => post('/api/start'); }
+    else if (!finished && !job.dest) { b.textContent = T[L].chooseDest; b.onclick = pickDest; }
+    else if (!finished) { b.textContent = T[L].start; b.onclick = () => post('/api/start'); }
+    setText($('bNew'), T[L].clear);
+    $('bNew').onclick = () => post('/api/clear');
   }
   // Cancel is its own control, and it is never the widest thing on the card. It arms once and
   // then cancels, so a stray click while a copy is running cannot throw the job away.
@@ -319,7 +330,7 @@ function render() {
     S.cancelJob = job.id; S.cancelState = job.state;
     S.cancelArmed = false; clearTimeout(S.cancelTimer);
   }
-  $('bCancel').classList.toggle('hide', !canCancel);
+  setShown($('bCancel'), canCancel);
   if (canCancel) {
     setText($('bCancel'), S.cancelArmed ? T[L].cancelConfirm : T[L].cancel);
     $('bCancel').classList.toggle('warn', !!S.cancelArmed);
