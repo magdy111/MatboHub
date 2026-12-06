@@ -33,7 +33,12 @@ public static class TodayArt
         try
         {
             var colour = await IconColours.OfAsync(row) ?? Color.FromArgb(255, 0x3A, 0x3A, 0x42);
-            host.Child = Compose(row, colour, wide);
+
+            // The mark comes through the same cache the tiles use, so a hero drawn on a machine
+            // that is offline, or that hit a URL that is gone, keeps the picture it saw last time
+            // instead of coming up blank. A miss is null and the drawn art is the card.
+            var mark = await AppIcons.SourceForAsync(row);
+            host.Child = Compose(row, colour, wide, mark);
         }
         catch (Exception ex)
         {
@@ -41,7 +46,7 @@ public static class TodayArt
         }
     }
 
-    private static FrameworkElement Compose(AppRow row, Color colour, bool wide)
+    private static FrameworkElement Compose(AppRow row, Color colour, bool wide, ImageSource? mark)
     {
         var w = wide ? 640 : W;
         var h = wide ? 200 : H;
@@ -78,12 +83,12 @@ public static class TodayArt
 
         // The mark, large, in the light. It is the one picture we have of an app, so it is the
         // picture on the card - not a shape standing in for it.
-        if (!string.IsNullOrWhiteSpace(row.IconUrl) && Uri.TryCreate(row.IconUrl, UriKind.Absolute, out var uri))
+        if (mark is not null)
         {
             var size = wide ? 110 : 84;
             var icon = new Image
             {
-                Source = new BitmapImage { UriSource = uri, DecodePixelWidth = 256 },
+                Source = mark,
                 Width = size,
                 Height = size,
                 Stretch = Stretch.UniformToFill,

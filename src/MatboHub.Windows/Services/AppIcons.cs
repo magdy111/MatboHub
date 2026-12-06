@@ -34,25 +34,43 @@ public static class AppIcons
 
     public static void Fill(Border host, AppRow row)
     {
-        var key = row.Id + "|" + row.InstalledVersion + "|" + row.IconUrl;
-        if (Cache.TryGetValue(key, out var cached))
+        if (Cache.TryGetValue(Key(row), out var cached))
         {
             Show(host, cached);
             return;
         }
 
-        _ = Load(host, row, key);
+        _ = Load(host, row);
     }
 
-    private static async Task Load(Border host, AppRow row, string key)
+    /// <summary>
+    /// The picture Fill would put on a card, for a surface that places it itself: the hero art
+    /// draws the mark on a canvas of its own. Same memory cache, same file on disk, same three
+    /// sources in the same order, so the hero and the tile can never show different pictures.
+    /// A URL that cannot be reached is null, never an error, and the caller keeps what it drew.
+    /// </summary>
+    public static async Task<ImageSource?> SourceForAsync(AppRow row)
+    {
+        var key = Key(row);
+        if (Cache.TryGetValue(key, out var cached)) return cached;
+
+        var (source, from) = await ForRow(row);
+        Note(row, from);
+        if (source is null) return null;
+
+        Cache[key] = source;
+        return source;
+    }
+
+    private static string Key(AppRow row) => row.Id + "|" + row.InstalledVersion + "|" + row.IconUrl;
+
+    private static async Task Load(Border host, AppRow row)
     {
         try
         {
-            var (source, from) = await ForRow(row);
-            Note(row, from);
+            var source = await SourceForAsync(row);
             if (source is null) return;
 
-            Cache[key] = source;
             Show(host, source);
         }
         catch (Exception ex)
