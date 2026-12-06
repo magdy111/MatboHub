@@ -209,11 +209,11 @@ public sealed partial class BuilderPage : Page
         return string.Join(" \u00B7 ", parts);
     }
 
-    private static string GlyphFor(string id) => Glyphs[Math.Abs(id.GetHashCode()) % Glyphs.Length];
+    private static string GlyphFor(string id) => Glyphs[StableHash.Of(id) % Glyphs.Length];
 
     private static SolidColorBrush TintFor(string id)
     {
-        var tint = Tints[Math.Abs(id.GetHashCode()) % Tints.Length];
+        var tint = Tints[StableHash.Of(id) % Tints.Length];
         return new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, tint.R, tint.G, tint.B));
     }
 

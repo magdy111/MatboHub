@@ -408,7 +408,7 @@ internal static class AppCard
 
     private static FrameworkElement Icon(AppRow row)
     {
-        var look = Looks[(row.Id.GetHashCode() & 0x7FFFFFFF) % Looks.Length];
+        var look = Looks[StableHash.Of(row.Id) % Looks.Length];
 
         var host = new Border
         {
@@ -521,7 +521,7 @@ internal static class AppCard
     /// <summary>The two colours an app's card is built from. Neutral when the icon has no colour.</summary>
     private static (Windows.UI.Color light, Windows.UI.Color deep) Palette(AppRow row)
     {
-        var look = Looks[(row.Id.GetHashCode() & 0x7FFFFFFF) % Looks.Length];
+        var look = Looks[StableHash.Of(row.Id) % Looks.Length];
         var stops = look.brush.GradientStops;
         var light = stops.Count > 0 ? stops[0].Color : Windows.UI.Color.FromArgb(255, 0x3A, 0x3A, 0x3A);
         var deep = stops.Count > 1 ? stops[1].Color : light;
