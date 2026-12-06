@@ -22,8 +22,8 @@ const APP_NAME = 'Transfer';
 const APP_NAME_AR = 'نقل';
 const APP_NAME_EN = 'Transfer';
 const TRAY = {
-  ar: { open: 'فتح ', mini: 'الشكل المصغّر', pause: 'إيقاف مؤقت', resume: 'استئناف', quit: 'خروج', pickFiles: 'اختيار ملفات أو مجلدات', pickDir: 'اختيار مجلد النقل' },
-  en: { open: 'Open ', mini: 'Mini window', pause: 'Pause', resume: 'Resume', quit: 'Quit', pickFiles: 'Choose files or folders', pickDir: 'Choose the destination folder' }
+  ar: { open: 'فتح ', mini: 'الشكل المصغّر', pause: 'إيقاف مؤقت', resume: 'استئناف', quit: 'خروج', pickFiles: 'اختيار ملفات أو مجلدات', pickDir: 'اختيار مجلد النقل', pickFolder: 'اختيار مجلد' },
+  en: { open: 'Open ', mini: 'Mini window', pause: 'Pause', resume: 'Resume', quit: 'Quit', pickFiles: 'Choose files or folders', pickDir: 'Choose the destination folder', pickFolder: 'Choose a folder' }
 };
 const lang = () => (Log.settings().lang === 'en' ? 'en' : 'ar');
 const W_DEF = { width: 420, height: 420 }, W_MIN = { width: 380, height: 420 };
@@ -144,7 +144,11 @@ async function handOver(paths) {
 
 async function doPick(kind) {
   const parent = win && !win.isDestroyed() ? win : undefined;
-  const T = { files: TRAY[lang()].pickFiles, dir: TRAY[lang()].pickDir };
+  const T = { files: TRAY[lang()].pickFiles, dir: TRAY[lang()].pickDir, folder: TRAY[lang()].pickFolder };
+  if (kind === 'srcDir') {
+    const r = await dialog.showOpenDialog(parent, { title: T.folder, properties: ['openDirectory'] });
+    return r.canceled ? [] : r.filePaths;
+  }
   if (kind === 'dir') {
     const r = await dialog.showOpenDialog(parent, { title: T.dir, properties: ['openDirectory', 'createDirectory'] });
     return r.canceled ? null : r.filePaths[0];
