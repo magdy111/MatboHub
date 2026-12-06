@@ -398,6 +398,16 @@ class Transfer {
       this.dirs = this.dirs || new Set();
       try { if (!this.dirs.has(dir)) { await fsp.mkdir(dir, { recursive: true }); this.dirs.add(dir); } }
       catch (me) { if (['ENOENT', 'ENOTCONN', 'ENODEV', 'EACCES', 'EPERM'].includes(me.code)) me.cause = 'drive-offline'; throw me; }
+      // The name is checked before anything is copied. A file that is already there is a
+      // question for him, and copying the whole file to a .part first only to ask it after
+      // is time he does not get back.
+      let target = destPath;
+      if (await exists(target)) {
+        const p = this.problem(f, 'conflict', 'keep-both');
+        f.state = 'blocked';
+        this.save(); this.push();
+        return;
+      }
       const part = destPath + PART;
       j.parts = Array.isArray(j.parts) ? j.parts : [];
       if (!j.parts.includes(part)) j.parts.push(part);
@@ -431,14 +441,6 @@ class Transfer {
           catch { f.prealloc = false; }
         }
         srcHash = f.size >= PIPE_MIN ? await this.copyRange(f, part, have) : await this.copySimple(f, part, have);
-      }
-      // Conflict: the destination name is already taken. Never overwrite without an answer.
-      let target = destPath;
-      if (await exists(target)) {
-        const p = this.problem(f, 'conflict', 'keep-both');
-        f.state = 'blocked';
-        this.save(); this.push();
-        return;
       }
       f.state = 'verifying';
       this.push();
