@@ -31,10 +31,14 @@ async function waitState(e, want, ms = 120000) {
 // ------------------------------------------------------------ 1. two thousand files, one card
 async function driveGoesAway() {
   const t = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-group-'));
-  const src = path.join(t, 'src'), dest = path.join(t, 'dest');
-  fs.mkdirSync(src, { recursive: true }); fs.mkdirSync(dest, { recursive: true });
+  const windows = process.platform === 'win32';
+  const src = path.join(t, 'src'), dir = path.join(t, 'dest');
+  // Mode bits do not make a folder read-only on Windows, so there the destination is on a
+  // drive letter that does not exist: a drive that really is gone, not one pretending to be.
+  const dest = windows ? 'Q:\\dest' : dir;
+  fs.mkdirSync(src, { recursive: true }); fs.mkdirSync(dir, { recursive: true });
   for (let i = 0; i < 2000; i++) fs.writeFileSync(path.join(src, `f${i}.bin`), crypto.randomBytes(512));
-  fs.chmodSync(dest, 0o555); // a destination nothing can be written into, like a drive that is gone
+  if (!windows) fs.chmodSync(dest, 0o555); // a destination nothing can be written into, like a drive that is gone
 
   const e = engineAt(t);
   await e.addSources([src], dest);
@@ -48,6 +52,12 @@ async function driveGoesAway() {
   ok('group: the card names the cause', snap.problems[0] && snap.problems[0].cause === 'drive-offline', snap.problems[0] && snap.problems[0].cause);
   ok('group: the card has a name to show', !!(snap.problems[0] && snap.problems[0].file), snap.problems[0] && snap.problems[0].file);
   ok('group: the whole card is small', JSON.stringify(snap.problems).length < 1200, JSON.stringify(snap.problems).length + ' bytes');
+
+  if (windows) {
+    console.log('SKIP  group: one click resumes every file, and the card closes (a drive letter cannot be made to appear on Windows)');
+    fs.rmSync(t, { recursive: true, force: true });
+    return;
+  }
 
   // the drive comes back, and one click takes the whole card
   fs.chmodSync(dest, 0o755);

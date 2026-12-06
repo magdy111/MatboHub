@@ -131,10 +131,14 @@ async function preallocatedCrash() {
 // ---------------------------------------------------------------- waiting for the drive
 async function driveWait() {
   const t = fs.mkdtempSync(path.join(os.tmpdir(), 'trf-drive-'));
-  const src = path.join(t, 'src'), drive = path.join(t, 'drive'), dest = path.join(drive, 'shoot');
+  const windows = process.platform === 'win32';
+  const src = path.join(t, 'src'), drive = path.join(t, 'drive');
+  // Mode bits do not make a folder read-only on Windows, so there the drive is genuinely
+  // absent: a destination on a drive letter that does not exist. Same condition, same card.
+  const dest = windows ? 'Q:\\shoot' : path.join(drive, 'shoot');
   fs.mkdirSync(src, { recursive: true }); fs.mkdirSync(drive, { recursive: true });
   for (let i = 0; i < 4; i++) fs.writeFileSync(path.join(src, `clip${i}.mov`), crypto.randomBytes(64 * 1024));
-  fs.chmodSync(drive, 0o555); // the drive is not there to write to
+  if (!windows) fs.chmodSync(drive, 0o555); // the drive is not there to write to
 
   const e = engineAt(t);
   e.driveWaitMs = 150;
@@ -150,6 +154,14 @@ async function driveWait() {
     String(e.snapshot().job.waitingForDrive));
   ok('drive wait: the files are not thrown at the missing drive again', e.snapshot().counts.blocked === 4,
     String(e.snapshot().counts.blocked));
+
+  if (windows) {
+    // A test cannot make a drive letter appear on Windows, so the recovery half is skipped
+    // out loud with its reason instead of being asserted less and passing.
+    console.log('SKIP  drive wait: the wait carries on when the drive returns (a drive letter cannot be made to appear on Windows)');
+    fs.rmSync(t, { recursive: true, force: true });
+    return;
+  }
 
   fs.chmodSync(drive, 0o755); // the drive comes back
   const until = Date.now() + 20000;
