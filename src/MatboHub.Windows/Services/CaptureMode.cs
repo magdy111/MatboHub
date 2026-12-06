@@ -256,6 +256,18 @@ public static class CaptureMode
                 window.CaptureOpenApp("project-archiver");
             });
 
+            // The pictures the repo page uses. The same four pages, rendered at twice their
+            // layout size, because a page shown large on a dense screen has to come from 2x
+            // pixels. Named apart from the review shots so one set cannot be mistaken for the
+            // other, and taken last so they carry the same build as everything above.
+            window.CaptureSize(1440, 960);
+            await SettleAsync(1600);
+            failed += await DocShotAsync(window, folder, "docs-01-home", () => window.CaptureNavigate("home"));
+            failed += await DocShotAsync(window, folder, "docs-02-app",
+                () => window.CaptureOpenApp("project-archiver"), 2800);
+            failed += await DocShotAsync(window, folder, "docs-03-apps", () => window.CaptureNavigate("apps"));
+            failed += await DocShotAsync(window, folder, "docs-04-updates", () => window.CaptureNavigate("updates"));
+
 
         }
         catch (Exception ex)
@@ -379,6 +391,52 @@ public static class CaptureMode
         catch (Exception ex)
         {
             Log.Warn($"Capture: clip {name} could not be written ({ex.Message})");
+            return 1;
+        }
+    }
+
+    /// <summary>
+    /// One picture for the repo page, rendered at twice the layout size. The renderer will draw
+    /// the tree at the size it is asked for, so the text and the icons come out at 2x rather than
+    /// being stretched afterwards.
+    /// </summary>
+    private static async Task<int> DocShotAsync(MainWindow window, string folder, string name, Action go, int settle = 2200)
+    {
+        try
+        {
+            go();
+            await SettleAsync(settle);
+
+            const int scale = 2;
+            var width = (int)Math.Round(window.CaptureRoot.ActualWidth * scale);
+            var height = (int)Math.Round(window.CaptureRoot.ActualHeight * scale);
+
+            var bitmap = new RenderTargetBitmap();
+            await bitmap.RenderAsync(window.CaptureRoot, width, height);
+            var buffer = await bitmap.GetPixelsAsync();
+
+            var pixels = new byte[(int)buffer.Length];
+            using (var reader = DataReader.FromBuffer(buffer))
+            {
+                reader.ReadBytes(pixels);
+            }
+
+            var target = await StorageFolder.GetFolderFromPathAsync(folder);
+            var file = await target.CreateFileAsync(_prefix + name + ".png", CreationCollisionOption.ReplaceExisting);
+            using (var stream = await file.OpenAsync(FileAccessMode.ReadWrite))
+            {
+                var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
+                encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
+                    (uint)bitmap.PixelWidth, (uint)bitmap.PixelHeight, 96, 96, pixels);
+                await encoder.FlushAsync();
+            }
+
+            Log.Info($"Capture: {_prefix}{name}.png {bitmap.PixelWidth}x{bitmap.PixelHeight}");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Capture: {name} could not be written ({ex.Message})");
             return 1;
         }
     }
