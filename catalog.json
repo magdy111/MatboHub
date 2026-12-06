@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T18:14:11.7502585Z",
+  "generated": "2026-12-06T18:23:25.108Z",
   "apps": [
     {
       "id": "appshub",
@@ -41,31 +41,31 @@
     },
     {
       "id": "matbo-hub",
-      "version": "0.1.47",
-      "tag": "matbo-hub-v0.1.47",
+      "version": "0.1.48",
+      "tag": "matbo-hub-v0.1.48",
       "platforms": [
         "windows-x64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.1.47.zip",
-          "size": 12382960,
-          "sha256": "a60493b00952bb5e0f62ac16b11616cba1223c6fcaba0a942205d4b0fdf5d64f",
-          "setup": "MatboHub-Setup-0.1.47.exe",
-          "setupSize": 9494633,
-          "setupSha256": "dd4cb38d842dced820ccba00df091511b2fec38c8f31e1dc88ce4965c943bd16"
+          "asset": "matbohub-win-x64-0.1.48.zip",
+          "size": 12386507,
+          "sha256": "7599abefa9a0223bb8994332038e43bd47d827aa4b9c72632ca6e75ee71d7d6c",
+          "setup": "MatboHub-Setup-0.1.48.exe",
+          "setupSize": 9484147,
+          "setupSha256": "6de881ef3990ed0a91a068b1e0f8a692d28b6c5001f9ed9c894d36a82c781b74"
         }
       },
-      "asset": "matbohub-win-x64-0.1.47.zip",
-      "size": 12382960,
-      "sha256": "a60493b00952bb5e0f62ac16b11616cba1223c6fcaba0a942205d4b0fdf5d64f",
+      "asset": "matbohub-win-x64-0.1.48.zip",
+      "size": 12386507,
+      "sha256": "7599abefa9a0223bb8994332038e43bd47d827aa4b9c72632ca6e75ee71d7d6c",
       "publicAsset": "",
       "publicSize": 0,
       "publicSha256": "",
       "prerelease": false,
-      "published": "2026-12-06T17:17:58Z",
-      "notes": "## قناة البيلدر\n- صار البيلدر يقرأ فرع المشروع من GitHub بنفسه عند فتح الهَب، ثم كل خمس دقائق.\n- إذا تحرّك الفرع، نزّل الهَب نسخته وفكّها وبنى التطبيق بأمر البناء نفسه. يظهر التطبيق في القائمة بنسخة جديدة منه، لا كتطبيق ثانٍ إلى جانبه.\n- لا حاجة إلى فتح صفحة البيلدر ولا إلى اختيار مجلد: المصدر ينزل والبناء يحدث.\n\n## إصلاح\n- الهَب لا يحذف مجلد تثبيت قائم في مكانه قبل أن ينجح التثبيت الجديد.\n- رابط صفحة الإصدار في صفحة التحديثات يفتح إصدار التطبيق نفسه، لا إصدار الهَب. التطبيقات كلها في مستودع واحد، وكان الرابط يفتح «أحدث إصدار» فيه، وهو غالبًا الهَب.",
-      "notesAr": "",
+      "published": "2026-12-06T18:23:22Z",
+      "notes": "- A \"What's new\" page inside the Hub, above Settings in the rail: every app's latest version and what changed in it, read from the catalog the Hub already carries, in the language the Hub is showing.\n- The release links no longer open a browser. The button on the updates page and the action on each row now open that page instead.",
+      "notesAr": "- صفحة «ما الجديد» داخل الهَب، فوق زر الإعدادات في الشريط: أحدث نسخة من كل تطبيق وما تغيّر فيها، مقروءة من الكتالوج الذي يحمله الهَب، وباللغة التي يعرضها الهَب.\n- لم يبقَ رابط يُفتح في المتصفح: زر صفحة التحديثات وزر كل تطبيق يفتحان هذه الصفحة بدلًا من ذلك.",
       "screenshots": [],
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png",
       "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-card.png",
@@ -152,7 +152,23 @@
       "sha256": "f1e68838a7a4cb2c99954117a8f477356107677c20778d1dea9280f759258eab",
       "prerelease": false,
       "published": "2026-12-06T18:14:11.7313239Z",
-      "notes": "# 0.1.6\r\n\r\n## English\r\n- One copy runs at a time. A second launch no longer opens a second window that quietly overwrites the first one's notes and favourites: it asks the running copy for its window and leaves.\r\n- The window comes back to the front, restored if it was minimized, instead of doing nothing.\r\n- The lock is taken before the settings and the index are read, and released on exit, so a copy that crashed does not lock the app out.\r\n\r\n## العربية\r\n- نسخة واحدة تعمل في كل مرة. التشغيل الثاني لم يعد يفتح نافذة ثانية تمحو ملاحظات النافذة الأولى ومفضلتها في صمت: بل يطلب من النسخة العاملة نافذتها ثم ينسحب.\r\n- تعود النافذة إلى المقدمة، وتُستعاد إن كانت مصغّرة، بدل ألا يحدث شيء.\r\n- يُؤخذ القفل قبل قراءة الإعدادات والفهرس، ويُحرَّر عند الخروج، فلا تمنع نسخة تعطّلت التشغيل من جديد.\r\n"
+      "notes": "# 0.1.6\r\n\r\n## English\r\n- One copy runs at a time. A second launch no longer opens a second window that quietly overwrites the first one's notes and favourites: it asks the running copy for its window and leaves.\r\n- The window comes back to the front, restored if it was minimized, instead of doing nothing.\r\n- The lock is taken before the settings and the index are read, and released on exit, so a copy that crashed does not lock the app out.\r\n\r\n## العربية\r\n- نسخة واحدة تعمل في كل مرة. التشغيل الثاني لم يعد يفتح نافذة ثانية تمحو ملاحظات النافذة الأولى ومفضلتها في صمت: بل يطلب من النسخة العاملة نافذتها ثم ينسحب.\r\n- تعود النافذة إلى المقدمة، وتُستعاد إن كانت مصغّرة، بدل ألا يحدث شيء.\r\n- يُؤخذ القفل قبل قراءة الإعدادات والفهرس، ويُحرَّر عند الخروج، فلا تمنع نسخة تعطّلت التشغيل من جديد.\r\n",
+      "platforms": [
+        "windows-x64"
+      ],
+      "downloads": {
+        "windows-x64": {
+          "asset": "videoassets-win-x64-0.1.6.zip",
+          "size": 11956839,
+          "sha256": "f1e68838a7a4cb2c99954117a8f477356107677c20778d1dea9280f759258eab"
+        }
+      },
+      "publicAsset": "",
+      "publicSize": 0,
+      "publicSha256": "",
+      "notesAr": "- نسخة واحدة تعمل في كل مرة. التشغيل الثاني لم يعد يفتح نافذة ثانية تمحو ملاحظات النافذة الأولى ومفضلتها في صمت: بل يطلب من النسخة العاملة نافذتها ثم ينسحب.\n- تعود النافذة إلى المقدمة، وتُستعاد إن كانت مصغّرة، بدل ألا يحدث شيء.\n- يُؤخذ القفل قبل قراءة الإعدادات والفهرس، ويُحرَّر عند الخروج، فلا تمنع نسخة تعطّلت التشغيل من جديد.",
+      "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/video-assets-card.png",
+      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/video-assets-hero.png"
     }
   ]
 }
