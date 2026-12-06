@@ -77,6 +77,15 @@
                     </StackPanel>
 
                     <StackPanel x:Name="RailBottom" Spacing="4" Margin="6,0,6,10" VerticalAlignment="Bottom">
+                        <Button x:Name="WhatsNewNav" Tag="whatsnew" Click="Nav_Click" Background="Transparent"
+                                BorderThickness="0" Padding="0" Height="72" HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center">
+                            <StackPanel Spacing="5">
+                                <FontIcon x:Name="WhatsNewIcon" Glyph="&#xE946;" FontSize="26" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="WhatsNewLabel" Tag="loc:nav.whatsnew" Text="What's new" FontSize="13"
+                                           HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                         <Button x:Name="SettingsNav" Tag="settings" Click="Nav_Click" Background="Transparent"
                                 BorderThickness="0" Padding="0" Height="72" HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Center">

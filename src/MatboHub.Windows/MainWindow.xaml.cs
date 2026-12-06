@@ -436,6 +436,7 @@ public sealed partial class MainWindow : Window
         {
             "home" => typeof(HomePage),
             "updates" => typeof(UpdatesPage),
+            "whatsnew" => typeof(WhatsNewPage),
             "settings" => typeof(SettingsPage),
             "builder" => BuilderGate.IsUnlocked() ? typeof(BuilderPage) : typeof(AppsPage),
             _ => typeof(AppsPage)
@@ -460,6 +461,9 @@ public sealed partial class MainWindow : Window
         ContentFrame.BackStack.Clear();
         UpdateRail();
     }
+
+    /// <summary>What changed, inside the app rather than in a browser.</summary>
+    public void ShowWhatsNew() => Navigate("whatsnew");
 
     /// <summary>Open the Builder page. On a machine that is not his there is nothing to open.</summary>
     public void ShowBuilder()
@@ -909,6 +913,7 @@ public sealed partial class MainWindow : Window
         Paint(AppsNav, AppsIcon, AppsLabel, _current == "apps");
         Paint(UpdatesNav, UpdatesIcon, UpdatesLabel, _current == "updates");
         Paint(BuilderNav, BuilderIcon, BuilderLabel, _current == "builder");
+        Paint(WhatsNewNav, WhatsNewIcon, WhatsNewLabel, _current == "whatsnew");
         Paint(SettingsNav, SettingsIcon, SettingsLabel, _current == "settings");
     }
 

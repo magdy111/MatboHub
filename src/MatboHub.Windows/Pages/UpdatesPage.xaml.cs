@@ -321,26 +321,11 @@ public sealed partial class UpdatesPage : Page
 
     private async void CheckAll(AppRow row) => await App.Updates.CheckAsync(force: true);
 
-    private async void ReleasePage(AppRow row)
-    {
-        var entry = AppRegistry.All.FirstOrDefault(e => string.Equals(e.Id, row.Id, StringComparison.OrdinalIgnoreCase));
-        if (entry is null || !entry.HasRepo) return;
-
-        // The tag, not /releases/latest: all the apps share one repository, so "latest" opens
-        // whichever of them published last. When the release was not read, the repository's
-        // own releases page is the honest fallback.
-        var url = string.IsNullOrEmpty(row.ReleaseTag)
-            ? $"https://github.com/{entry.Repo}/releases"
-            : $"https://github.com/{entry.Repo}/releases/tag/{row.ReleaseTag}";
-        try
-        {
-            await Windows.System.Launcher.LaunchUriAsync(new Uri(url));
-        }
-        catch (Exception ex)
-        {
-            Services.Log.Warn($"Could not open {url}: {ex.Message}");
-        }
-    }
+    /// <summary>
+    /// What changed, shown inside the Hub. It used to hand the person to a browser, which
+    /// left the app to read a page that the catalog already carries in both languages.
+    /// </summary>
+    private void ReleasePage(AppRow row) => App.Main?.ShowWhatsNew();
 
     /// <summary>Who publishes the app: the account its repository lives under.</summary>
     private static string Publisher(RegistryEntry? entry)
@@ -355,22 +340,7 @@ public sealed partial class UpdatesPage : Page
         App.Main?.ShowSettings();
     }
 
-    private async void OpenReleasePage_Click(object sender, RoutedEventArgs e)
-    {
-        var repo = FirstRepo();
-        if (string.IsNullOrEmpty(repo)) return;
-
-        var url = Services.ReleasesClient.LatestPageUrl(repo);
-
-        try
-        {
-            await Windows.System.Launcher.LaunchUriAsync(new Uri(url));
-        }
-        catch (Exception ex)
-        {
-            Services.Log.Warn($"Could not open {url}: {ex.Message}");
-        }
-    }
+    private void OpenReleasePage_Click(object sender, RoutedEventArgs e) => App.Main?.ShowWhatsNew();
 
     private static string FirstRepo()
     {

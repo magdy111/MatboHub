@@ -75,7 +75,7 @@
         <InfoBar x:Name="CheckBar" Grid.Row="2" IsOpen="False" IsClosable="False" Margin="{StaticResource MarginTopL}"
                  Severity="Warning" Title="Could not check for updates" Message="">
             <InfoBar.ActionButton>
-                <Button x:Name="ReleaseAction" Tag="loc:updates.openrelease" Content="Open the release page" Click="OpenReleasePage_Click" />
+                <Button x:Name="ReleaseAction" Tag="loc:updates.whatsnew" Content="What's new in the apps" Click="OpenReleasePage_Click" />
             </InfoBar.ActionButton>
         </InfoBar>
 
