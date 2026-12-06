@@ -116,7 +116,7 @@ public static class Localization
             if (string.IsNullOrWhiteSpace(name)) continue;
 
             var current = AutomationProperties.GetName(button);
-            if (!string.IsNullOrWhiteSpace(current) && !_named.ContainsKey(button)) continue;
+            if (!string.IsNullOrWhiteSpace(current) && !_named.TryGetValue(button, out _)) continue;
 
             AutomationProperties.SetName(button, name);
             _named.Remove(button);
