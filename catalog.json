@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T20:03:42.113Z",
+  "generated": "2026-12-06T20:13:39.930Z",
   "apps": [
     {
       "id": "appshub",
@@ -41,31 +41,31 @@
     },
     {
       "id": "matbo-hub",
-      "version": "0.1.52",
-      "tag": "matbo-hub-v0.1.52",
+      "version": "0.1.53",
+      "tag": "matbo-hub-v0.1.53",
       "platforms": [
         "windows-x64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.1.52.zip",
-          "size": 12391413,
-          "sha256": "caeb82868f2c6ae1eae23bcf44b9160d82793babde894909a36f02f5d79d2740",
-          "setup": "MatboHub-Setup-0.1.52.exe",
-          "setupSize": 9507405,
-          "setupSha256": "36d8e2625666ae7f04a44a3a52f867798d488097e841fd3610e7522d0a5157ca"
+          "asset": "matbohub-win-x64-0.1.53.zip",
+          "size": 12391756,
+          "sha256": "2d5c21cc6e608a62e859ad50dd74a297afbafdcee590737158997cc49e7b4115",
+          "setup": "MatboHub-Setup-0.1.53.exe",
+          "setupSize": 9484941,
+          "setupSha256": "7b5c25513e32062866fa6d3037f9ea87e256869b81a6814b718bd9b6c77aaf8a"
         }
       },
-      "asset": "matbohub-win-x64-0.1.52.zip",
-      "size": 12391413,
-      "sha256": "caeb82868f2c6ae1eae23bcf44b9160d82793babde894909a36f02f5d79d2740",
+      "asset": "matbohub-win-x64-0.1.53.zip",
+      "size": 12391756,
+      "sha256": "2d5c21cc6e608a62e859ad50dd74a297afbafdcee590737158997cc49e7b4115",
       "publicAsset": "",
       "publicSize": 0,
       "publicSha256": "",
       "prerelease": false,
-      "published": "2026-12-06T20:03:39Z",
-      "notes": "- The download bar now follows the real progress. Leaving the app's page and coming back, or clicking elsewhere while a download runs, no longer makes it glitch or lose its place.\n- Section headings on Home and Apps sit closer to their content.",
-      "notesAr": "- شريط التنزيل يتبع التقدم الفعلي الآن. الخروج من صفحة التطبيق والعودة إليها، أو النقر في مكان آخر أثناء التنزيل، لم يعد يربكه أو يُضيّع موضعه.\n- عناوين الأقسام في الرئيسية والتطبيقات صارت أقرب إلى محتواها.",
+      "published": "2026-12-06T20:13:36Z",
+      "notes": "- After an update, a Hub that was in the tray comes back to the tray. No window opens by itself. If the window was open, it opens again as before.",
+      "notesAr": "- بعد التحديث، إذا كان التطبيق في صينية النظام فإنه يعود إليها ولا تُفتح أي نافذة من تلقاء نفسها. وإذا كانت النافذة مفتوحة فإنها تُفتح من جديد كما كان.",
       "screenshots": [],
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png",
       "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-card.png",
