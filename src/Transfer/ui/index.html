@@ -184,7 +184,8 @@ const T = {
   pasteUnavailable:'غير متاح على هذا الجهاز، ويعمل Ctrl+V بالطريقة المعتادة',
   pasteStopped:'عاد Ctrl+V إلى نسخ ويندوز بعد ثلاث محاولات فاشلة. يمكن تشغيله مرة أخرى من الإعدادات.',
   destNeeded:'اختر مكان النقل أولًا', freeSpace:'المساحة الفارغة: {s}', picked:'تم اختيار {n} عنصرًا',
-  noJob:'لا توجد مهمة', errPick:'تعذّر الاختيار', waitDrive:'بانتظار عودة القرص'
+  noJob:'لا توجد مهمة', errPick:'تعذّر الاختيار', waitDrive:'بانتظار عودة القرص',
+  failGeneric:'لم يتم الأمر. التفاصيل في السجل.', nothingAdded:'لا يوجد شيء في ما اخترته لأنقله.'
  },
  en: {
   mini:'Mini window', showingFirst:'Showing the first {n} of {t}',
@@ -210,7 +211,8 @@ const T = {
   pasteUnavailable:'Not available on this PC, and Ctrl+V works normally',
   pasteStopped:'Ctrl+V went back to Windows copy after three failed attempts. You can turn it on again in Settings.',
   destNeeded:'Choose a destination first', freeSpace:'Free space: {s}', picked:'{n} items chosen',
-  noJob:'No job', errPick:'Could not open the picker', waitDrive:'Waiting for the drive'
+  noJob:'No job', errPick:'Could not open the picker', waitDrive:'Waiting for the drive',
+  failGeneric:'That did not go through. The details are in the log.', nothingAdded:'There is nothing to copy in what you picked.'
  }
 };
 let L = localStorage.trLang || 'ar';
@@ -265,6 +267,24 @@ function apply() {
 $('bLang').onclick = () => { L = L === 'ar' ? 'en' : 'ar'; localStorage.trLang = L; apply(); post('/api/settings', { set: { lang: L } }); };
 const TOKEN = window.__APP_TOKEN || '';
 const post = (u, b) => fetch(u, { method: 'POST', headers: { 'x-app-token': TOKEN }, body: JSON.stringify(b || {}) }).then(r => r.json());
+// One line at the bottom of the window for anything he pressed that did not happen. Before
+// this, a request that never arrived and an engine that refused went only to the log file, so
+// the button looked dead.
+let flashTimer = null;
+function flash(text) {
+  const el = $('toast');
+  if (!el || !text) return;
+  el.textContent = text;
+  el.classList.remove('hide');
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => el.classList.add('hide'), 8000);
+}
+async function postAct(u, b, failText) {
+  let r;
+  try { r = await post(u, b); } catch (e) { r = { error: 'NET' }; }
+  if (!r || r.error) { flash(failText || T[L].failGeneric); return null; }
+  return r;
+}
 
 if (!isMini) {
   $('bMin').onclick = () => window.tr.win.minimize();
@@ -275,9 +295,21 @@ if (!isMini) {
 }
 
 // ---- actions
-async function addPaths(paths) { if (!paths || !paths.length) return; await post('/api/add', { paths }); }
-async function pickFiles() { const r = await post('/api/pick', { kind: 'files' }); if (r.path) addPaths(r.path); }
-async function pickDest() { const r = await post('/api/pick', { kind: 'dir' }); if (r.path) await post('/api/dest', { dest: r.path }); }
+// A picker that cannot open, and a drop that turns out to hold nothing to copy, are both said
+// out loud. Cancelling stays quiet, because cancelling is not a failure.
+async function addPaths(paths) {
+  if (!paths || !paths.length) return;
+  const r = await postAct('/api/add', { paths }, T[L].failGeneric);
+  if (r && r.id === null) flash(T[L].nothingAdded);
+}
+async function pickFiles() {
+  const r = await postAct('/api/pick', { kind: 'files' }, T[L].errPick);
+  if (r && r.path && r.path.length) await addPaths(r.path);
+}
+async function pickDest() {
+  const r = await postAct('/api/pick', { kind: 'dir' }, T[L].errPick);
+  if (r && r.path) await postAct('/api/dest', { dest: r.path }, T[L].failGeneric);
+}
 
 // ---- the speed graph
 // The engine keeps the history and sends only the points the window has not seen: the whole
