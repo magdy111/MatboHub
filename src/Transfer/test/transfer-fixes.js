@@ -245,12 +245,38 @@ async function shortenCollision() {
   fs.rmSync(t, { recursive: true, force: true });
 }
 
+// ---------------------------------------------------------------- the drive wait runs out
+async function driveGiveUp() {
+  const windows = process.platform === 'win32';
+  const t = fs.mkdtempSync(path.join(os.tmpdir(), 'trf-giveup-'));
+  const src = path.join(t, 'src'), drive = path.join(t, 'drive');
+  const dest = windows ? 'Q:\\shoot' : path.join(drive, 'shoot');
+  fs.mkdirSync(src, { recursive: true }); fs.mkdirSync(drive, { recursive: true });
+  if (!windows) fs.chmodSync(drive, 0o555);
+  for (let i = 0; i < 2; i++) fs.writeFileSync(path.join(src, `c${i}.mov`), crypto.randomBytes(4096));
+  const e = engineAt(t);
+  e.driveWaitMs = 40; e.driveWaitTotalMs = 200;   // a fifth of a second instead of an hour
+  await e.addSources([src], dest);
+  await e.start();
+  await waitState(e, ['waiting', 'done']);
+  const card = e.snapshot().problems[0];
+  await e.approve(card.id, 'retry');
+  await sleep(1500);
+  const s = e.snapshot();
+  ok('drive wait: when the wait runs out the card comes back', s.problems.length === 1, String(s.problems.length));
+  ok('drive wait: and the wait is over', s.job.waitingForDrive === false, String(s.job.waitingForDrive));
+  ok('drive wait: the job is still waiting for him', s.job.state === 'waiting', s.job.state);
+  if (!windows) fs.chmodSync(drive, 0o755);
+  fs.rmSync(t, { recursive: true, force: true });
+}
+
 (async () => {
   await conflictKeepsNoPart();
   await skipDropsPart();
   await retryOnceThenSkip();
   await preallocatedCrash();
   await driveWait();
+  await driveGiveUp();
   causeMapping();
   shortenPath();
   await shortenCollision();
