@@ -113,6 +113,9 @@ public static class IndexService
     /// The walk. Runs off the UI thread and reports batches, so a folder with tens of
     /// thousands of files fills in as it goes instead of holding the window still.
     /// </summary>
+    /// <summary>The folders the last walk could not list, for the status line.</summary>
+    public static IReadOnlyList<string> LastUnreadable { get; private set; } = Array.Empty<string>();
+
     public static Task<ProjectIndex> ScanAsync(ProjectIndex index, Action<ProjectIndex, int> progress,
         CancellationToken token)
     {
@@ -127,6 +130,9 @@ public static class IndexService
             var items = new List<MediaItem>();
             var scenes = new List<SceneEntry>();
             var count = 0;
+            // Folders that could not be listed on this pass. They are not folders whose files
+            // were deleted, so the index keeps what it had there and the window says so.
+            var unreadable = new List<string>();
 
             void Take(string scene, string file)
             {
@@ -175,6 +181,7 @@ public static class IndexService
                 catch (Exception ex)
                 {
                     Log.Warn($"Index: {directory} could not be listed ({ex.Message})");
+                    unreadable.Add(directory);
                     return;
                 }
 
@@ -197,6 +204,7 @@ public static class IndexService
                 catch (Exception ex)
                 {
                     Log.Warn($"Index: {directory} could not be listed ({ex.Message})");
+                    unreadable.Add(directory);
                     return;
                 }
 
@@ -228,6 +236,7 @@ public static class IndexService
             catch (Exception ex)
             {
                 Log.Warn($"Index: the folder could not be listed ({ex.Message})");
+                unreadable.Add(folder);
                 directories = Array.Empty<string>();
             }
 
@@ -249,6 +258,26 @@ public static class IndexService
             foreach (var key in items.Select(i => i.Scene).Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 scenes.Add(notes.TryGetValue(key, out var kept) ? kept : new SceneEntry { Key = key });
+            }
+
+            // A folder that could not be read is not a folder whose files were deleted: what
+            // the last scan found there stays in the index instead of disappearing.
+            LastUnreadable = unreadable;
+            if (unreadable.Count > 0)
+            {
+                var seen = items.Select(i => i.Relative).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                foreach (var old in known.Values)
+                {
+                    if (seen.Contains(old.Relative)) continue;
+                    if (unreadable.Any(u => old.Path.StartsWith(u, StringComparison.OrdinalIgnoreCase))) items.Add(old);
+                }
+                items.Sort((a, b) =>
+                {
+                    var byScene = string.Compare(a.Scene, b.Scene, StringComparison.OrdinalIgnoreCase);
+                    if (byScene != 0) return byScene;
+                    var byShot = string.Compare(a.ShotKey, b.ShotKey, StringComparison.OrdinalIgnoreCase);
+                    return byShot != 0 ? byShot : string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
+                });
             }
 
             index.Items = items;
