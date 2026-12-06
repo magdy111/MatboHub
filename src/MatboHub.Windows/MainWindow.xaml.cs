@@ -61,6 +61,10 @@ public sealed partial class MainWindow : Window
         // this version the row is absent rather than greyed out. See Services/BuilderGate.cs.
         BuilderNav.Visibility = BuilderGate.IsUnlocked() ? Visibility.Visible : Visibility.Collapsed;
 
+        // The Builder's channel. A branch that moved is fetched and built without the page being
+        // opened: he asked for the source to land and the build to happen, not for a folder picker.
+        SourceSweep.Start(DispatcherQueue);
+
         // The frame's own transition is switched off: the Hub draws one transition of its own
         // on every page (Motion.PageIn), so a page cannot arrive with two moves at once and the
         // direction is decided by where he is going rather than by the frame's default.
@@ -445,8 +449,10 @@ public sealed partial class MainWindow : Window
 
         if (ContentFrame.CurrentSourcePageType != page)
         {
+            CaptureMode.Note($"navigate {tag}: about to create the page");
             PerfProbe.Begin("navigation");
             ContentFrame.Navigate(page);
+            CaptureMode.Note($"navigate {tag}: the page is in the frame");
 
             // Read out once the transition has had time to finish, so the number is the
             // navigation itself and not everything that happens on the page afterwards.
