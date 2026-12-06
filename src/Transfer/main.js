@@ -1,5 +1,6 @@
 'use strict';
 const { app, BrowserWindow, dialog, Menu, Tray, shell, nativeImage, ipcMain, screen, nativeTheme } = require('electron');
+const { TrayHost } = require('./src/tray');
 const path = require('path'), fs = require('fs');
 const Log = require('./src/applog');
 const { start } = require('./src/server');
@@ -87,14 +88,16 @@ function showWindow() {
   win.show(); win.focus();
 }
 
-function buildTray() {
+// The icon is made in one place and owned by the host, so a rebuild (a settings change)
+// replaces it instead of leaving the old one behind in the notification area.
+const trayHost = new TrayHost(() => {
   const p = path.join(__dirname, 'assets', nativeTheme.shouldUseDarkColors ? 'tray-light.png' : 'tray-dark.png');
   let img = nativeImage.createFromPath(p);
   if (img.isEmpty()) img = nativeImage.createEmpty();
-  tray = new Tray(img);
+  const made = new Tray(img);
   const t = TRAY[lang()];
-  tray.setToolTip(lang() === 'ar' ? APP_NAME_AR : APP_NAME_EN);
-  tray.setContextMenu(Menu.buildFromTemplate([
+  made.setToolTip(lang() === 'ar' ? APP_NAME_AR : APP_NAME_EN);
+  made.setContextMenu(Menu.buildFromTemplate([
     { label: t.open + (lang() === 'ar' ? APP_NAME_AR : APP_NAME_EN), click: showWindow },
     { type: 'separator' },
     { label: t.mini, click: showMini },
@@ -103,7 +106,12 @@ function buildTray() {
     { type: 'separator' },
     { label: t.quit, click: () => { quitting = true; app.quit(); } }
   ]));
-  tray.on('click', () => (win && win.isVisible() ? win.hide() : showWindow()));
+  made.on('click', () => (win && win.isVisible() ? win.hide() : showWindow()));
+  return made;
+});
+
+function buildTray() {
+  tray = trayHost.build();
 }
 
 // Paths handed over by Explorer's right-click entry, or by a second launch.
@@ -175,7 +183,7 @@ else {
     if (startPaths.length) handOver(startPaths);
   });
   app.on('window-all-closed', () => { /* tray app: stays alive */ });
-  app.on('before-quit', () => { quitting = true; if (engine) { engine.pause(); engine.save(true); } });
+  app.on('before-quit', () => { quitting = true; trayHost.destroy(); if (engine) { engine.pause(); engine.save(true); } });
 }
 
 ipcMain.on('win:minimize', () => win && win.minimize());
