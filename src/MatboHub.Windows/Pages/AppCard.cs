@@ -131,6 +131,10 @@ internal static class AppCard
 
         var install = new CardInstall(row);
 
+        // The action's disc, when there is an action. Declared here so the focus handlers below
+        // can put the ring on it, because the ring belongs to the control and not to the card.
+        Border? disc = null;
+
         // A button only exists when there is something behind it: a build to install, or an
         // app that is on the machine and can be opened. A placeholder entry gets no button.
         if (row.CanInstall || !string.IsNullOrEmpty(row.InstalledVersion))
@@ -156,7 +160,7 @@ internal static class AppCard
             // The disc: flat white with the glyph cut into it in dark ink, the same family as the
             // white pill it replaced, only round and small. The update face tints the disc itself
             // amber, because that is the one he must not miss; the other two stay plain white.
-            var disc = new Border
+            disc = new Border
             {
                 CornerRadius = new CornerRadius(wide ? 19 : 17),
                 BorderThickness = new Thickness(2),
@@ -286,12 +290,12 @@ internal static class AppCard
         // same object, and the card's own edge stays as it was so nothing moves when focus lands.
         border.GotFocus += (_, _) =>
         {
-            disc.BorderBrush = Accent();
+            if (disc is not null) disc.BorderBrush = Accent();
             Motion.Fade(glow, 0.05, Motion.Fast);
         };
         border.LostFocus += (_, _) =>
         {
-            disc.BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            if (disc is not null) disc.BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
             Motion.Fade(glow, 0, Motion.Fast);
         };
 
