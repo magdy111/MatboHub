@@ -42,7 +42,12 @@ if (!fs.existsSync(CHROME)) {
   process.exit(0);
 }
 
-const puppeteer = require('puppeteer-core');
+// puppeteer-core is not a dependency of the app, so a clean checkout does not have it.
+// The window checks below need a browser; everything else in this file does not, so the
+// file skips instead of failing the whole suite on a machine without one.
+let puppeteer = null;
+try { puppeteer = require('puppeteer-core'); } catch (e) {}
+if (!puppeteer) { console.log('SKIP  bilingual.js: puppeteer-core is not installed'); process.exit(0); }
 const { start } = require('../src/server');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ARABIC = /[\u0600-\u06FF]/;
