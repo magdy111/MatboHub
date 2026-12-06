@@ -14,6 +14,14 @@ namespace MatboHub.Pages;
 
 public sealed partial class HomePage : Page
 {
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _scrollSettle;
+
+    private void ScrollSettled(Microsoft.UI.Dispatching.DispatcherQueueTimer sender, object args)
+    {
+        sender.Stop();
+        PerfProbe.End();
+    }
+
     public HomePage()
     {
         InitializeComponent();
@@ -56,6 +64,21 @@ public sealed partial class HomePage : Page
         // cheap and runs only on scroll, and a block that has been shown is never shown again,
         // so a fast scroll is not slowed by anything here.
         HomeScroll.ViewChanged += (_, _) => RevealVisible();
+
+        // Frame times while the page actually scrolls. The measurement starts with the first
+        // movement and is read out once the scroll has been still for a moment, so it covers the
+        // whole gesture rather than the last step of it.
+        HomeScroll.ViewChanged += (_, _) =>
+        {
+            PerfProbe.Begin("scroll");
+            _scrollSettle ??= DispatcherQueue.CreateTimer();
+            _scrollSettle.Interval = TimeSpan.FromMilliseconds(700);
+            _scrollSettle.IsRepeating = false;
+            _scrollSettle.Tick -= ScrollSettled;
+            _scrollSettle.Tick += ScrollSettled;
+            _scrollSettle.Stop();
+            _scrollSettle.Start();
+        };
 
         PointerEntered += (_, _) => _pointerInside = true;
         PointerExited += (_, _) =>

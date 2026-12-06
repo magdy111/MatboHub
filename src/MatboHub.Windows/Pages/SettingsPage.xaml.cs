@@ -320,6 +320,13 @@ public sealed partial class SettingsPage : Page
                 ? "nothing yet"
                 : string.Join(", ", installed.Select(pair => $"{pair.Key} {pair.Value.Version}"))));
 
+            var perf = PerfProbe.Summary();
+            if (perf.Length > 0)
+            {
+                text.AppendLine("Frame times:");
+                text.AppendLine(perf);
+            }
+
             var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
             package.SetText(text.ToString());
             Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);

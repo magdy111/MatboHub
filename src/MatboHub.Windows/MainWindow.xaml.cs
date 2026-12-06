@@ -96,7 +96,22 @@ public sealed partial class MainWindow : Window
         // the window sat there as an empty shell until a click on the rail navigated by hand.
         try
         {
-            Navigate("home");
+            // The budget a frame has is the panel's own rate. Read once, here, where the window
+        // handle exists.
+        try
+        {
+            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+            var info = Windows.Graphics.Display.DisplayInformation.CreateForWindowId(
+                Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hwnd));
+            if (info.RefreshRate > 1) PerfProbe.RefreshRate = info.RefreshRate;
+            Log.Info($"Perf: the panel reports {info.RefreshRate:0}Hz, so a frame has {1000.0 / info.RefreshRate:0.0}ms");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Perf: the refresh rate could not be read, assuming 60Hz ({ex.Message})");
+        }
+
+        Navigate("home");
             Log.Info("MainWindow: first page navigated");
         }
         catch (Exception ex)
@@ -416,6 +431,14 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _navSettle;
+
+    private void NavSettled(Microsoft.UI.Dispatching.DispatcherQueueTimer sender, object args)
+    {
+        sender.Stop();
+        PerfProbe.End();
+    }
+
     private void Navigate(string tag)
     {
         _current = tag;
@@ -431,7 +454,18 @@ public sealed partial class MainWindow : Window
 
         if (ContentFrame.CurrentSourcePageType != page)
         {
+            PerfProbe.Begin("navigation");
             ContentFrame.Navigate(page);
+
+            // Read out once the transition has had time to finish, so the number is the
+            // navigation itself and not everything that happens on the page afterwards.
+            _navSettle ??= DispatcherQueue.CreateTimer();
+            _navSettle.Interval = TimeSpan.FromMilliseconds(800);
+            _navSettle.IsRepeating = false;
+            _navSettle.Tick -= NavSettled;
+            _navSettle.Tick += NavSettled;
+            _navSettle.Stop();
+            _navSettle.Start();
         }
 
         ContentFrame.BackStack.Clear();
