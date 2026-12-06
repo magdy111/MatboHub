@@ -96,21 +96,20 @@ public static class TodayArt
 
         // A printed dot texture over the field: it is what stops the wash reading as a gradient
         // and makes it read as something made.
-        for (var row0 = 0; row0 < h / 7; row0++)
+        //
+        // It is one element, not one per dot. The grid is 7px apart, so a 300x225 card held
+        // 32 x 42 = 1,344 dots and the wide 640x200 card held 28 x 91 = 2,548, every one of them
+        // a real UIElement that had to be measured, arranged and drawn. Both pages keep every
+        // card in one un-virtualized StackPanel, so a Home page carried roughly 7,000-9,000 of
+        // them and paid that cost on every scroll frame. As a single geometry the same picture
+        // is one element and one draw.
+        var dots = new Path
         {
-            for (var col = 0; col < w / 7; col++)
-            {
-                var dot = new Ellipse
-                {
-                    Width = 1.6,
-                    Height = 1.6,
-                    Fill = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255))
-                };
-                Canvas.SetLeft(dot, 3 + col * 7);
-                Canvas.SetTop(dot, 3 + row0 * 7);
-                canvas.Children.Add(dot);
-            }
-        }
+            Data = DotTexture(w, h),
+            Fill = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255)),
+            IsHitTestVisible = false
+        };
+        canvas.Children.Add(dots);
 
         // The corners sink: the card is darker at its edges than at its light.
         var vignette = new Rectangle { Width = w, Height = h };
@@ -151,5 +150,38 @@ public static class TodayArt
         }
 
         return canvas;
+    }
+
+    /// <summary>
+    /// The dot grid as one geometry: a 1.6px dot every 7px, starting 3px in from the edge, which
+    /// is exactly where the old per-dot loop put them. Built once per card size and reused, so a
+    /// page of cards of the same size shares one geometry instead of rebuilding the grid.
+    /// </summary>
+    private static readonly System.Collections.Generic.Dictionary<(double W, double H), Geometry> DotGrids = new();
+
+    private static Geometry DotTexture(double w, double h)
+    {
+        lock (DotGrids)
+        {
+            if (DotGrids.TryGetValue((w, h), out var built)) return built;
+
+            const double step = 7, size = 1.6;
+            var group = new GeometryGroup();
+            for (var row0 = 0; row0 < h / step; row0++)
+            {
+                for (var col = 0; col < w / step; col++)
+                {
+                    group.Children.Add(new EllipseGeometry
+                    {
+                        Center = new Point(3 + col * step + size / 2, 3 + row0 * step + size / 2),
+                        RadiusX = size / 2,
+                        RadiusY = size / 2
+                    });
+                }
+            }
+
+            DotGrids[(w, h)] = group;
+            return group;
+        }
     }
 }
