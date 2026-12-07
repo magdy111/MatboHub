@@ -27,6 +27,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: The report key
+        shell: pwsh
+        env:
+          REPORT_KEY: ${{ secrets.REPORT_KEY }}
+        run: |
+          # The key is a credential, so it is not in the repository. It is written into the
+          # build here, from the Actions secret, and it never reaches a log or an artifact.
+          if (-not $env:REPORT_KEY) { Write-Error 'The REPORT_KEY secret is not set'; exit 1 }
+          $file = 'src/Transfer/src/reportkey.js'
+          Set-Content -Path $file -Value "module.exports = { KEY: '$($env:REPORT_KEY)' };" -Encoding utf8
+          Write-Host "report key written for this build ($($env:REPORT_KEY.Length) characters)"
+
       - name: Set up Node 20
         uses: actions/setup-node@v4
         with:

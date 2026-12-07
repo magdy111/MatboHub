@@ -3,7 +3,11 @@
 // no hooks, no watching. The only file it reads is this app's own log.
 const fs = require('fs'), path = require('path'), os = require('os'), https = require('https');
 const ENDPOINT = process.env.TR_ENDPOINT || 'https://appshub-logs.magdy-matbouly.workers.dev';
-const KEY = '3c78af211d33a70c879309d379ab8fbc2dfed1e4'; // the same public filter key the Hub sends; the server's own caps are the protection
+// The key the log worker checks on a report. It is not in the repository: the release
+// workflow writes reportkey.js from the REPORT_KEY Actions secret before it packages,
+// the same way the Hub does. Empty means a build nobody gave a key to, and then a
+// report stays on this machine rather than being posted and refused.
+const KEY = (() => { try { return require('./reportkey').KEY; } catch { return ''; } })();
 const APP = 'transfer';
 const MAX_LOG = 1024 * 1024, MAX_FAIL_DAY = 3, MAX_OK_DAY = 3, MAX_DISTINCT = 40, MAX_PENDING = 3;
 const dataDir = () => process.env.TR_DATA || path.join(process.env.LOCALAPPDATA || process.env.APPDATA || path.join(os.homedir(), '.local', 'share'), 'Transfer');
@@ -97,6 +101,7 @@ async function flush() {
 }
 function post(payload) {
   return new Promise(res => {
+    if (!KEY) return res({ ok: false, error: 'no_key' });
     try {
       const body = JSON.stringify(payload), u = new URL(ENDPOINT);
       const req = https.request({ hostname: u.hostname, port: u.port || 443, path: u.pathname, method: 'POST', timeout: 12000,
