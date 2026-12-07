@@ -315,11 +315,15 @@ document.addEventListener('click', async (event) => {
         <div class="rlist"><ul>${lines}</ul></div>
         <div class="rfoot">
           <span class="rmeta">${(preview?.characters ?? 0).toLocaleString()} ${i18n.t('report_chars')}</span>
-          <span class="btn ghost" data-action="report-cancel">${i18n.t('back')}</span>
-          <span class="btn accent" data-action="report-send">${icon('arrowUpRight', 12)} ${i18n.t('send_report')}</span>
+          <button type="button" class="btn ghost" data-action="report-cancel">${i18n.t('back')}</button>
+          <button type="button" class="btn accent" data-action="report-send">${icon('arrowUpRight', 12)} ${i18n.t('send_report')}</button>
         </div>`;
     } catch (error) {
-      panel.innerHTML = `<div class="rline">${error.message}</div>`;
+      // The preview is built by the shell; when it cannot be built the panel says what happened
+      // rather than sitting on "reading the log" forever.
+      panel.innerHTML = `<div class="rline">${i18n.t('report_preview_failed')}</div>
+        <div class="rline">${error.message}</div>
+        <div class="rfoot"><button type="button" class="btn ghost" data-action="report-cancel">${i18n.t('back')}</button></div>`;
     }
     return;
   }
