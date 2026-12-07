@@ -111,49 +111,49 @@ jobs:
           "MIGRATE_FAIL=$fail" | Out-File -Append $env:GITHUB_ENV
           $global:LASTEXITCODE = 0
 
-      - name: Open it and see what it does
+      - name: Open it and watch it
         if: always()
         shell: pwsh
         run: |
           $exe = $env:NEW_EXE
           if (-not $exe -or -not (Test-Path $exe)) { Write-Host 'no exe to open'; exit 0 }
-          # The setup leaves its own elevated helper running, and that helper holds the single
-          # instance lock. End it first, or the copy I start here exits on purpose.
+          # The setup leaves its own elevated helper running, and it holds the single instance
+          # lock. End it first, or the copy started here exits on purpose.
           Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 2
           $p = Start-Process -FilePath $exe -PassThru
-          Start-Sleep -Seconds 45
-          $alive = -not $p.HasExited
-          $p.Refresh()
-          $title = if ($alive) { $p.MainWindowTitle } else { '' }
-          Write-Host "alive after 45s: $alive"
-          Write-Host "window title: '$title'"
-          if (-not $alive) { Write-Host "exit code: $($p.ExitCode)" }
+          $ok = $true
+          foreach ($t in 10, 20, 30, 30) {
+            Start-Sleep -Seconds $t
+            $p.Refresh()
+            $alive = -not $p.HasExited
+            $title = if ($alive) { $p.MainWindowTitle } else { '' }
+            Write-Host "after $t more seconds: alive=$alive title='$title'"
+            if (-not $alive) { Write-Host "exit code: $($p.ExitCode)"; $ok = $false; break }
+          }
 
           $data = Join-Path $env:LOCALAPPDATA 'MatboHub'
-          Write-Host "new data folder exists: $(Test-Path $data)"
-          if (Test-Path "$data\settings.json") { Write-Host "settings after migration:"; Get-Content "$data\settings.json" }
-          if (Test-Path "$data\installed.json") { Write-Host "installed after migration:"; Get-Content "$data\installed.json" }
-          if (Test-Path "$data\pointers") { Write-Host "pointers:"; Get-ChildItem "$data\pointers" | Select-Object -ExpandProperty Name }
           if (Test-Path "$data\logs\hub.log") {
-            Write-Host "=== hub.log (last 60 lines) ==="
-            Get-Content "$data\logs\hub.log" -Tail 60
-            $fatal = Select-String -Path "$data\logs\hub.log" -Pattern 'FATAL' -SimpleMatch
-            Write-Host "FATAL lines: $($fatal.Count)"
-          } else { Write-Host "no hub.log written" }
+            Write-Host '=== hub.log ==='
+            Get-Content "$data\logs\hub.log"
+          } else { Write-Host 'no hub.log was written' }
 
-          $log = "$data\logs\hub.log"
-          $text = if (Test-Path $log) { Get-Content $log -Raw } else { '' }
-          Write-Host "log has OnLaunched: $($text -match 'OnLaunched')"
-          Write-Host "log has a window line: $($text -match 'creating the window')"
-          Write-Host "log has FATAL: $($text -match 'FATAL')"
-          Write-Host "log says the shared UI attached: $($text -match 'shared UI')"
-          $catalog = Select-String -Path $log -Pattern 'listed by the catalog' -SimpleMatch -ErrorAction SilentlyContinue
-          Write-Host "catalog-only rows offered: $($catalog.Count)"
-          if ($catalog) { $catalog | ForEach-Object { Write-Host $_.Line } }
-          "ALIVE=$alive" | Out-File -Append $env:GITHUB_ENV
-          "TITLE=$title" | Out-File -Append $env:GITHUB_ENV
-          if ($alive) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+          $text = if (Test-Path "$data\logs\hub.log") { Get-Content "$data\logs\hub.log" -Raw } else { '' }
+          $opened = $text -match 'OnLaunched: window created'
+          $ready = $text -match 'MainWindow: ready'
+          $fatal = $text -match 'FATAL'
+          Write-Host "opened a window: $opened"
+          Write-Host "window ready: $ready"
+          Write-Host "fatal in the log: $fatal"
+          $cat = Select-String -Path "$data\logs\hub.log" -Pattern 'listed by the catalog' -SimpleMatch -ErrorAction SilentlyContinue
+          Write-Host "catalog-only rows offered: $($cat.Count)"
+          if ($cat) { $cat | ForEach-Object { Write-Host $_.Line } }
+          Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
+
+          if (-not $ok -or -not $opened -or $fatal) {
+            Write-Host '::error::the Hub did not open and stay open after the Setup'
+            exit 1
+          }
 
       - name: Collect everything it wrote
         if: always()
