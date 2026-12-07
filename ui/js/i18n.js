@@ -22,3 +22,15 @@ export async function load(code) {
 export function t(key) {
   return table[key] ?? key;
 }
+
+/** Does this language carry the key? A new failure shows its code rather than nothing. */
+export function has(key) {
+  return Object.prototype.hasOwnProperty.call(table, key);
+}
+
+/** A line built from a key with its holes filled: tf('toast_installing', { name, version }).
+    Filling a key keeps the word order of the language, which joining two strings never does. */
+export function tf(key, vars = {}) {
+  return t(key).replace(/\{(\w+)\}/g, (whole, name) =>
+    Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : whole);
+}

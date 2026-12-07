@@ -11,6 +11,9 @@ public sealed class InstallOutcome
     public bool Ok { get; init; }
     public bool Cancelled { get; init; }
     public string Message { get; init; } = "";
+
+    /// <summary>What went wrong, as a name the page can turn into its own words.</summary>
+    public string Code { get; init; } = "";
 }
 
 /// <summary>
@@ -40,14 +43,14 @@ public static class InstallFlow
         if (download.Cancelled)
         {
             TransferService.Mark(TransferStage.Cancelled, download.Message);
-            return new InstallOutcome { Cancelled = true, Message = download.Message };
+            return new InstallOutcome { Cancelled = true, Message = download.Message, Code = download.Code };
         }
 
         if (!download.Ok || string.IsNullOrEmpty(download.FilePath))
         {
             TransferService.Mark(TransferStage.Failed, download.Message);
             AutoReport.Failure("install", entry.Id, $"Download failed: {download.Message}");
-            return new InstallOutcome { Message = download.Message };
+            return new InstallOutcome { Message = download.Message, Code = download.Code };
         }
 
         TransferService.Mark(TransferStage.Installing);
@@ -57,13 +60,13 @@ public static class InstallFlow
 
         if (install.Cancelled)
         {
-            return new InstallOutcome { Cancelled = true, Message = install.Message };
+            return new InstallOutcome { Cancelled = true, Message = install.Message, Code = install.Code };
         }
 
         if (!install.Ok)
         {
             AutoReport.Failure("install", entry.Id, $"Install failed: {install.Message}");
-            return new InstallOutcome { Message = install.Message };
+            return new InstallOutcome { Message = install.Message, Code = install.Code };
         }
 
         if (isHub)

@@ -1,4 +1,4 @@
-import { t } from '../i18n.js';
+import { t, tf } from '../i18n.js';
 import { icon } from '../icons.js';
 
 function row(label, hint, ctl) {
@@ -13,7 +13,7 @@ const toggle = (on) => `<div class="tog${on ? ' on' : ''}"><div class="kn"></div
 const channelLabel = (c) => (c && c !== 'stable' ? c.charAt(0).toUpperCase() + c.slice(1) : t('stable'));
 const everyLabel = (n) => {
   const minutes = Number(n) > 0 ? Number(n) : 30;
-  return t('minutes').replace(/[0-9]+/, String(minutes));
+  return tf('minutes', { n: minutes });
 };
 
 export function render(state) {

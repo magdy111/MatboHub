@@ -4,12 +4,12 @@ import { icon } from '../icons.js';
 /* The six palettes, with the mockup's own colours: the page background, the card and the
    accent of each one. Picking a tile sets data-palette on the root and every page follows. */
 export const PALETTES = [
-  { key: 'matbo', name: 'Matbo', bg: '#202020', card: '#262626', accent: '#C8703D', light: false },
-  { key: 'midnight', name: 'Midnight', bg: '#101827', card: '#18223A', accent: '#5B8CFF', light: false },
-  { key: 'paper', name: 'Paper', bg: '#F4F1EC', card: '#FFFFFF', accent: '#B4622F', light: true },
-  { key: 'graphite', name: 'Graphite', bg: '#232326', card: '#2C2C31', accent: '#A9B0BC', light: false },
-  { key: 'amber', name: 'Amber', bg: '#211A12', card: '#2C2317', accent: '#E0A33E', light: false },
-  { key: 'ink', name: 'Ink', bg: '#0D1416', card: '#142023', accent: '#38B2A3', light: false }
+  { key: 'matbo', bg: '#202020', card: '#262626', accent: '#C8703D', light: false },
+  { key: 'midnight', bg: '#101827', card: '#18223A', accent: '#5B8CFF', light: false },
+  { key: 'paper', bg: '#F4F1EC', card: '#FFFFFF', accent: '#B4622F', light: true },
+  { key: 'graphite', bg: '#232326', card: '#2C2C31', accent: '#A9B0BC', light: false },
+  { key: 'amber', bg: '#211A12', card: '#2C2317', accent: '#E0A33E', light: false },
+  { key: 'ink', bg: '#0D1416', card: '#142023', accent: '#38B2A3', light: false }
 ];
 
 export const ACCENTS = ['#C8703D', '#4C8DFF', '#3AAE7A', '#D9538A', '#8B6BE0', '#A9B0BC', '#D9503F'];
@@ -27,7 +27,7 @@ function tile(p, current) {
         <div class="bar" style="background:${fg};width:44%;margin-top:4px"></div>
       </div>
     </div>
-    <div class="cap">${p.name}${now}</div>
+    <div class="cap">${t('palette_' + p.key)}${now}</div>
   </div>`;
 }
 

@@ -18,13 +18,13 @@ public static class UninstallService
 {
     public static InstallResult RemoveApp(string id, bool removeDataFolder)
     {
-        if (string.IsNullOrWhiteSpace(id)) return new InstallResult { Message = "No app was named" };
+        if (string.IsNullOrWhiteSpace(id)) return new InstallResult { Message = "No app was named", Code = "no_app_named" };
 
         if (string.Equals(id, "matbo-hub", StringComparison.OrdinalIgnoreCase))
         {
             return new InstallResult
             {
-                Message = "The Hub cannot remove itself. Update it, or remove it from Settings > Apps like any other app."
+                Message = "The Hub cannot remove itself. Update it, or remove it from Settings > Apps like any other app.", Code = "hub_removes_itself"
             };
         }
 
@@ -70,7 +70,7 @@ public static class UninstallService
         var exe = Environment.ProcessPath;
         if (string.IsNullOrEmpty(exe) || !exe.EndsWith("MatboHub.exe", StringComparison.OrdinalIgnoreCase))
         {
-            return new InstallResult { Message = "Could not find the Hub executable to elevate" };
+            return new InstallResult { Message = "Could not find the Hub executable to elevate", Code = "elevate_not_found" };
         }
 
         try
@@ -93,12 +93,12 @@ public static class UninstallService
         try
         {
             using var process = Process.Start(startInfo);
-            if (process is null) return new InstallResult { Message = "Windows did not start the elevated process" };
+            if (process is null) return new InstallResult { Message = "Windows did not start the elevated process", Code = "elevate_not_started" };
 
             Log.Info($"Uninstall: waiting for the elevated process (pid {process.Id})");
             if (!process.WaitForExit(5 * 60 * 1000))
             {
-                return new InstallResult { Message = "The elevated removal did not finish within five minutes" };
+                return new InstallResult { Message = "The elevated removal did not finish within five minutes", Code = "elevate_timeout" };
             }
 
             return InstallService.ReadResultFile();
@@ -106,7 +106,7 @@ public static class UninstallService
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
             Log.Info("Uninstall: the user cancelled the permission prompt");
-            return new InstallResult { Cancelled = true, Message = "Cancelled at the Windows permission prompt" };
+            return new InstallResult { Cancelled = true, Message = "Cancelled at the Windows permission prompt", Code = "prompt_cancelled" };
         }
         catch (Exception ex)
         {

@@ -1,3 +1,4 @@
+import * as i18n from '../i18n.js';
 import { t } from '../i18n.js';
 import { icon } from '../icons.js';
 
@@ -43,9 +44,26 @@ export function grid(list, state) {
   return `<div class="grid2">${list.map((a, i) => card(a, i, Boolean(busy) && busy === a.id)).join('')}</div>`;
 }
 
+/* A size written the way this language writes it: the shell sends the bytes, so the units are
+   the page's to choose. An older shell that sends a ready string still works. */
+function size(bytes, ready) {
+  if (!Number.isFinite(bytes)) return ready ?? '';
+  const units = ['unit_b', 'unit_kb', 'unit_mb', 'unit_gb'];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++; }
+  const shown = unit === 0 ? String(Math.round(value)) : String(Math.round(value * 10) / 10);
+  return `${shown} ${i18n.t(units[unit])}`;
+}
+
 /* A running transfer, drawn from the same numbers on the card and nowhere else. */
 export function paintTransfer(id, transfer) {
-  const line = `${transfer.percent}% · ${transfer.moved} of ${transfer.total} · ${transfer.rate}/s`;
+  const line = i18n.tf('transfer_line', {
+    percent: transfer.percent,
+    moved: size(transfer.movedBytes, transfer.moved),
+    total: size(transfer.totalBytes, transfer.total),
+    rate: size(transfer.rateBytes, transfer.rate)
+  });
 
   const holder = document.querySelector(`[data-prog="${id}"]`);
   if (holder) {

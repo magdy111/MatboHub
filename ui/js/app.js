@@ -1,5 +1,5 @@
 import { invoke, on, notify, platform } from './bridge.js';
-import { rows, facts, settings as readSettings, transfers } from './data.js';
+import { rows, facts, settings as readSettings, transfers, lastCheck } from './data.js';
 import * as i18n from './i18n.js';
 import { icon } from './icons.js';
 import { paintTransfer } from './components/card.js';
@@ -27,6 +27,7 @@ const state = {
   rows: [],
   settings: { palette: 'matbo', lang: 'en', animation: true },
   facts: [],
+  checkedAt: 0,
   version: ''
 };
 
@@ -55,11 +56,22 @@ function paintSidebar() {
     </div>`;
 }
 
+/* When the catalog was last read. The shell sends the time it checked; the words come from
+   here, so the line is true and it is in the language of the page. */
+function checkedLine() {
+  const at = Number(state.checkedAt);
+  if (!Number.isFinite(at) || at <= 0) return '';
+  const minutes = Math.floor((Date.now() - at) / 60000);
+  if (minutes < 1) return i18n.t('checked_now');
+  if (minutes < 60) return i18n.tf('checked_minutes', { n: minutes });
+  return i18n.tf('checked_hours', { n: Math.floor(minutes / 60) });
+}
+
 function paintToolbar() {
   document.getElementById('tb-left').textContent = 'MatboHub';
   document.getElementById('search-icon').innerHTML = icon('search', 13);
   document.getElementById('q').placeholder = i18n.t('search');
-  document.getElementById('checked').textContent = i18n.t('checked');
+  document.getElementById('checked').textContent = checkedLine();
   document.getElementById('more').innerHTML = icon('ellipsis', 14);
 }
 
@@ -392,19 +404,30 @@ on('transfer:progress', (transfer) => paintTransfer(transfer.id, transfer));
 on('catalog:rows', (data) => {
   if (!Array.isArray(data?.rows) || !data.rows.length) return;
   state.rows = data.rows;
+  if (Number.isFinite(Number(data?.checkedAt))) state.checkedAt = Number(data.checkedAt);
   paint();
 });
 
+/* What went wrong, in this language. The shell answers with a code and the page owns the words.
+   A code this page has no line for is shown as it is: a new failure is visible the day it
+   exists instead of arriving as English prose or as nothing at all. */
+function reason(data) {
+  const code = typeof data?.code === 'string' ? data.code : '';
+  if (code && i18n.has(`err_${code}`)) return i18n.t(`err_${code}`);
+  if (code) return code;
+  return data?.message ?? '';
+}
+
 on('update:started', (data) => {
   const row = state.rows.find(r => r.id === data?.id);
-  note(`${i18n.t('installing')} ${row?.title ?? data?.id ?? ''} ${data?.version ?? ''}`.trim());
+  note(i18n.tf('toast_installing', { name: row?.title ?? data?.id ?? '', version: data?.version ?? '' }).trim());
 });
 
 on('update:result', (data) => {
   state.installing = null;
   if (data?.ok) note(i18n.t('installed_ok'));
   else if (data?.cancelled) note(i18n.t('cancelled'));
-  else note(`${i18n.t('install_failed')}${data?.message ? ': ' + data.message : ''}`);
+  else note(i18n.tf('toast_failed', { what: i18n.t('install_failed'), why: reason(data) }));
   paint();   // a failure has to hand the card back, or it sits on "Installing" with a dead bar
 });
 
@@ -420,6 +443,7 @@ on('update:result', (data) => {
 
   await i18n.load(state.settings.lang);
   state.rows = await rows();
+  state.checkedAt = lastCheck;
 
   // The app page prints what machine the app runs on, from the same reader the report uses.
   state.facts = await facts();

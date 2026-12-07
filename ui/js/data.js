@@ -48,10 +48,16 @@ export const fallbackRows = [
 export async function rows() {
   try {
     const answer = await invoke('catalog:rows');
-    if (Array.isArray(answer?.rows) && answer.rows.length) return answer.rows;
+    if (Array.isArray(answer?.rows) && answer.rows.length) {
+      lastCheck = Number(answer?.checkedAt) || 0;
+      return answer.rows;
+    }
   } catch { /* no shell: the fallback is what a browser sees */ }
   return fallbackRows;
 }
+
+/** When the shell last read the catalog, so the page can say how old the list is. */
+export let lastCheck = 0;
 
 export async function settings() {
   try {

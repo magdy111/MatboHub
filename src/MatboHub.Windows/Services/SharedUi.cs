@@ -303,6 +303,10 @@ public static class SharedUi
         ["moved"] = Size(state.BytesDone),
         ["total"] = Size(state.Total),
         ["rate"] = Size((long)state.BytesPerSecond),
+        // The numbers as well as the words: the page writes the line in its own language.
+        ["movedBytes"] = state.BytesDone,
+        ["totalBytes"] = state.Total,
+        ["rateBytes"] = (long)state.BytesPerSecond,
         ["stage"] = state.Stage.ToString(),
         ["running"] = state.Running
     };
@@ -454,7 +458,7 @@ public static class SharedUi
             }
 
             case "catalog:rows":
-                return new JsonObject { ["rows"] = Rows() };
+                return new JsonObject { ["rows"] = Rows(), ["checkedAt"] = CheckedAt() };
 
             case "transfer:list":
             {
@@ -634,7 +638,7 @@ public static class SharedUi
 
         _ = Task.Run(async () =>
         {
-            void Say(bool ok, bool cancelled, string version, string message) =>
+            void Say(bool ok, bool cancelled, string version, string message, string code = "") =>
                 Post(new JsonObject
                 {
                     ["event"] = "update:result",
@@ -644,7 +648,8 @@ public static class SharedUi
                         ["version"] = version,
                         ["ok"] = ok,
                         ["cancelled"] = cancelled,
-                        ["message"] = message
+                        ["message"] = message,
+                        ["code"] = code
                     }
                 });
 
@@ -661,7 +666,7 @@ public static class SharedUi
                 var asset = release?.AppAsset(entry.Id);
                 if (release is null || asset is null)
                 {
-                    Say(false, false, "", "no release with a Windows build to install");
+                    Say(false, false, "", "no release with a Windows build to install", "no_release_asset");
                     return;
                 }
 
@@ -674,7 +679,7 @@ public static class SharedUi
                 });
 
                 var outcome = await InstallFlow.RunAsync(entry, release, asset);
-                Say(outcome.Ok, outcome.Cancelled, release.Version, outcome.Message);
+                Say(outcome.Ok, outcome.Cancelled, release.Version, outcome.Message, outcome.Code);
             }
             catch (Exception ex)
             {
@@ -684,7 +689,7 @@ public static class SharedUi
 
             // The rows carry the installed version, so they are asked again before the page
             // draws the card without its update pill.
-            Post(new JsonObject { ["event"] = "catalog:rows", ["data"] = new JsonObject { ["rows"] = Rows() } });
+            Post(new JsonObject { ["event"] = "catalog:rows", ["data"] = new JsonObject { ["rows"] = Rows(), ["checkedAt"] = CheckedAt() } });
         });
 
         return new JsonObject { ["started"] = true };
@@ -704,8 +709,15 @@ public static class SharedUi
                 Log.Error("Shared UI: the update check failed", ex);
             }
 
-            Post(new JsonObject { ["event"] = "catalog:rows", ["data"] = new JsonObject { ["rows"] = Rows() } });
+            Post(new JsonObject { ["event"] = "catalog:rows", ["data"] = new JsonObject { ["rows"] = Rows(), ["checkedAt"] = CheckedAt() } });
         });
+    }
+
+    /// <summary>When the catalog was last read, as milliseconds the page can turn into words.</summary>
+    private static long CheckedAt()
+    {
+        var at = App.Updates.LastChecked ?? App.Updates.LastGoodCheck;
+        return at is null ? 0 : at.Value.ToUnixTimeMilliseconds();
     }
 
     private static JsonArray Rows()

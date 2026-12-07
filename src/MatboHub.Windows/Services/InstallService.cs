@@ -18,6 +18,8 @@ public sealed class InstallResult
     public string Folder { get; init; } = "";
     public string ExePath { get; init; } = "";
     public bool Cancelled { get; init; }
+    /// <summary>A short name for what went wrong, so the page can say it in its own language.</summary>
+    public string Code { get; init; } = "";
 }
 
 /// <summary>
@@ -106,7 +108,7 @@ public static class InstallService
         var exe = Environment.ProcessPath;
         if (string.IsNullOrEmpty(exe) || !exe.EndsWith("MatboHub.exe", StringComparison.OrdinalIgnoreCase))
         {
-            return new InstallResult { Message = "Could not find the Hub executable to elevate" };
+            return new InstallResult { Message = "Could not find the Hub executable to elevate", Code = "elevate_not_found" };
         }
 
         try { if (File.Exists(ResultFile)) File.Delete(ResultFile); } catch { }
@@ -126,13 +128,13 @@ public static class InstallService
             using var process = Process.Start(startInfo);
             if (process is null)
             {
-                return new InstallResult { Message = "Windows did not start the elevated process" };
+                return new InstallResult { Message = "Windows did not start the elevated process", Code = "elevate_not_started" };
             }
 
             Log.Info($"Install: waiting for the elevated process (pid {process.Id})");
             if (!process.WaitForExit(10 * 60 * 1000))
             {
-                return new InstallResult { Message = "The elevated install did not finish within ten minutes" };
+                return new InstallResult { Message = "The elevated install did not finish within ten minutes", Code = "elevate_timeout" };
             }
 
             Log.Info($"Install: elevated process exited with {process.ExitCode}");
@@ -141,7 +143,7 @@ public static class InstallService
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
             Log.Info("Install: the user cancelled the permission prompt");
-            return new InstallResult { Cancelled = true, Message = "The install was cancelled at the Windows permission prompt" };
+            return new InstallResult { Cancelled = true, Message = "The install was cancelled at the Windows permission prompt", Code = "prompt_cancelled" };
         }
         catch (Exception ex)
         {
@@ -230,7 +232,7 @@ public static class InstallService
             if (string.IsNullOrEmpty(expectedSha) || !string.Equals(actual, expectedSha, StringComparison.OrdinalIgnoreCase))
             {
                 Log.Warn($"Install: hash changed before install. expected {expectedSha}, got {actual}");
-                return new InstallResult { Message = "The file changed after it was checked, so it was not installed" };
+                return new InstallResult { Message = "The file changed after it was checked, so it was not installed", Code = "file_changed" };
             }
 
             var root = AppRoot(id);
@@ -263,7 +265,7 @@ public static class InstallService
                 {
                     try { Directory.Delete(staging, true); } catch (Exception) { /* cleaned on the next try */ }
                     Log.Warn($"Install: the existing {id} {version} folder is in use ({ex.GetType().Name})");
-                    return new InstallResult { Message = "This version is open right now. Close it and try again" };
+                    return new InstallResult { Message = "This version is open right now. Close it and try again", Code = "version_running" };
                 }
             }
             Directory.Move(staging, target);
@@ -273,7 +275,7 @@ public static class InstallService
             if (exe is null)
             {
                 Directory.Delete(target, true);
-                return new InstallResult { Message = "The zip contains no .exe file" };
+                return new InstallResult { Message = "The zip contains no .exe file", Code = "zip_no_exe" };
             }
 
             var all = InstalledStore.Load();
@@ -308,7 +310,7 @@ public static class InstallService
         catch (UnauthorizedAccessException ex)
         {
             Log.Error($"Install: access denied for {id}", ex);
-            return new InstallResult { Message = "Windows refused the write to Program Files" };
+            return new InstallResult { Message = "Windows refused the write to Program Files", Code = "program_files_refused" };
         }
         catch (Exception ex)
         {
@@ -733,7 +735,7 @@ public static class InstallService
         {
             if (!File.Exists(ResultFile))
             {
-                return new InstallResult { Message = "The elevated process left no result behind" };
+                return new InstallResult { Message = "The elevated process left no result behind", Code = "elevated_no_result" };
             }
 
             var lines = File.ReadAllLines(ResultFile);
@@ -754,7 +756,7 @@ public static class InstallService
         catch (Exception ex)
         {
             Log.Error("Install: could not read the result file", ex);
-            return new InstallResult { Message = "Could not read the result of the elevated install" };
+            return new InstallResult { Message = "Could not read the result of the elevated install", Code = "elevated_result_unreadable" };
         }
     }
 
@@ -769,7 +771,7 @@ public static class InstallService
             var all = InstalledStore.Load();
             if (!all.TryGetValue(id, out var state) || string.IsNullOrEmpty(state.PreviousVersion))
             {
-                return new InstallResult { Message = "There is no earlier version to go back to" };
+                return new InstallResult { Message = "There is no earlier version to go back to", Code = "no_earlier_version" };
             }
 
             var folder = VersionFolder(id, state.PreviousVersion);
@@ -781,7 +783,7 @@ public static class InstallService
             var exe = FindExe(folder, id);
             if (exe is null)
             {
-                return new InstallResult { Message = "The earlier version folder has no .exe file" };
+                return new InstallResult { Message = "The earlier version folder has no .exe file", Code = "earlier_no_exe" };
             }
 
             var currentVersion = state.Version;

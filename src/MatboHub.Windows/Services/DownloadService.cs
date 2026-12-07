@@ -17,6 +17,8 @@ public sealed class DownloadResult
     public string Message { get; init; } = "";
     public string Sha256 { get; init; } = "";
     public string? FilePath { get; init; }
+    /// <summary>A short name for what went wrong, so the page can say it in its own language.</summary>
+    public string Code { get; init; } = "";
 }
 
 /// <summary>
@@ -57,7 +59,7 @@ public static class DownloadService
 
             if (string.IsNullOrEmpty(expected))
             {
-                return new DownloadResult { Message = "This release publishes no checksum, so it will not be installed" };
+                return new DownloadResult { Message = "This release publishes no checksum, so it will not be installed", Code = "no_checksum" };
             }
 
             LoadState(statePath, asset, expected);
