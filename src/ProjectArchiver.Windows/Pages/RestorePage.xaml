@@ -62,8 +62,24 @@
             <ProgressBar x:Name="Bar" Minimum="0" Maximum="100" Visibility="Collapsed" />
             <TextBlock x:Name="StatusText" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
 
-            <Button x:Name="StartButton" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left"
-                    Click="Start_Click" />
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <Button x:Name="StartButton" Style="{StaticResource PrimaryButtonStyle}" Click="Start_Click" />
+                <Button x:Name="OpenButton" Style="{StaticResource SecondaryButtonStyle}" Click="Open_Click"
+                        Visibility="Collapsed" />
+            </StackPanel>
+
+            <Border Style="{StaticResource RowStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="CheckButton" Grid.Column="0" Style="{StaticResource SecondaryButtonStyle}"
+                            Click="Check_Click" />
+                    <TextBlock x:Name="CheckResult" Grid.Column="1" Style="{StaticResource CaptionText}"
+                               VerticalAlignment="Center" TextWrapping="Wrap" />
+                </Grid>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

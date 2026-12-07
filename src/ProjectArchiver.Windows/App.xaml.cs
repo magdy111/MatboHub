@@ -47,6 +47,9 @@ public partial class App : Application
         AppLog.Info("app started");
         Notify.Register();
 
+        // The tray icon is optional: if Windows refuses it the app still runs and X still ends it.
+        TrayIcon.Start();
+
         Words.Lang = AppLog.CurrentSettings().Lang == "en" ? "en" : "ar";
 
         Shell = new MainWindow();
@@ -56,6 +59,7 @@ public partial class App : Application
     public static void Quit()
     {
         Quitting = true;
+        try { TrayIcon.Current?.Dispose(); } catch { /* already gone */ }
         try { _single?.ReleaseMutex(); } catch { /* not held */ }
         try { Current.Exit(); } catch { Environment.Exit(0); }
     }

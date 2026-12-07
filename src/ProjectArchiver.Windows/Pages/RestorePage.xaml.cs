@@ -11,6 +11,9 @@ public sealed partial class RestorePage : Page
     private string? _archive;
     private string? _folder;
     private bool _running;
+    private string? _restored;
+    private string? _restoredKind;
+    private string? _restoredApp;
 
     public RestorePage()
     {
@@ -31,6 +34,8 @@ public sealed partial class RestorePage : Page
         FolderLabel.Text = Words.T("folder");
         NoteText.Text = Words.T("keepOriginal");
         StartButton.Content = Words.T("startRestore");
+        OpenButton.Content = Words.Rtl ? "افتح المشروع" : "Open the project";
+        CheckButton.Content = Words.Rtl ? "تحقق من الأرشيف" : "Check the archive";
         if (ArchiveValue.Text.Length == 0) ArchiveValue.Text = Words.T("notChosen");
         if (FolderValue.Text.Length == 0) FolderValue.Text = Words.T("notChosen");
     }
@@ -171,6 +176,12 @@ public sealed partial class RestorePage : Page
                 result.Written, result.MediaFolder);
             Remember();
             Notify.Restored(result.Written, result.MediaFolder ?? "");
+
+            // The restored project is the thing he actually wants to open next.
+            _restored = result.Project;
+            _restoredKind = result.Kind;
+            _restoredApp = result.App;
+            OpenButton.Visibility = _restored != null ? Visibility.Visible : Visibility.Collapsed;
         }
         catch (ArchiveException ex)
         {
@@ -230,6 +241,64 @@ public sealed partial class RestorePage : Page
             ContentDialogResult.Secondary => "replace",
             _ => null,
         };
+    }
+
+    private async void Open_Click(object sender, RoutedEventArgs e)
+    {
+        if (_restored == null) return;
+        await Host.OpenAsync(XamlRoot, _restored, _restoredKind ?? "", _restoredApp ?? "");
+    }
+
+    /// <summary>
+    /// The deep check: every byte in the archive hashed against the manifest. It is the same work
+    /// a run does after writing, pointed at an archive he already has, because a copy that sat on
+    /// a drive for a year is exactly the copy he needs to be sure of.
+    /// </summary>
+    private async void Check_Click(object sender, RoutedEventArgs e)
+    {
+        if (_running) return;
+        if (_archive == null) { CheckResult.Text = Words.T("nothingToDo"); return; }
+
+        _running = true;
+        CheckButton.IsEnabled = false;
+        CheckResult.Text = Words.T("running");
+
+        try
+        {
+            var path = _archive;
+            var manifest = await Task.Run(() => ArchiveEngine.ReadManifestAsync(path));
+            var verify = await Task.Run(() => ArchiveEngine.VerifyAsync(path));
+
+            var bytes = manifest.Media.Sum(m => m.Size);
+            CheckResult.Text = verify.Ok
+                ? string.Format(
+                    Words.Rtl
+                        ? "سليم: {0} ملفاً، {1}، وكل بصمة تطابق. المشروع: {2}"
+                        : "Intact: {0} files, {1}, every hash matches. Project: {2}",
+                    manifest.Media.Count, Sizes.Of(bytes), manifest.Project)
+                : string.Format(
+                    Words.Rtl
+                        ? "تالف: {0} عنصراً لا يطابق بصمته."
+                        : "Damaged: {0} entries do not match their hash.",
+                    verify.Bad.Count);
+
+            AppLog.Info("check: " + (verify.Ok ? "clean" : "failed " + verify.Bad.Count));
+        }
+        catch (ArchiveException ex)
+        {
+            CheckResult.Text = ex.Code == "NOT_AN_ARCHIVE"
+                ? (Words.Rtl ? "هذا الملف ليس أرشيفاً من هذا التطبيق." : "That file is not an archive from this app.")
+                : ex.Message;
+        }
+        catch (Exception ex)
+        {
+            CheckResult.Text = ex.Message;
+        }
+        finally
+        {
+            _running = false;
+            CheckButton.IsEnabled = true;
+        }
     }
 
     /// <summary>Keeps the archive at the top of his list, the way the Electron build does.</summary>

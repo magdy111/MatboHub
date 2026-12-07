@@ -30,8 +30,28 @@ public sealed partial class MainWindow : Window
 
         Activated += OnFirstActivated;
 
-        // Until the tray icon exists (next stage) the X is the end of the app. Once it does, X
-        // hides the window and the tray's Exit is the only thing that stops it.
+        // With a tray icon, X puts the window away and the tray's Exit is what really stops the
+        // app, so a long copy is not ended by a stray click. Without one - a machine that refused
+        // the icon - X has to keep meaning what it looks like it means.
+        AppWindow.Closing += (_, args) =>
+        {
+            if (App.Quitting) return;
+            if (TrayIcon.Current?.Active != true) return;
+
+            args.Cancel = true;
+            try
+            {
+                AppWindow.Hide();
+                AppLog.Info("window: closed to the tray, still running");
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn("window: could not hide to the tray (" + ex.Message + ")");
+                App.Quitting = true;
+                App.Quit();
+            }
+        };
+
         Closed += (_, _) =>
         {
             if (!App.Quitting) App.Quit();
