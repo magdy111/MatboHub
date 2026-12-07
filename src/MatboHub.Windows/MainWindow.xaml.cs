@@ -88,6 +88,11 @@ public sealed partial class MainWindow : Window
                 _depth = depth;
             }
         };
+        // The shared UI, if this build ships one. The XAML tree is hidden before the web view
+        // starts, so the window never flashes the old UI on its way to the new one; a start that
+        // fails puts the XAML Hub back and the reason goes to the log.
+        if (SharedUi.Available) _ = StartSharedUiAsync();
+
         Localization.Changed += (_, _) => OnLanguageChanged();
         App.Updates.StateChanged += (_, _) => DispatcherQueue.TryEnqueue(UpdateCheckState);
         App.Updates.StateChanged += (_, _) => DispatcherQueue.TryEnqueue(UpdateRestartNote);
@@ -193,6 +198,43 @@ public sealed partial class MainWindow : Window
     }
 
     public void ShowSettings() => Navigate("settings");
+
+    /// <summary>
+    /// Hands the window to the shared UI. Everything the XAML tree draws is hidden, not removed:
+    /// a web view that cannot start (no runtime, no ui folder) leaves the Hub exactly as it was.
+    /// </summary>
+    private async System.Threading.Tasks.Task StartSharedUiAsync()
+    {
+        HideXamlUi();
+
+        if (await SharedUi.AttachAsync(SharedUiView, this))
+        {
+            SharedUiView.Visibility = Visibility.Visible;
+            Log.Info("MainWindow: the shared UI is up");
+            return;
+        }
+
+        ShowXamlUi();
+        Log.Warn("MainWindow: the shared UI did not start, keeping the XAML Hub");
+    }
+
+    private void HideXamlUi()
+    {
+        foreach (var child in RootGrid.Children)
+        {
+            if (!ReferenceEquals(child, SharedUiView)) child.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void ShowXamlUi()
+    {
+        foreach (var child in RootGrid.Children)
+        {
+            if (!ReferenceEquals(child, SharedUiView)) child.Visibility = Visibility.Visible;
+        }
+
+        SharedUiView.Visibility = Visibility.Collapsed;
+    }
 
     private void OnClosed(object sender, WindowEventArgs args)
     {

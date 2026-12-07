@@ -1,0 +1,279 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Threading.Tasks;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.Web.WebView2.Core;
+
+namespace MatboHub.Services;
+
+/// <summary>
+/// The Windows side of the shared UI: a WebView2 that loads the same /ui the Mac loads,
+/// and the bridge that answers it. Contract hub.bridge.v1 - the UI refuses a shell that
+/// does not carry it, and this refuses a UI that asks for something it does not know.
+///
+/// The web view is served from a virtual host (https://hub.local/) rather than file://,
+/// the way the Mac serves the same files from app://, so the pages get a real origin.
+/// </summary>
+public static class SharedUi
+{
+    public const string Contract = "hub.bridge.v1";
+    private const string Host = "hub.local";
+
+    private static WebView2? _web;
+    private static Window? _window;
+    private static bool _ready;
+
+    /// <summary>The folder holding the shared UI, or null when this build did not ship one.</summary>
+    public static string? Folder
+    {
+        get
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "ui");
+            return File.Exists(Path.Combine(path, "index.html")) ? path : null;
+        }
+    }
+
+    public static bool Available => Folder is not null;
+
+    /// <summary>Hands the shared UI the whole window. Returns false to leave the XAML UI in place.</summary>
+    public static async Task<bool> AttachAsync(WebView2 web, Window window)
+    {
+        var folder = Folder;
+        if (folder is null)
+        {
+            Log.Info("No ui/ folder beside the app, keeping the XAML UI");
+            return false;
+        }
+
+        _web = web;
+        _window = window;
+
+        try
+        {
+            await web.EnsureCoreWebView2Async();
+
+            var core = web.CoreWebView2;
+            core.Settings.AreDefaultContextMenusEnabled = false;
+            core.Settings.IsStatusBarEnabled = false;
+            core.Settings.AreDevToolsEnabled = false;
+
+            // The same two values the Mac shell sets: one root class and the title bar inset.
+            // Everything else in the UI is identical on both platforms.
+            core.SetVirtualHostNameToFolderMapping(Host, folder, CoreWebView2HostResourceAccessKind.DenyCors);
+
+            core.WebMessageReceived += OnMessage;
+            core.NavigationCompleted += (_, args) =>
+            {
+                if (!args.IsSuccess)
+                {
+                    Log.Error("The shared UI did not load: " + args.WebErrorStatus);
+                    return;
+                }
+
+                _ready = true;
+                Post(new JsonObject
+                {
+                    ["event"] = "shell:hello",
+                    ["data"] = new JsonObject
+                    {
+                        ["bridge"] = Contract,
+                        ["platform"] = "windows",
+                        ["version"] = typeof(App).Assembly.GetName().Version?.ToString() ?? ""
+                    }
+                });
+            };
+
+            TransferService.Changed += OnTransferChanged;
+
+            core.Navigate($"https://{Host}/index.html");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            // No WebView2 runtime, or a profile that cannot be created: the XAML UI stays,
+            // and the reason is in the log rather than in a window that will not open.
+            Log.Error("Could not start the shared UI", ex);
+            _web = null;
+            return false;
+        }
+    }
+
+    private static void Post(JsonObject message)
+    {
+        try { _web?.CoreWebView2?.PostWebMessageAsJson(message.ToJsonString()); }
+        catch (Exception ex) { Log.Error("Could not post to the shared UI", ex); }
+    }
+
+    private static void OnTransferChanged()
+    {
+        if (!_ready) return;
+        var state = TransferService.Current;
+        if (state is null) return;
+
+        Post(new JsonObject
+        {
+            ["event"] = "transfer:progress",
+            ["data"] = TransferJson(state)
+        });
+    }
+
+    private static JsonObject TransferJson(TransferState state) => new()
+    {
+        ["id"] = state.AppId,
+        ["title"] = state.AppName,
+        ["percent"] = Math.Round(state.Fraction * 100),
+        ["moved"] = Size(state.BytesDone),
+        ["total"] = Size(state.Total),
+        ["rate"] = Size((long)state.BytesPerSecond),
+        ["stage"] = state.Stage.ToString(),
+        ["running"] = state.Running
+    };
+
+    private static string Size(long bytes)
+    {
+        string[] units = { "B", "KB", "MB", "GB" };
+        double value = bytes;
+        var unit = 0;
+        while (value >= 1024 && unit < units.Length - 1) { value /= 1024; unit++; }
+        return unit == 0 ? $"{value:0} {units[unit]}" : $"{value:0.#} {units[unit]}";
+    }
+
+    private static void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
+    {
+        JsonObject? message;
+        try { message = JsonNode.Parse(args.WebMessageAsJson) as JsonObject; }
+        catch { return; }
+
+        if (message is null) return;
+
+        var id = message["id"]?.GetValue<string>();
+        var method = message["method"]?.GetValue<string>() ?? "";
+        var parameters = message["params"] as JsonObject ?? new JsonObject();
+
+        if (id is null) return;
+
+        try
+        {
+            var result = Dispatch(method, parameters);
+            Post(new JsonObject { ["id"] = id, ["result"] = result });
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Shared UI asked for {method} and it failed", ex);
+            Post(new JsonObject { ["id"] = id, ["error"] = ex.Message });
+        }
+    }
+
+    private static JsonNode? Dispatch(string method, JsonObject p)
+    {
+        switch (method)
+        {
+            case "shell:metrics":
+                return new JsonObject
+                {
+                    ["platform"] = "windows",
+                    ["titlebarInset"] = 0,
+                    ["minimumWidth"] = 1100,
+                    ["minimumHeight"] = 760
+                };
+
+            case "settings:get":
+            {
+                var settings = SettingsStore.Load();
+                return new JsonObject
+                {
+                    ["theme"] = settings.Theme,
+                    ["lang"] = settings.Language,
+                    ["animation"] = settings.HubAnimation
+                };
+            }
+
+            case "settings:set":
+            {
+                var settings = SettingsStore.Load();
+                if (p["theme"]?.GetValue<string>() is { Length: > 0 } theme) settings.Theme = theme;
+                if (p["lang"]?.GetValue<string>() is { Length: > 0 } lang) settings.Language = lang;
+                if (p["animation"] is JsonNode animation) settings.HubAnimation = animation.GetValue<bool>();
+                SettingsStore.Save(settings);
+                return new JsonObject { ["saved"] = true };
+            }
+
+            case "catalog:rows":
+                return new JsonObject { ["rows"] = Rows() };
+
+            case "transfer:list":
+            {
+                var list = new JsonArray();
+                if (TransferService.Current is { } current) list.Add(TransferJson(current));
+                return new JsonObject { ["transfers"] = list };
+            }
+
+            case "app:install":
+                // The install path still runs through the XAML app page, which owns the
+                // release lookup and the elevation handshake. The shared UI reports it
+                // rather than pretending to install.
+                throw new InvalidOperationException("installing from the shared UI is not wired yet");
+
+            case "window:minimize":
+                if (_window?.AppWindow is { } min) min.Minimize();
+                return new JsonObject { ["ok"] = true };
+
+            case "window:maximize":
+                if (_window?.AppWindow is { } max)
+                    max.SetPresenter(max.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Maximized }
+                        ? new Microsoft.UI.Windowing.OverlappedPresenter()
+                        : Microsoft.UI.Windowing.OverlappedPresenter.CreateMaximized());
+                return new JsonObject { ["ok"] = true };
+
+            case "window:close":
+                _window?.Close();
+                return new JsonObject { ["ok"] = true };
+
+            default:
+                throw new InvalidOperationException($"unknown method {method}");
+        }
+    }
+
+    private static JsonArray Rows()
+    {
+        var rows = new JsonArray();
+
+        foreach (var row in App.Updates.Rows)
+        {
+            var icon = Local("img/" + row.Id + "-256.png") ?? row.IconUrl;
+            rows.Add(new JsonObject
+            {
+                ["id"] = row.Id,
+                ["title"] = row.Title,
+                ["subtitle"] = row.Description,
+                ["description"] = row.DescriptionLong,
+                ["icon"] = icon,
+                ["card"] = Local("img/" + row.Id + "-card.png") ?? row.CardUrl,
+                ["hero"] = Local("img/" + row.Id + "-hero.png") ?? row.HeroCardUrl,
+                ["version"] = row.AvailableVersion,
+                ["installed"] = row.InstalledVersion,
+                ["update"] = row.HasUpdate,
+                ["canInstall"] = row.CanInstall,
+                ["size"] = row.Size > 0 ? Size(row.Size) : "",
+                ["notes"] = row.Notes
+            });
+        }
+
+        return rows;
+    }
+
+    /// <summary>A file that ships inside ui/, addressed from the page's own origin.</summary>
+    private static string? Local(string relative)
+    {
+        var folder = Folder;
+        if (folder is null) return null;
+        return File.Exists(Path.Combine(folder, relative.Replace('/', Path.DirectorySeparatorChar)))
+            ? relative
+            : null;
+    }
+}

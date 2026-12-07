@@ -1,0 +1,69 @@
+/*
+  The Hub's motion, measured from the reference clip (BBpHarS4GH) and then slowed
+  until it can be seen: one curve, five timings, nothing that snaps.
+
+  The page arrives as a heavy blurred ghost in the centre, growing from about a
+  quarter of its size to nearly full while the blur goes from eighteen pixels to
+  nothing. A card that becomes a page is one continuous morph, done by the
+  browser's view transitions rather than by hand.
+*/
+:root {
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --motion-hover: 350ms;
+  --motion-page: 470ms;
+  --motion-reveal: 500ms;
+  --motion-stagger: 110ms;
+  --motion-intro: 1500ms;
+  --motion-press: 160ms;
+  --ghost-blur: 18px;
+  --ghost-scale: .28;
+  --ghost-scale-end: .9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-hover: 1ms;
+    --motion-page: 1ms;
+    --motion-reveal: 1ms;
+    --motion-stagger: 0ms;
+    --motion-intro: 1ms;
+    --motion-press: 1ms;
+    --ghost-blur: 0px;
+    --ghost-scale: 1;
+    --ghost-scale-end: 1;
+  }
+}
+
+/* A page arriving: the ghost. The blur closes as the size grows. */
+@keyframes page-in-ghost {
+  0%   { opacity: 0; filter: blur(var(--ghost-blur)); transform: scale(var(--ghost-scale)); }
+  10%  { opacity: 1; }
+  78%  { filter: blur(0); transform: scale(var(--ghost-scale-end)); }
+  100% { filter: blur(0); transform: scale(1); opacity: 1; }
+}
+
+.page { animation: page-in-ghost var(--motion-page) var(--ease) both; }
+
+/* Anything that appears lands the same way, one after another down a list. */
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(14px) scale(.985); }
+  to   { opacity: 1; transform: none; }
+}
+
+.reveal { animation: reveal var(--motion-reveal) var(--ease) both; animation-delay: calc(var(--i, 0) * var(--motion-stagger)); }
+
+/* Nothing snaps into a new geometry: a reflow travels. */
+.card, .row, .hero, .chip, .bar { transition: transform var(--motion-page) var(--ease), width var(--motion-page) var(--ease), height var(--motion-page) var(--ease); }
+
+/* The card that becomes the page, and the intro. */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--motion-page); }
+::view-transition-group(card-art) { animation-duration: var(--motion-page); }
+::view-transition-group(page-hero) { animation-duration: var(--motion-page); }
+
+@keyframes intro {
+  0% { opacity: 0; transform: scale(.86); }
+  18% { opacity: 1; transform: scale(1); }
+  62% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.04); }
+}
+.intro { animation: intro var(--motion-intro) var(--ease) both; }

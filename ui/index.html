@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" class="platform-windows">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MatboHub</title>
+  <link rel="stylesheet" href="fonts/inter.css" />
+  <link rel="stylesheet" href="fonts/plex.css" />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/motion.css" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <div id="frame">
+    <header id="titlebar">
+      <!-- No traffic lights are drawn here: the frame is native on both platforms and the
+           shell reserves its own space with --titlebar-inset. -->
+      <div class="title">MatboHub</div>
+      <div class="search"><input id="search" type="search" placeholder="Search apps" /></div>
+    </header>
+
+    <aside id="sidebar">
+      <nav id="rail"></nav>
+      <div class="rail-foot" id="rail-foot"></div>
+    </aside>
+
+    <main id="view"></main>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

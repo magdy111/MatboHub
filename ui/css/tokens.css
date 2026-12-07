@@ -1,0 +1,76 @@
+/*
+  The Hub's design values, in one place, measured from the approved walkthrough.
+  Both shells read this file and neither may override it: the Mac is the reference
+  and Windows mirrors it, so a value that changes here changes on both.
+*/
+:root {
+  /* The window */
+  --titlebar-height: 44px;
+  --titlebar-inset: 0px;        /* set by the shell: room for real traffic lights on the Mac */
+  --sidebar-width: 240px;
+  --min-width: 1100px;
+  --min-height: 760px;
+
+  /* Space */
+  --pad: 28px;
+  --gap: 20px;
+  --gap-lg: 28px;
+  --radius-card: 16px;
+  --radius-hero: 18px;
+  --radius-chip: 999px;
+
+  /* Type: Inter for Latin, IBM Plex Sans Arabic for Arabic, both self-hosted */
+  --font-ui: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-ar: "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
+  --fs-display: 28px;
+  --fs-head: 22px;
+  --fs-title: 17px;
+  --fs-body: 14px;
+  --fs-small: 12.5px;
+  --fs-tiny: 11px;
+  --lh-tight: 1.22;
+  --lh-body: 1.5;
+
+  /* The two columns start here; below it the rows fall to one */
+  --two-up: 1180px;
+}
+
+html[lang="ar"] { --font-ui: var(--font-ar); }
+
+/* Dark: the palette the Hub has shipped since 0.1.50 */
+[data-theme="dark"] {
+  --bg: #1E1E1E;
+  --surface: #242424;
+  --card: #2A2A2A;
+  --border: #333333;
+  --divider: #2E2E2E;
+  --text: #F2F0ED;
+  --text-muted: #A7A7A7;
+  --text-dim: #8A8A8A;
+  --accent: #C8703D;
+  --accent-ink: #1A1208;
+  --button-face: #FFFFFF;
+  --button-ink: #1B1B1B;
+  --danger-surface: #4A2A26;
+  --danger-text: #FFAA9D;
+  --shadow-card: 0 10px 26px rgba(0, 0, 0, .38);
+}
+
+/* Light: the same design with the page turned over */
+[data-theme="light"] {
+  --bg: #F7F5F2;
+  --surface: #FFFFFF;
+  --card: #FFFFFF;
+  --border: #E2DCD3;
+  --divider: #EDE8E1;
+  --text: #1A1815;
+  --text-muted: #5E5850;
+  --text-dim: #8A8378;
+  --accent: #B4531F;
+  --accent-ink: #FFFFFF;
+  --button-face: #1A1815;
+  --button-ink: #FFFFFF;
+  --danger-surface: #FBE9E6;
+  --danger-text: #9E2B1E;
+  --shadow-card: 0 8px 22px rgba(26, 24, 21, .10);
+}

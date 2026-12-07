@@ -1,0 +1,6 @@
+{
+  "name": "MatboHub UI",
+  "version": "0.1.0",
+  "bridge": "hub.bridge.v1",
+  "entry": "index.html"
+}

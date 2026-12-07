@@ -145,6 +145,13 @@
                 <Frame x:Name="ContentFrame" Grid.Row="2" />
             </Grid>
         </Grid>
+        <!-- The shared UI. It is the same /ui the Mac loads, served from a virtual host so the
+             pages get a real origin; the XAML UI below stays in the tree, hidden, until the
+             shared one has loaded. If the web view cannot start (no runtime, no ui folder) it
+             stays collapsed and the window is the XAML Hub it has always been. -->
+        <WebView2 x:Name="SharedUiView" Grid.RowSpan="2" Visibility="Collapsed"
+                  DefaultBackgroundColor="Transparent" />
+
         <Grid x:Name="IntroLayer" Grid.RowSpan="2" IsHitTestVisible="False" Opacity="0" Background="#E6101214">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
                 <Border x:Name="IntroMark" Width="96" Height="96" CornerRadius="22" HorizontalAlignment="Center" />
