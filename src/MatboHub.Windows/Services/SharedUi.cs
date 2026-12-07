@@ -412,8 +412,11 @@ public static class SharedUi
             case "settings:get":
             {
                 var settings = SettingsStore.Load();
+                // The page reads and writes `palette`, the name the Mac answers. `theme` is
+                // kept beside it so nothing that already reads this stays broken.
                 return new JsonObject
                 {
+                    ["palette"] = settings.Theme,
                     ["theme"] = settings.Theme,
                     ["lang"] = settings.Language,
                     ["animation"] = settings.HubAnimation,
@@ -424,7 +427,7 @@ public static class SharedUi
             case "settings:set":
             {
                 var settings = SettingsStore.Load();
-                if (p["theme"]?.GetValue<string>() is { Length: > 0 } theme) settings.Theme = theme;
+                if ((p["palette"] ?? p["theme"])?.GetValue<string>() is { Length: > 0 } theme) settings.Theme = theme;
                 if (p["lang"]?.GetValue<string>() is { Length: > 0 } lang) settings.Language = lang;
                 if (p["animation"] is JsonNode animation) settings.HubAnimation = animation.GetValue<bool>();
                 if (p["autoReport"] is JsonNode autoReport) settings.AutoReport = autoReport.GetValue<bool>();
@@ -497,10 +500,14 @@ public static class SharedUi
                 StartCheck();
                 return new JsonObject { ["started"] = true };
 
+            // The page spells these the way the Mac does - minimise, maximise - and the Windows
+            // shell used the other spelling, so both window buttons were dead. Both are taken.
+            case "window:minimise":
             case "window:minimize":
                 if (_window?.AppWindow?.Presenter is Microsoft.UI.Windowing.OverlappedPresenter min) min.Minimize();
                 return new JsonObject { ["ok"] = true };
 
+            case "window:maximise":
             case "window:maximize":
                 if (_window?.AppWindow?.Presenter is Microsoft.UI.Windowing.OverlappedPresenter max)
                 {
