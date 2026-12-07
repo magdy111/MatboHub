@@ -664,6 +664,9 @@ public static class ReleasesClient
         public string NotesAr { get; set; } = "";
         public string Published { get; set; } = "";
         public string Asset { get; set; } = "";
+
+        /// <summary>The patch update for this platform, when the release published one.</summary>
+        public CatalogDelta? Delta { get; set; }
         public long Size { get; set; }
         public string Sha256 { get; set; } = "";
         public string Setup { get; set; } = "";
@@ -696,6 +699,13 @@ public static class ReleasesClient
 
         /// <summary>Per-platform packages. May be absent, and may lack this platform's key.</summary>
         public Dictionary<string, PlatformDownload>? Downloads { get; set; }
+
+        /// <summary>
+        /// The patch update published beside this version's package, when there is one. Absent on
+        /// every entry written before deltas existed, which is why every read of it has to cope
+        /// with null.
+        /// </summary>
+        public CatalogDelta? Delta { get; set; }
         public bool Prerelease { get; set; }
         public string Published { get; set; } = "";
         public string Notes { get; set; } = "";
