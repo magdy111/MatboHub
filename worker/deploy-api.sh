@@ -12,9 +12,11 @@ GH_TOKEN_FILE="${2:?path to a file holding the GitHub token for matbo-hub-logs}"
 
 SCRIPT_NAME="matbo-hub-logs"
 WORKER_JS="$(dirname "$0")/worker.mjs"   # the live Worker; matbo-hub-logs-worker.js is the legacy one
-# Public filter key, not a secret: it ships inside the app too, and the Worker's caps are the protection.
-# It must equal ReportKey in src/MatboHub.Windows/Services/LogReport.cs.
-REPORT_KEY="3c78af211d33a70c879309d379ab8fbc2dfed1e4"
+# The key the apps send in x-report-key. It is not written here: it is a credential, and this
+# repository is public. Pass it in the environment, from the same value the repository's
+# REPORT_KEY Actions secret holds, so the worker and the builds can never disagree:
+#   REPORT_KEY=... ./deploy-api.sh <cf-token-file> <github-token-file>
+REPORT_KEY="${REPORT_KEY:?set REPORT_KEY in the environment before deploying}"
 COMPAT_DATE="2026-01-01"
 API="https://api.cloudflare.com/client/v4"
 
