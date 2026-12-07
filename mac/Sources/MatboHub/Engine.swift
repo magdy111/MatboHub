@@ -122,7 +122,10 @@ final class Engine {
         case "settings:get":
             done(["palette": settings()["palette"] as Any, "lang": settings()["lang"] as Any,
                   "animation": settings()["animate"] as Any, "accent": defaults.string(forKey: "accent") ?? "",
-                  "autoReport": settings()["autoReport"] as Any], nil)
+                  "autoReport": settings()["autoReport"] as Any,
+                  "checkEvery": settings()["checkEvery"] as Any,
+                  "channel": settings()["channel"] as Any,
+                  "followSystem": settings()["followSystem"] as Any], nil)
         case "settings:set":
             saveSettings(args); done(true, nil)
         case "transfer:list":
