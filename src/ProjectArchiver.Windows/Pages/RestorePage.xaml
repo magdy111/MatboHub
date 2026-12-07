@@ -70,18 +70,21 @@
                     <TextBlock x:Name="NoteText" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                 </Border>
 
-                <Border Style="{StaticResource RowStyle}">
-                    <Grid ColumnSpacing="12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Button x:Name="CheckButton" Grid.Column="0" Style="{StaticResource SecondaryButtonStyle}"
-                                Click="Check_Click" />
-                        <TextBlock x:Name="CheckResult" Grid.Column="1" Style="{StaticResource CaptionText}"
-                                   VerticalAlignment="Center" TextWrapping="Wrap" />
-                    </Grid>
-                </Border>
+                <!-- No card around this one: a card holding a single button read as an empty box.
+                     It is a row with a line saying what the check is for. -->
+                <Grid ColumnSpacing="12" Margin="0,2,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="CheckButton" Grid.Column="0" Style="{StaticResource SecondaryButtonStyle}"
+                            VerticalAlignment="Top" Click="Check_Click" />
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock x:Name="CheckHint" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                   Foreground="{StaticResource MutedBrush}" />
+                        <TextBlock x:Name="CheckResult" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
             </StackPanel>
         </ScrollViewer>
 

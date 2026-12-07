@@ -37,6 +37,7 @@ public sealed partial class RestorePage : Page
         StartButton.Content = Words.T("startRestore");
         OpenButton.Content = Words.Rtl ? "افتح المشروع" : "Open the project";
         CheckButton.Content = Words.Rtl ? "تحقق من الأرشيف" : "Check the archive";
+        CheckHint.Text = Words.T("checkHint");
         if (ArchiveValue.Text.Length == 0) ArchiveValue.Text = Words.T("notChosen");
         if (FolderValue.Text.Length == 0) FolderValue.Text = Words.T("notChosen");
     }
@@ -127,7 +128,7 @@ public sealed partial class RestorePage : Page
             var manifest = await Task.Run(() => ArchiveEngine.ReadManifestAsync(path));
             var bytes = manifest.Media.Sum(m => m.Size);
             var name = Path.GetFileNameWithoutExtension(manifest.Project);
-            var count = manifest.Media.Count + " " + Words.T("files");
+            var count = manifest.Media.Count + " " + Words.T("filesCount");
             var size = Bytes(bytes);
 
             // Each part is isolated and the line is marked right-to-left, so Arabic keeps the order

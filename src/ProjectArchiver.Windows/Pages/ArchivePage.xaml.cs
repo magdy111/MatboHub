@@ -342,9 +342,14 @@ public sealed partial class ArchivePage : Page
 
     private static string Duration(int seconds)
     {
-        if (seconds < 60) return seconds + "s";
-        if (seconds < 3600) return (seconds / 60) + "m";
-        return (seconds / 3600) + "h " + (seconds % 3600 / 60) + "m";
+        // The units are words, not Latin letters: "0s" in an Arabic sentence reads as a leftover.
+        var s = Words.T("unitSeconds");
+        var m = Words.T("unitMinutes");
+        var h = Words.T("unitHours");
+
+        if (seconds < 60) return seconds + " " + s;
+        if (seconds < 3600) return (seconds / 60) + " " + m;
+        return (seconds / 3600) + " " + h + " " + (seconds % 3600 / 60) + " " + m;
     }
 
     private void Protect_Click(object sender, RoutedEventArgs e)
