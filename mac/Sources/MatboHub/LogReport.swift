@@ -181,7 +181,12 @@ enum LogReport {
         let name = appName.replacingOccurrences(of: " ", with: "-")
         let url = folder.appendingPathComponent("report-\(name)-\(stamp.string(from: Date())).txt")
         let text = "\(summary)\n\nLog:\n\(log)\n"
-        try? text.write(to: url, atomically: true, encoding: .utf8)
+        do {
+            try text.write(to: url, atomically: true, encoding: .utf8)
+        } catch {
+            Log.error("report: the copy on disk could not be written", error)
+            return ""
+        }
         return url.path
     }
 }

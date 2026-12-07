@@ -40,15 +40,26 @@ enum Log {
     private static func write(_ level: String, _ message: String) {
         let line = "\(stamp.string(from: Date())) [\(level)] \(oneLine(message))\n"
         queue.async {
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            } catch {
+                // The one thing the log cannot do is log itself, so this goes to the system log
+                // where a crash report still carries it.
+                NSLog("MatboHub log: the log folder could not be made: \(error.localizedDescription)")
+                return
+            }
             rotateIfNeeded()
             guard let data = line.data(using: .utf8) else { return }
-            if let handle = try? FileHandle(forWritingTo: file) {
-                defer { try? handle.close() }
-                _ = try? handle.seekToEnd()
-                try? handle.write(contentsOf: data)
-            } else {
-                try? data.write(to: file)
+            do {
+                if let handle = try? FileHandle(forWritingTo: file) {
+                    defer { try? handle.close() }
+                    _ = try? handle.seekToEnd()
+                    try handle.write(contentsOf: data)
+                } else {
+                    try data.write(to: file)
+                }
+            } catch {
+                NSLog("MatboHub log: a line could not be written: \(error.localizedDescription)")
             }
         }
     }

@@ -27,7 +27,11 @@ final class Engine {
 
     init() {
         loadCatalog()
-        try? installer.prepare()
+        do {
+            try installer.prepare()
+        } catch {
+            Log.error("the app support folder could not be prepared, installs will fail", error)
+        }
         probeInstalled()
         log("engine started, hub \(hubVersion), \(apps.count) apps in the catalog")
         startTimer()

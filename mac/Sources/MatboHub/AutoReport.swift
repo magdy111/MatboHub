@@ -55,8 +55,11 @@ enum AutoReport {
 
     private static func load() -> State {
         var state = State()
-        guard let data = try? Data(contentsOf: stateFile),
-              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return state }
+        guard let data = try? Data(contentsOf: stateFile) else { return state }
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            Log.warn("Auto report: the state file could not be read, starting from nothing")
+            return state
+        }
         state.sent = object["sent"] as? [[String: Any]] ?? []
         state.pending = object["pending"] as? [[String: Any]] ?? []
         state.dropped = object["dropped"] as? [String] ?? []
@@ -68,8 +71,15 @@ enum AutoReport {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let object: [String: Any] = ["sent": state.sent, "pending": state.pending,
                                      "dropped": state.dropped, "cooldownUntil": state.cooldownUntil]
-        guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted]) else { return }
-        try? data.write(to: stateFile)
+        guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted]) else {
+            Log.error("Auto report: the state could not be encoded")
+            return
+        }
+        do {
+            try data.write(to: stateFile)
+        } catch {
+            Log.error("Auto report: the state could not be saved, a report may be lost", error)
+        }
     }
 
     /// Called where something failed. Never throws and never holds up the interface.
