@@ -260,7 +260,8 @@ public static class SharedUi
                 ["update"] = row.HasUpdate,
                 ["canInstall"] = row.CanInstall,
                 ["size"] = row.Size > 0 ? Size(row.Size) : "",
-                ["notes"] = row.Notes
+                ["notes"] = row.Notes,
+                ["notesAr"] = row.NotesAr
             });
         }
 

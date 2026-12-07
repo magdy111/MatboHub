@@ -1,14 +1,24 @@
-/* Two dictionaries, one shape. Arabic is written by a person, not translated word
-   for word, and every key exists in both files. */
-let strings = {};
-let lang = 'en';
+/* Every string in the UI comes from i18n/<lang>.json, and both files carry the same keys.
+   A missing key shows its own name rather than an empty space, so a gap is visible in the
+   picture instead of quietly disappearing. */
+let table = {};
+let current = 'en';
 
-export async function load(next) {
-  lang = next === 'ar' ? 'ar' : 'en';
-  const response = await fetch(`i18n/${lang}.json`);
-  strings = await response.json();
-  document.documentElement.lang = lang;
+export function lang() {
+  return current;
 }
 
-export const t = (key, fallback = '') => strings[key] ?? fallback ?? key;
-export const language = () => lang;
+export async function load(code) {
+  current = code === 'ar' ? 'ar' : 'en';
+  try {
+    const answer = await fetch(`i18n/${current}.json`);
+    table = await answer.json();
+  } catch {
+    table = {};
+  }
+  return current;
+}
+
+export function t(key) {
+  return table[key] ?? key;
+}

@@ -1,44 +1,43 @@
 import { t } from '../i18n.js';
-import { card, sectionHead } from '../components/card.js';
+import { icon } from '../icons.js';
+import { grid } from '../components/card.js';
 
-export function render(rows) {
-  const featured = rows.find(r => r.hero) ?? rows[0];
+export function render(state) {
+  const rows = state.rows;
+  const hero = rows.find(r => r.update) ?? rows[0];
   const updates = rows.filter(r => r.update);
-  const installed = rows.filter(r => r.installed);
+  const installed = rows.filter(r => !r.update);
 
-  // The billboard says one thing: what this app needs. Install, update, or open.
-  const action = !featured.installed
-    ? `${t('card.install')} ${featured.version}`
-    : featured.update ? `${t('card.update')} ${featured.version}` : t('card.open');
+  const dots = rows.map((r, i) =>
+    `<div class="dot${i === 0 ? ' on' : ''}">${i === 0 ? r.title : ''}</div>`).join('');
+
+  const heroAction = hero.update
+    ? `<span class="btn accent" data-install="${hero.id}">${t('update')}</span>`
+    : `<span class="btn accent" data-open="${hero.id}">${t('open')}</span>`;
 
   return `
-  <div class="page">
-    <div class="page-head"><h1>${t('home.title')}</h1></div>
-    <p class="page-sub">${t('home.sub')}</p>
+  <div class="hero">
+    <div class="bg" style="background-image:url(${hero.hero})"></div>
+    <div class="scrim"></div>
+    <div class="arrow l">${icon('chevL', 15, 'mirror')}</div>
+    <div class="arrow r">${icon('chevR', 15, 'mirror')}</div>
+    <div class="body">
+      <div class="eyebrow">${t('eyebrow')}</div>
+      <div class="htitle">${hero.title} ${hero.version}</div>
+      <div class="hsub">${state.settings.lang === 'ar' ? (hero.notesAr ?? hero.notes ?? '') : (hero.notes ?? hero.subtitle ?? '')}</div>
+      <div class="hbtns">${heroAction}<span class="btn glass" data-open="${hero.id}">${t('hero_cta2')}</span></div>
+    </div>
+    <div class="dots">${dots}</div>
+  </div>
 
-    <section class="hero reveal" style="--i:0" data-hero="${featured.id}">
-      <img class="art" src="${featured.hero}" alt="" />
-      <div class="scrim"></div>
-      <button class="nav prev" data-step="-1" aria-label="Previous">‹</button>
-      <button class="nav next" data-step="1" aria-label="Next">›</button>
-      <div class="words">
-        <h2>${featured.title} ${featured.version}</h2>
-        <p>${featured.notes ?? featured.subtitle ?? ''}</p>
-        <div class="actions">
-          <button class="btn primary" ${featured.installed && !featured.update ? `data-open` : `data-install`}="${featured.id}">${action}</button>
-        </div>
-      </div>
-      <div class="dots"><i class="on"></i><i></i><i></i></div>
-    </section>
+  <div class="shead"><h2>${t('sec_updates')}</h2><span class="meta">${updates.length} ${t('apps_word')}</span>
+    <div class="tools">
+      <span class="btn ghost" data-action="check">${icon('refresh', 13)} ${t('check_again')}</span>
+      <span class="btn accent" data-action="update-all">${t('update_all')}</span>
+    </div>
+  </div>
+  ${grid(updates)}
 
-    <section class="section">
-      ${sectionHead(t('home.updates'), updates.length)}
-      <div class="cards">${updates.map((r, i) => card(r, i)).join('')}</div>
-    </section>
-
-    <section class="section">
-      ${sectionHead(t('home.installed'), installed.length)}
-      <div class="cards">${installed.map((r, i) => card(r, i)).join('')}</div>
-    </section>
-  </div>`;
+  <div class="shead"><h2>${t('sec_installed')}</h2><span class="meta">${installed.length} ${t('apps_word')}</span></div>
+  ${grid(installed)}`;
 }

@@ -1,73 +1,91 @@
-import { invoke, on, platform, windowActions } from './bridge.js';
+import { invoke, on, platform } from './bridge.js';
 import { rows, settings as readSettings, transfers } from './data.js';
 import * as i18n from './i18n.js';
+import { icon } from './icons.js';
 import { paintTransfer } from './components/card.js';
 
 import * as home from './pages/home.js';
 import * as apps from './pages/apps.js';
-import * as detail from './pages/detail.js';
+import * as updates from './pages/updates.js';
 import * as themes from './pages/themes.js';
-import * as simple from './pages/simple.js';
+import * as detail from './pages/detail.js';
+import * as settings from './pages/settings.js';
 
-const rail = [
-  { id: 'home', key: 'rail.home' },
-  { id: 'apps', key: 'rail.apps' },
-  { id: 'updates', key: 'rail.updates' },
-  { id: 'themes', key: 'rail.themes' },
-  { id: 'whatsnew', key: 'rail.whatsnew' },
-  { id: 'settings', key: 'rail.settings' }
+const NAV = [
+  { id: 'home', key: 'nav_home', icon: 'home' },
+  { id: 'apps', key: 'nav_apps', icon: 'grid' },
+  { id: 'updates', key: 'nav_updates', icon: 'download' },
+  { id: 'themes', key: 'nav_themes', icon: 'palette' }
 ];
 
-const state = { route: 'home', app: null, settings: { theme: 'dark', lang: 'en', animation: true }, rows: [] };
+const PAGES = { home, apps, updates, themes, detail, settings };
 
-const view = document.getElementById('view');
+const state = {
+  route: 'home',
+  app: null,
+  query: '',
+  rows: [],
+  settings: { palette: 'matbo', lang: 'en', animation: true },
+  version: ''
+};
 
-function railItem(item) {
-  const current = state.route === item.id ? ' aria-current="page"' : '';
-  return `<button class="rail-item" data-route="${item.id}"${current}>${i18n.t(item.key, item.id)}</button>`;
+const page = document.getElementById('page');
+
+function navRow(item, active, badge) {
+  const on = item.id === active ? ' on' : '';
+  const b = badge ? `<span class="badge">${badge}</span>` : '';
+  return `<div class="row${on}" data-nav="${item.id}">${icon(item.icon, 15)}<span>${i18n.t(item.key)}</span>${b}</div>`;
 }
 
-function paintRail() {
-  document.getElementById('rail').innerHTML = rail.slice(0, 4).map(railItem).join('');
-  document.getElementById('rail-foot').innerHTML = rail.slice(4).map(railItem).join('');
+function paintSidebar() {
+  const active = state.route === 'detail' ? 'apps' : state.route;
+  const pending = state.rows.filter(r => r.update).length;
+  const badge = pending ? String(pending) : '';
+
+  document.getElementById('sidebar').innerHTML = `
+    <div class="nav">${NAV.map(n => navRow(n, active, n.id === 'updates' ? badge : '')).join('')}</div>
+    <div class="side-bottom">
+      ${navRow({ id: 'settings', key: 'nav_settings', icon: 'sliders' }, active)}
+      <div class="side-sep"></div>
+      <div class="row" data-lang="${state.settings.lang === 'ar' ? 'en' : 'ar'}">
+        ${icon('globe', 15)}<span>${i18n.t('other_lang')}</span>
+      </div>
+    </div>`;
+}
+
+function paintToolbar() {
+  document.getElementById('tb-left').textContent = 'MatboHub';
+  document.getElementById('search-icon').innerHTML = icon('search', 13);
+  document.getElementById('q').placeholder = i18n.t('search');
+  document.getElementById('checked').textContent = i18n.t('checked');
+  document.getElementById('more').innerHTML = icon('ellipsis', 14);
 }
 
 function paint() {
-  document.documentElement.dataset.theme = state.settings.theme;
-  document.documentElement.lang = state.settings.lang;
-  document.documentElement.classList.toggle('platform-mac', platform === 'mac');
+  const root = document.documentElement;
+  root.dataset.palette = state.settings.palette ?? 'matbo';
+  if (state.settings.accent) root.style.setProperty('--accent', state.settings.accent);
+  else root.style.removeProperty('--accent');
 
-  const row = state.app ? state.rows.find(r => r.id === state.app) : null;
+  const rtl = state.settings.lang === 'ar';
+  root.lang = rtl ? 'ar' : 'en';
+  root.dir = rtl ? 'rtl' : 'ltr';
+  root.classList.toggle('ar', rtl);
+  root.classList.toggle('platform-mac', platform === 'mac');
 
-  if (state.route === 'home') view.innerHTML = home.render(state.rows);
-  else if (state.route === 'apps') view.innerHTML = apps.render(state.rows);
-  else if (state.route === 'detail' && row) view.innerHTML = detail.render(row);
-  else if (state.route === 'themes') view.innerHTML = themes.render(state.settings);
-  else if (state.route === 'updates') view.innerHTML = simple.updates(state.rows);
-  else if (state.route === 'whatsnew') view.innerHTML = simple.whatsnew(state.rows);
-  else if (state.route === 'settings') view.innerHTML = simple.settings(state.settings);
-  else view.innerHTML = home.render(state.rows);
+  paintSidebar();
+  paintToolbar();
 
-  paintRail();
+  const view = PAGES[state.route] ?? home;
+  page.innerHTML = view.render(state);
+  page.scrollTop = 0;
 }
 
-/* One place decides how a page changes: the browser morphs the two states, so a
-   card that becomes a page is one continuous move instead of a cut. */
-async function go(route, appId = null) {
-  const next = () => {
-    state.route = route;
-    state.app = appId;
-    history.replaceState(null, '', appId ? `#${route}/${appId}` : `#${route}`);
-    paint();
-  };
-
-  if (document.startViewTransition && state.settings.animation !== false) {
-    await document.startViewTransition(next).finished.catch(() => {});
-  } else {
-    next();
-  }
-
-  view.scrollTop = 0;
+function go(route, appId = null) {
+  state.route = route;
+  state.app = appId;
+  history.replaceState(null, '', appId ? `#${route}/${appId}` : `#${route}`);
+  paint();
 }
 
 async function save(patch) {
@@ -76,54 +94,82 @@ async function save(patch) {
   paint();
 }
 
-document.addEventListener('click', (event) => {
-  const target = event.target.closest('[data-route],[data-app],[data-open],[data-back],[data-install],[data-theme-choice],[data-accent],[data-lang],[data-action]');
+document.addEventListener('click', async (event) => {
+  const target = event.target.closest(
+    '[data-nav],[data-app],[data-open],[data-install],[data-palette-choice],[data-accent-choice],[data-lang],[data-action]');
   if (!target) return;
 
-  if (target.dataset.route) return void go(target.dataset.route);
+  if (target.dataset.paletteChoice) return void save({ palette: target.dataset.paletteChoice });
+  if (target.dataset.accentChoice) return void save({ accent: target.dataset.accentChoice });
+  if (target.dataset.lang) {
+    await i18n.load(target.dataset.lang);
+    return void save({ lang: target.dataset.lang });
+  }
+  if (target.dataset.install) {
+    event.stopPropagation();
+    try { await invoke('app:install', { id: target.dataset.install }); }
+    catch (error) { note(error.message); }
+    return;
+  }
+  if (target.dataset.open) {
+    event.stopPropagation();
+    return void go('detail', target.dataset.open);
+  }
+  if (target.dataset.nav) return void go(target.dataset.nav);
   if (target.dataset.app) return void go('detail', target.dataset.app);
-  if (target.dataset.open) { event.stopPropagation(); return void go('detail', target.dataset.open); }
-  if (target.dataset.install) { event.stopPropagation(); return void invoke('app:install', { id: target.dataset.install }).catch(() => {}); }
-  if (target.dataset.back !== undefined) return void go('apps');
-  if (target.dataset.themeChoice) return void save({ theme: target.dataset.themeChoice });
-  if (target.dataset.accent) return void save({ accent: target.dataset.accent });
-  if (target.dataset.lang) return void save({ lang: target.dataset.lang });
-  if (target.dataset.action) {
-    const action = windowActions[target.dataset.action];
-    if (action) action();
+  if (target.dataset.action === 'check') {
+    try { await invoke('catalog:refresh'); } catch { /* no shell */ }
+    return;
   }
 });
 
-document.getElementById('search').addEventListener('input', (event) => {
-  const needle = event.target.value.trim().toLowerCase();
-  document.querySelectorAll('[data-app]').forEach(el => {
-    el.style.display = !needle || el.dataset.app.includes(needle) ? '' : 'none';
-  });
+/* One line, said once, for something that did not work. */
+function note(text) {
+  let el = document.querySelector('.toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'toast';
+    document.body.append(el);
+  }
+  el.textContent = text;
+  el.classList.add('on');
+  clearTimeout(note.timer);
+  note.timer = setTimeout(() => el.classList.remove('on'), 4200);
+}
+
+document.getElementById('q').addEventListener('input', (event) => {
+  state.query = event.target.value.trim().toLowerCase();
+  if (state.route !== 'apps') go('apps');
+  else paint();
 });
 
 on('transfer:progress', (transfer) => paintTransfer(transfer.id, transfer));
 
 (async function boot() {
   state.settings = await readSettings();
+
+  // A preview can ask for a language or a palette in the URL, which is how a render of the
+  // Arabic page or the light palette is taken without a shell to change the setting.
+  const asked = new URLSearchParams(location.search);
+  if (asked.get('lang')) state.settings.lang = asked.get('lang');
+  if (asked.get('palette')) state.settings.palette = asked.get('palette');
+
   await i18n.load(state.settings.lang);
   state.rows = await rows();
 
-  // The shell sets the two things that are allowed to differ: the root class and the
-  // title bar inset. Everything else in this UI is the same on both platforms.
   try {
     const metrics = await invoke('shell:metrics');
+    state.version = metrics.version ?? '';
     document.documentElement.style.setProperty('--titlebar-inset', `${metrics.titlebarInset ?? 0}px`);
   } catch { /* no shell */ }
 
-  // The shell can open a page directly, and a reload keeps the page he was on.
   const [route, appId] = location.hash.replace(/^#/, '').split('/');
-  if (route && rail.some(item => item.id === route)) {
+  if (route && PAGES[route]) {
     state.route = route;
     state.app = appId || null;
   }
 
   paint();
 
-  const running = await transfers();
-  for (const transfer of running) paintTransfer(transfer.id, transfer);
+  for (const transfer of await transfers()) paintTransfer(transfer.id, transfer);
 })();

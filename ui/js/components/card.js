@@ -1,46 +1,38 @@
 import { t } from '../i18n.js';
+import { icon } from '../icons.js';
 
-export function sectionHead(title, count) {
-  return `<div class="section-head"><h3>${title}${count ? ` <span style="color:var(--text-dim);font-weight:400">${count}</span>` : ''}</h3>
-    <button class="more">${t('home.seeall')}</button></div>`;
-}
+/* One card, exactly as the mockup draws it: artwork on top, the app's own strip under it,
+   and one pill that says what pressing it does. */
+export function card(a) {
+  const act = a.update
+    ? `<span class="pill up" data-install="${a.id}">${t('update')}</span>`
+    : `<span class="pill op" data-open="${a.id}">${icon('arrowUpRight', 12)} ${t('open')}</span>`;
 
-export function card(row, index = 0) {
-  // One action, and it says what it will do: install, update, or open. A row that is
-  // already installed and current has nothing to download, so its button only opens it.
-  const action = !row.installed ? t('card.install') : row.update ? t('card.update') : t('card.open');
-  const state = row.installed ? `${row.installed}${row.update ? ` → ${row.version}` : ''}` : row.version;
-  return `
-  <article class="card reveal" style="--i:${index}" data-app="${row.id}" tabindex="0">
-    <img class="icon" src="${row.icon}" alt="" />
-    <div>
-      <p class="name">${row.title}</p>
-      <p class="line">${row.subtitle ?? ''}</p>
-      <p class="state">${state}</p>
-      <div class="bar" data-bar="${row.id}" hidden><i></i></div>
+  const ver = a.update
+    ? `<span class="ltr">${a.installed} \u2192 ${a.version}</span>`
+    : `<span class="ltr">${a.version}</span><span>· ${t('uptodate')}</span>`;
+
+  return `<div class="card" data-app="${a.id}">
+    <div class="art" style="background-image:url(${a.card})"><div class="veil"></div>
+      <div class="cprog" data-prog="${a.id}" hidden><div class="cbar"><div class="cin"></div></div><div class="ctxt"></div></div>
     </div>
-    <button class="btn go" data-open="${row.id}">${action}</button>
-  </article>`;
+    <div class="strip"><img src="${a.icon}" alt="" />
+      <div><div class="nm">${a.title}</div><div class="ver">${ver}</div></div>
+      <div class="act">${act}</div>
+    </div>
+  </div>`;
 }
 
-/* A running transfer, drawn on the card and in the toast, from the same numbers. */
+export function grid(list) {
+  return `<div class="grid2">${list.map(card).join('')}</div>`;
+}
+
+/* A running transfer, drawn from the same numbers on the card and nowhere else. */
 export function paintTransfer(id, transfer) {
-  const cardBar = document.querySelector(`[data-bar="${id}"]`);
-  if (cardBar) {
-    cardBar.hidden = false;
-    cardBar.querySelector('i').style.width = `${transfer.percent}%`;
-  }
-
-  let toast = document.querySelector('.toast');
-  if (!toast) {
-    toast = document.createElement('div');
-    toast.className = 'toast';
-    toast.innerHTML = '<div class="t"></div><div class="d"></div><div class="bar"><i></i></div>';
-    document.body.append(toast);
-  }
-
-  toast.querySelector('.t').textContent = `${transfer.title} · ${t('card.downloading')}`;
-  toast.querySelector('.d').textContent =
+  const holder = document.querySelector(`[data-prog="${id}"]`);
+  if (!holder) return;
+  holder.hidden = false;
+  holder.querySelector('.cin').style.width = `${transfer.percent}%`;
+  holder.querySelector('.ctxt').textContent =
     `${transfer.percent}% · ${transfer.moved} of ${transfer.total} · ${transfer.rate}/s`;
-  toast.querySelector('.bar i').style.width = `${transfer.percent}%`;
 }

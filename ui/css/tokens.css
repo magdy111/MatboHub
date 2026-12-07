@@ -1,76 +1,86 @@
-/*
-  The Hub's design values, in one place, measured from the approved walkthrough.
-  Both shells read this file and neither may override it: the Mac is the reference
-  and Windows mirrors it, so a value that changes here changes on both.
-*/
-:root {
-  /* The window */
-  --titlebar-height: 44px;
-  --titlebar-inset: 0px;        /* set by the shell: room for real traffic lights on the Mac */
-  --sidebar-width: 240px;
-  --min-width: 1100px;
-  --min-height: 760px;
+/* Design values, lifted from the approved mockup: gen.py's THEMES dicts and PALETTES,
+   and the CSS in walk_mac.html. Nothing here is invented, and nothing here is a guess at
+   what the design should be. If a value is wrong, it is wrong in the mockup too.
 
-  /* Space */
-  --pad: 28px;
-  --gap: 20px;
-  --gap-lg: 28px;
-  --radius-card: 16px;
-  --radius-hero: 18px;
-  --radius-chip: 999px;
+   The palettes are @property so a theme change animates the colours instead of cutting
+   from one to the next. The shell sets --titlebar-inset at startup, which is the only
+   value that differs between the two platforms. */
 
-  /* Type: Inter for Latin, IBM Plex Sans Arabic for Arabic, both self-hosted */
-  --font-ui: "Inter", "Segoe UI", system-ui, sans-serif;
-  --font-ar: "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
-  --fs-display: 28px;
-  --fs-head: 22px;
-  --fs-title: 17px;
-  --fs-body: 14px;
-  --fs-small: 12.5px;
-  --fs-tiny: 11px;
-  --lh-tight: 1.22;
-  --lh-body: 1.5;
+@property --content{syntax:'<color>';inherits:true;initial-value:#1B1B1E}
+@property --card{syntax:'<color>';inherits:true;initial-value:#242428}
+@property --text{syntax:'<color>';inherits:true;initial-value:#EDEDF0}
+@property --text2{syntax:'<color>';inherits:true;initial-value:#9B9BA3}
+@property --text3{syntax:'<color>';inherits:true;initial-value:#7E7E87}
+@property --line{syntax:'<color>';inherits:true;initial-value:rgba(255,255,255,.09)}
+@property --fill{syntax:'<color>';inherits:true;initial-value:rgba(255,255,255,.075)}
+@property --fill2{syntax:'<color>';inherits:true;initial-value:rgba(255,255,255,.13)}
+@property --sel{syntax:'<color>';inherits:true;initial-value:rgba(255,255,255,.105)}
+@property --glass{syntax:'<color>';inherits:true;initial-value:rgba(30,31,36,.72)}
+@property --accent{syntax:'<color>';inherits:true;initial-value:#D9824E}
 
-  /* The two columns start here; below it the rows fall to one */
-  --two-up: 1180px;
+:root{
+  --wall:radial-gradient(1100px 700px at 14% 6%, #1d2a52 0%, rgba(29,42,82,0) 60%),radial-gradient(1000px 800px at 86% 10%, #3a1f45 0%, rgba(58,31,69,0) 62%),radial-gradient(1200px 900px at 68% 94%, #0d2f36 0%, rgba(13,47,54,0) 60%),linear-gradient(160deg,#0b0d14 0%,#12131c 45%,#0d0f18 100%);
+  --glass:rgba(30,31,36,.72);
+  --content:#1B1B1E;
+  --card:#242428;
+  --text:#EDEDF0;
+  --text2:#9B9BA3;
+  --text3:#7E7E87;
+  --line:rgba(255,255,255,.09);
+  --fill:rgba(255,255,255,.075);
+  --fill2:rgba(255,255,255,.13);
+  --sel:rgba(255,255,255,.105);
+  --accent:#D9824E;
+  --accent-ink:#1A1208;
+  --strip:#0E0E10;
+  --shadow:0 40px 90px rgba(0,0,0,.60),0 10px 26px rgba(0,0,0,.38);
+  --titlebar-inset:0px;
+  --radius-window:0px;
 }
 
-html[lang="ar"] { --font-ui: var(--font-ar); }
-
-/* Dark: the palette the Hub has shipped since 0.1.50 */
-[data-theme="dark"] {
-  --bg: #1E1E1E;
-  --surface: #242424;
-  --card: #2A2A2A;
-  --border: #333333;
-  --divider: #2E2E2E;
-  --text: #F2F0ED;
-  --text-muted: #A7A7A7;
-  --text-dim: #8A8A8A;
-  --accent: #C8703D;
-  --accent-ink: #1A1208;
-  --button-face: #FFFFFF;
-  --button-ink: #1B1B1B;
-  --danger-surface: #4A2A26;
-  --danger-text: #FFAA9D;
-  --shadow-card: 0 10px 26px rgba(0, 0, 0, .38);
+/* Paper is the light palette, so it carries the light scale in full. */
+[data-palette="paper"]{
+  --wall:radial-gradient(1200px 700px at 12% 8%, #cfe0ff 0%, rgba(207,224,255,0) 60%),radial-gradient(1000px 800px at 88% 12%, #ffd9e6 0%, rgba(255,217,230,0) 62%),radial-gradient(1200px 900px at 70% 92%, #d8f2e8 0%, rgba(216,242,232,0) 60%),linear-gradient(160deg,#eef2fb 0%,#e8ecf6 45%,#f3eef7 100%);
+  --glass:rgba(250,250,252,.76);
+  --content:#F5F5F7;
+  --card:#FFFFFF;
+  --text:#191A1C;
+  --text2:#6F6F76;
+  --text3:#93939B;
+  --line:rgba(0,0,0,.09);
+  --fill:rgba(0,0,0,.055);
+  --fill2:rgba(0,0,0,.10);
+  --sel:rgba(0,0,0,.075);
+  --accent:#C8703D;
+  --accent-ink:#FFFFFF;
+  --strip:#0E0E10;
+  --shadow:0 40px 90px rgba(23,30,55,.28),0 10px 26px rgba(23,30,55,.15);
 }
 
-/* Light: the same design with the page turned over */
-[data-theme="light"] {
-  --bg: #F7F5F2;
-  --surface: #FFFFFF;
-  --card: #FFFFFF;
-  --border: #E2DCD3;
-  --divider: #EDE8E1;
-  --text: #1A1815;
-  --text-muted: #5E5850;
-  --text-dim: #8A8378;
-  --accent: #B4531F;
-  --accent-ink: #FFFFFF;
-  --button-face: #1A1815;
-  --button-ink: #FFFFFF;
-  --danger-surface: #FBE9E6;
-  --danger-text: #9E2B1E;
-  --shadow-card: 0 8px 22px rgba(26, 24, 21, .10);
+[data-palette="midnight"]{
+  --content:#101827;
+  --card:#18223A;
+  --accent:#5B8CFF;
+  --accent-ink:#1A1208;
+}
+
+[data-palette="graphite"]{
+  --content:#232326;
+  --card:#2C2C31;
+  --accent:#A9B0BC;
+  --accent-ink:#1A1208;
+}
+
+[data-palette="amber"]{
+  --content:#211A12;
+  --card:#2C2317;
+  --accent:#E0A33E;
+  --accent-ink:#1A1208;
+}
+
+[data-palette="ink"]{
+  --content:#0D1416;
+  --card:#142023;
+  --accent:#38B2A3;
+  --accent-ink:#1A1208;
 }
