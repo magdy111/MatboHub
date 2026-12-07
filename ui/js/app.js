@@ -31,6 +31,7 @@ const state = {
 };
 
 const page = document.getElementById('page');
+let revealed = 0;
 
 function navRow(item, active, badge) {
   const on = item.id === active ? ' on' : '';
@@ -87,12 +88,12 @@ function paint() {
   // The content builds up instead of being present from the first frame: the billboard, then
   // each row, then each card in turn. The order is the page's own reading order, so nothing
   // has to be numbered by hand in every page.
-  if (!noMotion) reveal(page.firstElementChild);
+  revealed = noMotion ? 0 : reveal(page.firstElementChild);
 }
 
 /* Numbers what arrives, in the order it is read: each block, and each card inside a row. */
 function reveal(root) {
-  if (!root) return;
+  if (!root) return 0;
   let i = 0;
   const step = (el) => {
     if (!el.classList) return;
@@ -107,6 +108,7 @@ function reveal(root) {
       step(child);
     }
   }
+  return i;
 }
 
 /* A repaint that the browser is allowed to animate: the card art travels into the page,
@@ -295,11 +297,16 @@ on('update:result', (data) => {
     win.classList.add('boot');
     // The content waits for the window to land, the way the approved clip does: it is still
     // an empty shell at 1.5s, and only then does the billboard come in.
+    const css = getComputedStyle(document.documentElement);
+    const stagger = parseFloat(css.getPropertyValue('--motion-stagger')) || 110;
+    const dur = parseFloat(css.getPropertyValue('--motion-reveal')) || 500;
     document.documentElement.style.setProperty('--boot-delay', '1500ms');
+    // The wait comes off only once the last block has finished arriving: taking it off
+    // sooner would pull the blocks still waiting forward and they would jump in.
     setTimeout(() => {
       win.classList.remove('boot');
       document.documentElement.style.removeProperty('--boot-delay');
-    }, 2600);
+    }, 1500 + revealed * stagger + dur + 80);
   }
 
   for (const transfer of await transfers()) paintTransfer(transfer.id, transfer);
