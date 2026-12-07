@@ -168,17 +168,5 @@ internal static class UpdateRow
         return block;
     }
 
-    public static string FormatSize(long bytes)
-    {
-        if (bytes <= 0) return "";
-        string[] units = { "B", "KB", "MB", "GB" };
-        double value = bytes;
-        var unit = 0;
-        while (value >= 1024 && unit < units.Length - 1)
-        {
-            value /= 1024;
-            unit++;
-        }
-        return $"{value:0.#} {units[unit]}";
-    }
+    public static string FormatSize(long bytes) => bytes <= 0 ? "" : BuildInfo.FormatSize(bytes);
 }

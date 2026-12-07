@@ -57,19 +57,8 @@ public static class TransferWords
             Size((long)state.BytesPerSecond), Clock(state.TimeLeft.Value));
     }
 
-    public static string Size(long bytes)
-    {
-        if (bytes <= 0) return "-";
-        string[] units = { "B", "KB", "MB", "GB" };
-        double value = bytes;
-        var unit = 0;
-        while (value >= 1024 && unit < units.Length - 1)
-        {
-            value /= 1024;
-            unit++;
-        }
-        return $"{value:0.#} {units[unit]}";
-    }
+    /// <summary>The one size format in the Hub; this name is kept for the transfer lines.</summary>
+    public static string Size(long bytes) => BuildInfo.FormatSize(bytes);
 
     public static string Clock(TimeSpan left)
     {

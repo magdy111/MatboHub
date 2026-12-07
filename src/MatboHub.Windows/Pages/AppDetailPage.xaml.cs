@@ -298,7 +298,7 @@ public sealed partial class AppDetailPage : Page
             AvailableText.Text = known.Version + (known.Prerelease ? " (beta)" : "");
 
             var knownAsset = known.AppAsset(_entry.Id);
-            SizeText.Text = knownAsset is null ? "no Windows build in this release" : FormatSize(knownAsset.Size);
+            SizeText.Text = knownAsset is null ? "no Windows build in this release" : BuildInfo.FormatSize(knownAsset.Size);
             PublishedText.Text = known.PublishedAt is null
                 ? "-"
                 : known.PublishedAt.Value.LocalDateTime.ToString("yyyy-MM-dd HH:mm");
@@ -495,7 +495,7 @@ public sealed partial class AppDetailPage : Page
         PaintVersionBar();
 
         var asset = _release.AppAsset(_entry.Id);
-        SizeText.Text = asset is null ? "no Windows build in this release" : FormatSize(asset.Size);
+        SizeText.Text = asset is null ? "no Windows build in this release" : BuildInfo.FormatSize(asset.Size);
         PublishedText.Text = _release.PublishedAt is null ? "-" : _release.PublishedAt.Value.LocalDateTime.ToString("yyyy-MM-dd HH:mm");
 
         // The changelog is a pair in the catalog, and the panel shows the one the switch is on.
@@ -531,7 +531,7 @@ public sealed partial class AppDetailPage : Page
             InstallButton.Content = Localization.T("action.install") + " " + _release.Version;
             InstallButton.IsEnabled = !_busy;
             SetStatus(InfoBarSeverity.Informational, string.Format(Localization.T("detail.ready"), _release.Version),
-                string.Format(Localization.T("detail.ready.body"), FormatSize(asset.Size)));
+                string.Format(Localization.T("detail.ready.body"), BuildInfo.FormatSize(asset.Size)));
         }
         else if (VersionUtil.Compare(_release.Version, installedVersion) > 0)
         {
@@ -1053,8 +1053,8 @@ public sealed partial class AppDetailPage : Page
         if (report.Stage == DownloadStage.Checking) return Localization.T("transfer.stage.checking");
 
         var total = report.Total > 0 ? report.Total : fallbackTotal;
-        var done = FormatSize(report.BytesDone);
-        var all = FormatSize(total);
+        var done = BuildInfo.FormatSize(report.BytesDone);
+        var all = BuildInfo.FormatSize(total);
 
         if (report.BytesPerSecond <= 0 || report.TimeLeft is null)
         {
@@ -1062,7 +1062,7 @@ public sealed partial class AppDetailPage : Page
         }
 
         return string.Format(Localization.T("transfer.rate"), done, all,
-            FormatSize((long)report.BytesPerSecond), Clock(report.TimeLeft.Value));
+            BuildInfo.FormatSize((long)report.BytesPerSecond), Clock(report.TimeLeft.Value));
     }
 
     private static string Clock(TimeSpan left)
@@ -1264,7 +1264,7 @@ public sealed partial class AppDetailPage : Page
             if (category.Length > 0) facts.Add((Localization.T("detail.category"), category));
 
             var asset = _release?.AppAsset(_entry.Id);
-            if (asset is not null) facts.Add((Localization.T("detail.approxsize"), FormatSize(asset.Size)));
+            if (asset is not null) facts.Add((Localization.T("detail.approxsize"), BuildInfo.FormatSize(asset.Size)));
 
             facts.Add((Localization.T("detail.install"), @"C:\Program Files\MatboHub\apps\" + _entry.Id));
             facts.Add((Localization.T("detail.price"), Localization.T("detail.free")));
@@ -1444,11 +1444,11 @@ public sealed partial class AppDetailPage : Page
         var asset = _entry is null ? null : _release?.AppAsset(_entry.Id);
         if (asset is not null)
         {
-            parts.Add(FormatSize(asset.Size));
+            parts.Add(BuildInfo.FormatSize(asset.Size));
         }
         else if (Row() is { Size: > 0 } row)
         {
-            parts.Add(FormatSize(row.Size));
+            parts.Add(BuildInfo.FormatSize(row.Size));
         }
 
         parts.Add(Localization.T("detail.free"));
@@ -1492,20 +1492,6 @@ public sealed partial class AppDetailPage : Page
         _notesOpen = !_notesOpen;
         NotesHost.MaxHeight = _notesOpen ? double.PositiveInfinity : 260;
         NotesToggle.Content = Localization.T(_notesOpen ? "detail.showless" : "detail.showmore");
-    }
-
-    private static string FormatSize(long bytes)
-    {
-        if (bytes <= 0) return "-";
-        string[] units = { "B", "KB", "MB", "GB" };
-        double value = bytes;
-        var unit = 0;
-        while (value >= 1024 && unit < units.Length - 1)
-        {
-            value /= 1024;
-            unit++;
-        }
-        return $"{value:0.#} {units[unit]}";
     }
 
     /// <summary>
