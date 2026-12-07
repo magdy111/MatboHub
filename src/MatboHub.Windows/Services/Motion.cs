@@ -53,9 +53,13 @@ public static class Motion
 
     // One set of timings for the whole Hub: the same numbers the lift, the reveals, the
     // carousel and the progress bar all use, so nothing feels like it came from another app.
-    public const int Fast = 110;
-    public const int Normal = 150;
-    public const int Slow = 260;
+    // The pace is the slow one on purpose: at a tenth of a second the movement read as instant
+    // to the person watching it, so every move here is long enough to be seen happening.
+    public const int Fast = 350;    // the lift under the pointer, and the card's own glow
+    public const int Normal = 470;  // a page arriving, forward or back
+    public const int Slow = 500;    // a list or a grid landing, one line after another
+    public const int Press = 160;   // the give under a finger, the one short move left
+    public const int Stagger = 110; // the gap between one reveal and the next
 
     /// <summary>Every tween in the Hub eases out with this, and nothing uses another curve.</summary>
     public static CubicEase Ease() => new() { EasingMode = EasingMode.EaseOut };
@@ -106,7 +110,7 @@ public static class Motion
                 if (above) Microsoft.UI.Xaml.Controls.Canvas.SetZIndex(element, 0);
             };
             element.PointerCaptureLost += (_, _) => Animate(visual, 1, 0, ms);
-            element.PointerPressed += (_, _) => Animate(visual, scale - 0.02, 0, 80);
+            element.PointerPressed += (_, _) => Animate(visual, scale - 0.02, 0, Press);
             element.PointerReleased += (_, _) => Animate(visual, scale, -rise, ms);
         }
         catch (Exception ex)
@@ -331,7 +335,7 @@ public static class Motion
     public static void Reveal(FrameworkElement element, int index = 0)
     {
         if (!Enabled) return;
-        Enter(element, 0, 14, 0.985f, Slow, Math.Min(index, 10) * 40);
+        Enter(element, 0, 14, 0.985f, Slow, Math.Min(index, 10) * Stagger);
     }
 
     /// <summary>
@@ -353,7 +357,9 @@ public static class Motion
             var move = new DoubleAnimation
             {
                 To = to,
-                Duration = new Duration(TimeSpan.FromMilliseconds(Normal)),
+                // The bar follows the bytes rather than the page: a page-sized duration here
+                // would leave it trailing the number beside it.
+                Duration = new Duration(TimeSpan.FromMilliseconds(Press)),
                 EasingFunction = Ease(),
                 EnableDependentAnimation = true
             };
@@ -414,6 +420,6 @@ public static class Motion
             return;
         }
 
-        Enter(element, forward ? 36 : -36, 0, 0.99f, 260, 0);
+        Enter(element, forward ? 36 : -36, 0, 0.99f, Normal, 0);
     }
 }

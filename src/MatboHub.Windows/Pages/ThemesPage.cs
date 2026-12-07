@@ -23,6 +23,10 @@ public sealed class ThemesPage : Page
 
     public ThemesPage()
     {
+        // Every step is written down before it runs, because the page has been dying inside
+        // native XAML where no exception reaches us: the last step in the log is the one that
+        // kills it.
+        Log.Info("Themes: building, 1 of 6, the page itself");
         FlowDirection = Localization.Direction;
         Background = new SolidColorBrush(Palette.Bg);
         Padding = new Thickness(24, 20, 24, 24);
@@ -32,14 +36,19 @@ public sealed class ThemesPage : Page
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto
         };
 
+        Log.Info("Themes: building, 2 of 6, the words");
         Build();
+
+        Log.Info("Themes: building, 6 of 6, the app colours");
         _ = LoadAppColoursAsync();
+        Log.Info("Themes: built");
     }
 
     private void Build()
     {
         _body.Children.Clear();
 
+        Log.Info("Themes: building, 3 of 6, the heading");
         _body.Children.Add(new TextBlock
         {
             Text = Localization.T("themes.title"),
@@ -56,12 +65,14 @@ public sealed class ThemesPage : Page
             MaxWidth = 720
         });
 
+        Log.Info("Themes: building, 4 of 6, the two pages");
         _body.Children.Add(Section(Localization.T("themes.page"), new[]
         {
             ChoiceCard(Localization.T("themes.dark"), ThemeSpec.Dark, ThemeStore.Dark),
             ChoiceCard(Localization.T("themes.light"), ThemeSpec.LightDefault, ThemeStore.Light),
         }));
 
+        Log.Info("Themes: building, 5 of 6, the accents");
         _body.Children.Add(Section(Localization.T("themes.accent"), AccentSwatches()));
 
         var note = new TextBlock
@@ -201,6 +212,7 @@ public sealed class ThemesPage : Page
             foreach (var row in App.Updates.Rows)
             {
                 if (!seen.Add(row.Id)) continue;
+                Log.Info($"Themes: reading {row.Id}'s card colour");
                 var colour = await IconColours.OfCardAsync(row);
                 if (colour is null) continue;
 

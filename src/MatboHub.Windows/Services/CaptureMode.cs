@@ -173,9 +173,6 @@ public static class CaptureMode
             // far it can be trusted. It is a page of its own, so it gets its own picture.
             failed += await ShotAsync(window, folder, "08-updates", () => window.CaptureNavigate("updates"));
                 failed += await ShotAsync(window, folder, "25-whatsnew", () => window.CaptureNavigate("whatsnew"));
-                // The page he chooses the colours on. It is photographed like every other page,
-                // so a page that cannot be opened is caught here instead of on his machine.
-                failed += await ShotAsync(window, folder, "25b-themes", () => window.CaptureNavigate("themes"));
 
             // The same page with a transfer actually running. The bytes come from a source on
             // this machine that serves them slowly: the app's own engine opens the sockets,
@@ -297,6 +294,11 @@ public static class CaptureMode
             window.ApplyTheme(ThemeStore.Choose(SettingsStore.Load(), ThemeStore.Dark, "", ""));
             window.CaptureSize(1440, 960);
             await SettleAsync(600);
+
+            // The page he chooses the colours on, taken last on purpose: it is the page that has
+            // been killing the process, and a page that dies must not take the rest of the
+            // pictures down with it.
+            failed += await ShotAsync(window, folder, "39-themes", () => window.CaptureNavigate("themes"));
 
 
         }
