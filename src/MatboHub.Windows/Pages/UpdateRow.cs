@@ -122,6 +122,8 @@ internal static class UpdateRow
 
         menu.Flyout = flyout;
         ToolTipService.SetToolTip(menu, Localization.T("updates.menu"));
+        // The button is the glyph alone; its name is the same words as its tooltip.
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(menu, Localization.T("updates.menu"));
         Grid.SetColumn(menu, 6);
         grid.Children.Add(menu);
 

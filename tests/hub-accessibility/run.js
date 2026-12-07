@@ -16,11 +16,12 @@ if (!/AutomationProperties\.GetName/.test(loc)) problems.push("Localization.cs: 
 
 // Names set from code: AutomationProperties.SetName(SomeButton, ...)
 const code = [];
+const sources = [];
 (function walk(dir) {
   for (const name of fs.readdirSync(dir)) {
     const full = path.join(dir, name);
     if (fs.statSync(full).isDirectory()) walk(full);
-    else if (name.endsWith(".cs")) code.push(fs.readFileSync(full, "utf8"));
+    else if (name.endsWith(".cs")) { const text = fs.readFileSync(full, "utf8"); code.push(text); sources.push([path.relative(root, full), text]); }
   }
 })(root);
 const namedInCode = new Set();
@@ -74,5 +75,31 @@ if (!/SetName\(SearchBox/.test(shell)) problems.push("MainWindow: the search box
 const detail = fs.readFileSync(path.join(root, "Pages", "AppDetailPage.xaml.cs"), "utf8");
 if (!/SetName\(BackButton/.test(detail)) problems.push("AppDetailPage: the back arrow has no name");
 
+// The buttons a page draws in code. The pass above runs when a page loads, so a row, a tile or
+// an arrow that a page builds afterwards has no name at all unless the code that builds it
+// gives it one - and a button whose content is a glyph is the one Windows cannot name by itself.
+let builtIcons = 0;
+for (const [rel, text] of sources) {
+  for (const m of text.matchAll(/new (?:Button|ToggleButton)\s*\{/g)) {
+    const open = text.indexOf("{", m.index);
+    let depth = 0, close = open;
+    for (let i = open; i < text.length; i++) {
+      if (text[i] === "{") depth++;
+      else if (text[i] === "}") { depth--; if (depth === 0) { close = i; break; } }
+    }
+    const block = text.slice(m.index, close + 1);
+    if (!/FontIcon/.test(block)) continue;
+    builtIcons++;
+    const after = text.slice(close, close + 900);
+    const named = /AutomationProperties\.SetName/.test(block) || /AutomationProperties\.SetName\(\s*[A-Za-z_]/.test(after);
+    const tipped = /SetToolTip/.test(block) || /SetToolTip\(/.test(after);
+    if (!named && !tipped) {
+      const line = text.slice(0, m.index).split("\n").length;
+      problems.push(`${rel}:${line}: a button drawn in code is a glyph with no name and no tooltip`);
+    }
+  }
+}
+if (builtIcons < 3) problems.push(`only ${builtIcons} glyph buttons built in code were found; the scan no longer looks at the pages`);
+
 if (problems.length) { console.error("FAIL\n  " + problems.join("\n  ")); process.exit(1); }
-console.log(`ok: ${panelButtons} drawn buttons, each one named for the screen reader`);
+console.log(`ok: ${panelButtons} drawn buttons and ${builtIcons} glyph buttons built in code, each one named for the screen reader`);

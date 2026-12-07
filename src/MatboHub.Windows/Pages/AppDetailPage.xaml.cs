@@ -53,6 +53,11 @@ public sealed partial class AppDetailPage : Page
             Motion.MorphInto(HeroPanel);
             Localization.Apply(this);
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(BackButton, Localization.T("detail.back.name"));
+            // The share and screenshot buttons are icons alone, and their tooltips are set further
+            // down, after the pass above has already run: named here, a screen reader says what
+            // they do on the first load instead of saying nothing until the language is switched.
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(ShareButton, Localization.T("detail.share"));
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(ShotsNextButton, Localization.T("detail.shots.next"));
             Motion.Lift(InstallButton, 1.01, 1);
             Motion.Lift(CheckButton, 1.01, 1);
             Motion.Lift(OpenButton, 1.01, 1);

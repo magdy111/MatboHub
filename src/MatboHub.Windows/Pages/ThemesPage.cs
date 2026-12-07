@@ -159,6 +159,10 @@ public sealed partial class ThemesPage : Page
             Padding = new Thickness(12)
         };
         host.Click += (_, _) => Choose(id, spec);
+        // The card is drawn rather than written, so its name is put on it here: what it is,
+        // and the word that says this is the one in use.
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(
+            host, active ? label + ", " + Localization.T("themes.active") : label);
         return host;
     }
 
@@ -182,9 +186,9 @@ public sealed partial class ThemesPage : Page
             "#C8703D", "#45A1BB", "#9B3EB7", "#216A84", "#3E8E5A", "#B4553F", "#C7A24A"
         };
 
-        foreach (var hex in accents)
+        for (var i = 0; i < accents.Length; i++)
         {
-            var chosen = hex;
+            var chosen = accents[i];
             var swatch = new Button
             {
                 Width = 44,
@@ -196,6 +200,11 @@ public sealed partial class ThemesPage : Page
                 Padding = new Thickness(0)
             };
             swatch.Click += (_, _) => ChooseAccent(chosen);
+            // A colour is nothing to a screen reader. It is named for what it is and told where
+            // it sits among the others, so the seventh swatch is "Accent, 7 of 7".
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(swatch, Localization.T("themes.accent"));
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetPositionInSet(swatch, i + 1);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetSizeOfSet(swatch, accents.Length);
             yield return swatch;
         }
     }
@@ -244,6 +253,10 @@ public sealed partial class ThemesPage : Page
                     Padding = new Thickness(12)
                 };
                 tile.Click += (_, _) => ChooseTint(appId, chosenSeed);
+                // The tile is a colour and the app's name; the name a screen reader gets says
+                // what pressing it does with that colour.
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(
+                    tile, Localization.T("themes.fromapp") + ": " + row.Title);
                 _appsRow.Children.Add(tile);
             }
         }

@@ -170,6 +170,10 @@ internal static class HomeSections
             VerticalAlignment = VerticalAlignment.Center
         };
         chevron.Click += (_, _) => seeAll();
+        // An arrow on its own says nothing to a screen reader, so it is named after the row it
+        // opens: "See all Updates available" is what pressing it does.
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(
+            chevron, Localization.T("home.seeall") + " " + title);
         Grid.SetColumn(chevron, 1);
         head.Children.Add(chevron);
         stack.Children.Add(head);
