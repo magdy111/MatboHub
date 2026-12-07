@@ -58,6 +58,16 @@
     <Content Include="Assets\hub-48.png" Condition="Exists('Assets\hub-48.png')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <!-- The type sample. Three weights of one OFL family, carried by the build so a page can be
+         photographed in it; the app itself chooses no font. The licence travels with the files. -->
+    <Content Include="Assets\Fonts\*.ttf" Condition="Exists('Assets\Fonts')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="Assets\Fonts\OFL.txt" Condition="Exists('Assets\Fonts\OFL.txt')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
     <!-- The Premiere panel. Written to %APPDATA%\Adobe\UXP\Plugins\External at every
          start, so these files have to travel with the exe in both build and publish. -->
     <Content Include="Panel\**\*">
