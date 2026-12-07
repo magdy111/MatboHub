@@ -171,6 +171,16 @@ final class Engine {
             done(true, nil)
         case "shell:metrics":
             done(["version": hubVersion, "titlebarInset": 0], nil)
+        // The two "..." menus. The same four calls the Windows shell answers, and the same
+        // answers back, so a menu item reads the same whichever shell is drawing it.
+        case "shell:openFolder":
+            openFolder(args: args, done: done)
+        case "shell:openUrl":
+            openUrl(args: args, done: done)
+        case "shell:copy":
+            copyToClipboard(args: args, done: done)
+        case "shell:about":
+            about(done: done)
         default:
             done(nil, "Unknown command: \(cmd)")
         }
@@ -186,6 +196,7 @@ final class Engine {
             let name = app["name"] as? String ?? id
             let installed = app["inst"] as? String ?? ""
             let latest = app["latest"] as? String ?? ""
+            let repo = app["repo"] as? String ?? ""
             return [
                 "id": id,
                 "title": name,
@@ -200,6 +211,10 @@ final class Engine {
                 "category": app["category"] as? String ?? "",
                 "notes": app["notes"] as? String ?? "",
                 "notesAr": app["notesAr"] as? String ?? "",
+                // The app page's menu opens the release page and copies the repo link, so the
+                // row carries both. An app with no repo gets neither rather than a broken link.
+                "repo": repo,
+                "releaseUrl": repo.isEmpty ? "" : "https://github.com/\(repo)/releases",
                 "canInstall": !latest.isEmpty
             ]
         }
@@ -691,6 +706,103 @@ final class Engine {
         var buffer = [CChar](repeating: 0, count: size)
         guard sysctlbyname(name, &buffer, &size, nil, 0) == 0 else { return nil }
         return String(cString: buffer)
+    }
+
+    // MARK: the "..." menus
+
+    /// Opens one of the three folders the menus name. The answer is data either way: `ok` when
+    /// it opened, and otherwise a line the panel can show, with the path it looked for when the
+    /// folder is not there. Nothing opens silently and nothing fails silently.
+    private func openFolder(args: [String: Any], done: @escaping (Any?, String?) -> Void) {
+        let which = args["which"] as? String ?? ""
+        var folder: String?
+        switch which {
+        case "logs":
+            folder = Log.folder.path
+        case "data":
+            folder = installer.supportFolder.path
+        case "app":
+            if let id = args["id"] as? String,
+               let app = apps.first(where: { ($0["id"] as? String) == id }) {
+                folder = appDataFolder(app)
+            }
+        default:
+            folder = nil
+        }
+
+        guard let path = folder else {
+            log("menu: asked for the \(which) folder and there is none for it")
+            done(["ok": false, "message": "no \(which) folder for this"], nil)
+            return
+        }
+
+        guard FileManager.default.fileExists(atPath: path) else {
+            log("menu: the \(which) folder is not there (\(path))")
+            done(["ok": false, "message": "not there: \(path)"], nil)
+            return
+        }
+
+        log("menu: opening the \(which) folder (\(path))")
+        NSWorkspace.shared.open(URL(fileURLWithPath: path, isDirectory: true))
+        done(["ok": true, "path": path], nil)
+    }
+
+    /// The folder an app keeps its own data in, which is what "Open app folder" means here:
+    /// on this side that is the app's Application Support folder. A path comes back even when
+    /// nothing is there yet, so the menu can say which folder it looked for.
+    private func appDataFolder(_ app: [String: Any]) -> String? {
+        guard let name = (app["name"] as? String) ?? (app["id"] as? String), !name.isEmpty else { return nil }
+        let home = NSHomeDirectory()
+        let candidates = [home + "/Library/Application Support/" + name,
+                          home + "/Library/Containers/" + name]
+        return candidates.first { FileManager.default.fileExists(atPath: $0) } ?? candidates[0]
+    }
+
+    /// Opens a link, and only a web link. Anything else is refused with a line rather than
+    /// handed to the system to guess at.
+    private func openUrl(args: [String: Any], done: @escaping (Any?, String?) -> Void) {
+        let raw = (args["url"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: raw), let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              let host = url.host, !host.isEmpty else {
+            log("menu: refused to open \"\(raw)\"")
+            done(["ok": false, "message": "that is not a web address"], nil)
+            return
+        }
+        log("menu: opening \(url.absoluteString)")
+        NSWorkspace.shared.open(url)
+        done(["ok": true], nil)
+    }
+
+    /// Puts a line on the clipboard. Nothing to copy is an answer, not a silent no-op.
+    private func copyToClipboard(args: [String: Any], done: @escaping (Any?, String?) -> Void) {
+        let text = args["text"] as? String ?? ""
+        guard !text.isEmpty else {
+            log("menu: asked to copy nothing")
+            done(["ok": false, "message": "there is nothing to copy"], nil)
+            return
+        }
+        let board = NSPasteboard.general
+        board.clearContents()
+        board.setString(text, forType: .string)
+        log("menu: copied \(text.count) characters to the clipboard")
+        done(["ok": true], nil)
+    }
+
+    /// About is data, not a window: the page draws the panel. The build is the commit the app
+    /// was built from, stamped in by `build.sh`; a build with no stamp says so rather than
+    /// showing a version number twice.
+    private func about(done: @escaping (Any?, String?) -> Void) {
+        log("menu: the About panel was opened")
+        done(["version": hubVersion,
+              "commit": buildStamp,
+              "logPath": Log.file.path,
+              "dataPath": installer.supportFolder.path], nil)
+    }
+
+    private var buildStamp: String {
+        if !BuildStamp.commit.isEmpty { return BuildStamp.commit }
+        return Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
     }
 
     // MARK: plumbing
