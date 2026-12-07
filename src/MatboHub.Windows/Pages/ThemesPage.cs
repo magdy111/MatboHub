@@ -16,7 +16,7 @@ namespace MatboHub.Pages;
 /// colour taken from one of his apps' card pictures. All three are the same choice - a page built
 /// from a palette - so they live on one page and are remembered in one setting.
 /// </summary>
-public sealed class ThemesPage : Page
+public sealed partial class ThemesPage : Page
 {
     private readonly StackPanel _body = new() { Spacing = 24 };
     private readonly StackPanel _appsRow = new() { Orientation = Orientation.Horizontal, Spacing = 12 };
@@ -27,6 +27,7 @@ public sealed class ThemesPage : Page
         // native XAML where no exception reaches us: the last step in the log is the one that
         // kills it.
         Log.Info("Themes: building, 1 of 6, the page itself");
+        InitializeComponent();
         FlowDirection = Localization.Direction;
         Background = new SolidColorBrush(Palette.Bg);
         Padding = new Thickness(24, 20, 24, 24);
@@ -212,7 +213,6 @@ public sealed class ThemesPage : Page
             foreach (var row in App.Updates.Rows)
             {
                 if (!seen.Add(row.Id)) continue;
-                Log.Info($"Themes: reading {row.Id}'s card colour");
                 var colour = await IconColours.OfCardAsync(row);
                 if (colour is null) continue;
 
