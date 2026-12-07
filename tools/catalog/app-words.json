@@ -19,7 +19,8 @@
       "glyph": "\\uE7B8",
       "features": [],
       "featuresAr": [],
-      "dataFolder": "MatboHub"
+      "dataFolder": "MatboHub",
+      "descriptionAr": "يثبّت تطبيقاتك ويحدّثها"
     },
     "project-archiver": {
       "name": "Project Archiver",
@@ -29,7 +30,8 @@
       "glyph": "\\uE7B8",
       "features": [],
       "featuresAr": [],
-      "dataFolder": "ProjectArchiver"
+      "dataFolder": "ProjectArchiver",
+      "descriptionAr": "أرشفة المشروع واسترجاعه"
     },
     "teleport": {
       "name": "Teleport",
@@ -49,7 +51,11 @@
       "glyph": "\\uE714",
       "features": [],
       "featuresAr": [],
-      "dataFolder": "VideoAssets"
+      "dataFolder": "VideoAssets",
+      "descriptionAr": "لكل مشهد صوره ونصه"
+    },
+    "transfer": {
+      "descriptionAr": "ينسخ، يتحقق، يكمل"
     }
   }
 }

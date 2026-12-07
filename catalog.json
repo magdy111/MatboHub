@@ -97,7 +97,8 @@
       "category": "Utilities",
       "categoryAr": "أدوات",
       "glyph": "\\uE7B8",
-      "dataFolder": "MatboHub"
+      "dataFolder": "MatboHub",
+      "descriptionAr": "يثبّت تطبيقاتك ويحدّثها"
     },
     {
       "id": "project-archiver",
@@ -137,7 +138,8 @@
       "category": "Utilities",
       "categoryAr": "أدوات",
       "glyph": "\\uE7B8",
-      "dataFolder": "ProjectArchiver"
+      "dataFolder": "ProjectArchiver",
+      "descriptionAr": "أرشفة المشروع واسترجاعه"
     },
     {
       "id": "transfer",
@@ -169,7 +171,8 @@
       "publicSha256": "",
       "notesAr": "- الإصدار 1.0.8 لم يُضف إلى الفهرس قط: توقفت خطوة إصداره قبل الوصول إلى ذلك. الإصدار 1.0.9 يحمل التغيير نفسه، فالانتقال يكون مباشرة من 1.0.7.\n- لم يعد انقطاع قرص المصدر يُفشل الملفات واحدًا بعد الآخر. تظهر بطاقة واحدة للمصدر المنقطع، وينتظر النقل عودة القرص (يفحصه كل خمس ثوانٍ وحتى ساعة)، ثم يكمل من البايتات التي نُسخت. أما الملفات على الأقراص الأخرى فيستمر نقلها خلال ذلك.",
       "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/transfer-card.png",
-      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/transfer-hero.png"
+      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/transfer-hero.png",
+      "descriptionAr": "ينسخ، يتحقق، يكمل"
     },
     {
       "id": "video-assets",
@@ -208,7 +211,8 @@
       "category": "Video",
       "categoryAr": "فيديو",
       "glyph": "\\uE714",
-      "dataFolder": "VideoAssets"
+      "dataFolder": "VideoAssets",
+      "descriptionAr": "لكل مشهد صوره ونصه"
     }
   ]
 }
