@@ -37,7 +37,20 @@ mkdir -p "$BUILD"
 KEY_FILE="$DIR/Sources/MatboHub/ReportKey.swift"
 KEY_BACKUP="$(mktemp)"
 cp "$KEY_FILE" "$KEY_BACKUP"
-restore_key() { cp "$KEY_BACKUP" "$KEY_FILE"; rm -f "$KEY_BACKUP"; }
+
+# The commit this build came from, for the About panel. Same rule as the key: the file ships
+# empty, and the value only lives for the length of one build.
+STAMP_FILE="$DIR/Sources/MatboHub/BuildStamp.swift"
+STAMP_BACKUP="$(mktemp)"
+cp "$STAMP_FILE" "$STAMP_BACKUP"
+COMMIT="$(git -C "$DIR" rev-parse --short HEAD 2>/dev/null || true)"
+printf 'import Foundation\n\nenum BuildStamp {\n    static let commit = "%s"\n}\n' "$COMMIT" > "$STAMP_FILE"
+echo "== build stamp: ${COMMIT:-none, there is no git checkout here}"
+
+restore_key() {
+  cp "$KEY_BACKUP" "$KEY_FILE"; rm -f "$KEY_BACKUP"
+  cp "$STAMP_BACKUP" "$STAMP_FILE"; rm -f "$STAMP_BACKUP"
+}
 trap restore_key EXIT
 if [ -n "${MATBOHUB_REPORT_KEY:-}" ]; then
   printf 'import Foundation\n\nenum ReportKey {\n    static let value = "%s"\n}\n' "$MATBOHUB_REPORT_KEY" > "$KEY_FILE"
