@@ -301,7 +301,7 @@ public sealed partial class AppDetailPage : Page
             AvailableText.Text = known.Version + (known.Prerelease ? " (beta)" : "");
 
             var knownAsset = known.AppAsset(_entry.Id);
-            SizeText.Text = knownAsset is null ? "no Windows build in this release" : BuildInfo.FormatSize(knownAsset.Size);
+            SizeText.Text = knownAsset is null ? Localization.T("detail.nobuild") : BuildInfo.FormatSize(knownAsset.Size);
             PublishedText.Text = known.PublishedAt is null
                 ? "-"
                 : known.PublishedAt.Value.LocalDateTime.ToString("yyyy-MM-dd HH:mm");
@@ -498,7 +498,7 @@ public sealed partial class AppDetailPage : Page
         PaintVersionBar();
 
         var asset = _release.AppAsset(_entry.Id);
-        SizeText.Text = asset is null ? "no Windows build in this release" : BuildInfo.FormatSize(asset.Size);
+        SizeText.Text = asset is null ? Localization.T("detail.nobuild") : BuildInfo.FormatSize(asset.Size);
         PublishedText.Text = _release.PublishedAt is null ? "-" : _release.PublishedAt.Value.LocalDateTime.ToString("yyyy-MM-dd HH:mm");
 
         // The changelog is a pair in the catalog, and the panel shows the one the switch is on.
@@ -810,6 +810,7 @@ public sealed partial class AppDetailPage : Page
     {
         var dialog = new ContentDialog
         {
+            FlowDirection = Localization.Direction,
             Title = string.Format(Localization.T("detail.busywarn.title"), appName),
             Content = new TextBlock
             {
@@ -830,6 +831,7 @@ public sealed partial class AppDetailPage : Page
     {
         var dialog = new ContentDialog
         {
+            FlowDirection = Localization.Direction,
             Title = title,
             Content = new TextBlock
             {
@@ -908,6 +910,7 @@ public sealed partial class AppDetailPage : Page
 
         var dialog = new ContentDialog
         {
+            FlowDirection = Localization.Direction,
             Title = Localization.T("detail.remove"),
             Content = body,
             PrimaryButtonText = Localization.T("detail.remove"),
