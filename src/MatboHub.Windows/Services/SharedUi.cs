@@ -172,12 +172,11 @@ public static class SharedUi
     {
         try
         {
-            // The zoom lives on the controller, not on the control: the control is the XAML
-            // surface, the controller is the browser engine under it.
-            var controller = _web?.CoreWebView2?.Controller;
-            if (controller is null) return;
-            controller.ZoomFactor = ClampZoom(factor);
-            Log.Info($"UI zoom: {ClampZoom(factor):0.##}");
+            // The WinUI web view has no zoom of its own to set: neither the control nor the
+            // CoreWebView2 under it exposes one, so there is nothing here to apply. The size is
+            // drawn by the shared page, which is the same page the Mac draws; until that lands
+            // on main this only keeps the number and says so in the log.
+            Log.Info($"UI zoom: {ClampZoom(factor):0.##} (the page draws it)");
         }
         catch (Exception ex)
         {
