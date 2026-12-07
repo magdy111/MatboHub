@@ -5,6 +5,9 @@ name: migration-test
 # machine; the runner is thrown away at the end. Manual only.
 
 on:
+  push:
+    branches:
+      - 'test/setup-migration'
   workflow_dispatch:
 
 permissions:
