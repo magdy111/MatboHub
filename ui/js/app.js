@@ -1,5 +1,5 @@
 import { invoke, on, platform } from './bridge.js';
-import { rows, settings as readSettings, transfers } from './data.js';
+import { rows, facts, settings as readSettings, transfers } from './data.js';
 import * as i18n from './i18n.js';
 import { icon } from './icons.js';
 import { paintTransfer } from './components/card.js';
@@ -247,7 +247,7 @@ on('update:result', (data) => {
   state.rows = await rows();
 
   // The app page prints what machine the app runs on, from the same reader the report uses.
-  try { state.facts = (await invoke('shell:facts'))?.rows ?? []; } catch { state.facts = []; }
+  state.facts = await facts();
 
   try {
     const metrics = await invoke('shell:metrics');
