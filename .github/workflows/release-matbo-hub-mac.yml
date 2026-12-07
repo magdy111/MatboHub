@@ -50,6 +50,23 @@ jobs:
           esac
           echo "Building MatboHub $VERSION for the Mac"
 
+      - name: The report key
+        env:
+          REPORT_KEY: ${{ secrets.REPORT_KEY }}
+        run: |
+          # The key is a credential, so it is not in the repository. It is written into the
+          # build here, from the Actions secret, and it never reaches a log or an artifact.
+          # The Windows workflow does the same thing in the same place, from the same secret,
+          # so rotating the key is one change on both sides.
+          set -euo pipefail
+          [ -n "${REPORT_KEY:-}" ] || { echo "::error::The REPORT_KEY secret is not set"; exit 1; }
+          cat > mac/Sources/MatboHub/ReportKey.swift <<SWIFT
+          enum ReportKey {
+              static let value = "${REPORT_KEY}"
+          }
+          SWIFT
+          echo "report key written for this build (${#REPORT_KEY} characters)"
+
       - name: Build the app, the dmg, the pkg and the update zip
         run: |
           set -euo pipefail
