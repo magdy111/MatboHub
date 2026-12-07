@@ -72,6 +72,15 @@ public static class CaptureMode
                 return;
             }
 
+            // A build that ships the shared UI but could not start it must not be photographed
+            // as if the old Hub were the answer: that would be a green run and a blank window.
+            if (SharedUi.Available)
+            {
+                Log.Warn("Capture: the shared UI is in this build but did not start, so the run fails here");
+                failed++;
+                return;
+            }
+
             // The size a window opens at on a desktop, then a narrow one where the columns drop.
             window.CaptureSize(1440, 960);
             await SettleAsync(3200);
