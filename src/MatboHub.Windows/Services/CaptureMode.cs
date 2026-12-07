@@ -505,7 +505,7 @@ public static class CaptureMode
             window.CaptureSize(width, width == 1440 ? 960 : 900);
             await SettleAsync(1200);
 
-            foreach (var family in new[] { "Segoe", "Inter", "Manrope", "Figtree" })
+            foreach (var family in new[] { "Segoe", "Nunito", "Quicksand", "VarelaRound" })
             {
                 var sample = family == "Segoe" ? null : SampleFont.Load(family);
                 if (family != "Segoe" && sample is null)
