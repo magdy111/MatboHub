@@ -29,7 +29,7 @@
                     </Border>
                 </StackPanel>
                 <!-- His line for the app, and the sentence under it, the same words the shared UI uses. -->
-                <TextBlock Tag="loc:builder.line" Text="Builds your apps on this machine" Style="{StaticResource TextBodyStrongStyle}" TextWrapping="Wrap" />
+                <TextBlock Tag="loc:builder.line" Text="Builds your apps on this machine" Style="{StaticResource TextBodyStyle}" TextWrapping="Wrap" />
                 <TextBlock x:Name="ThisPcText" Tag="loc:builder.toolchain" Style="{StaticResource TextCaptionStyle}" Opacity="0.75"
                            Text="This PC: reading the toolchain..." TextWrapping="Wrap" />
                 <Button x:Name="SdkButton" Tag="loc:builder.sdk.install" Content="Install the .NET SDK" Style="{StaticResource PrimaryButtonStyle}"
