@@ -95,5 +95,7 @@
   "not_installed": "غير مثبَّت",
   "install_hint": "ثبّته لاستخدامه هنا.",
   "notes_en": "English",
-  "notes_ar": "العربية"
+  "notes_ar": "العربية",
+  "hero_prev": "التطبيق السابق",
+  "hero_next": "التطبيق التالي"
 }

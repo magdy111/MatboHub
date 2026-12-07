@@ -95,5 +95,7 @@
   "not_installed": "Not installed",
   "install_hint": "Install it to use it here.",
   "notes_en": "English",
-  "notes_ar": "العربية"
+  "notes_ar": "العربية",
+  "hero_prev": "Previous app",
+  "hero_next": "Next app"
 }

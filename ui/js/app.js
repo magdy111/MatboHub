@@ -164,9 +164,13 @@ async function save(patch) {
 
 document.addEventListener('click', async (event) => {
   const target = event.target.closest(
-    '[data-nav],[data-app],[data-open],[data-install],[data-palette-choice],[data-accent-choice],[data-lang],[data-action]');
+    '[data-nav],[data-app],[data-open],[data-install],[data-palette-choice],[data-accent-choice],[data-lang],[data-action],[data-hero]');
   if (!target) return;
 
+  if (target.dataset.hero !== undefined) {
+    home.setHero(state, target.dataset.hero);
+    return void transition(paint);
+  }
   if (target.dataset.paletteChoice) return void save({ palette: target.dataset.paletteChoice });
   if (target.dataset.accentChoice) return void save({ accent: target.dataset.accentChoice });
   if (target.dataset.lang) {

@@ -14,8 +14,8 @@ export function render(state) {
   <div class="page-sub">${rows.length} ${t('apps_word')} · ${updates.length} ${t('with_updates')}</div>
   <div class="shead" style="margin-top:4px"><h2>${t('sec_updates')}</h2><span class="meta">${updates.length} ${t('apps_word')}</span>
     <div class="tools">
-      <span class="btn ghost" data-action="check">${icon('refresh', 13)} ${t('check_again')}</span>
-      <span class="btn accent" data-action="update-all">${t('update_all')}</span>
+      <button type="button" class="btn ghost" data-action="check">${icon('refresh', 13)} ${t('check_again')}</button>
+      <button type="button" class="btn accent" data-action="update-all">${t('update_all')}</button>
     </div>
   </div>
   ${grid(updates)}

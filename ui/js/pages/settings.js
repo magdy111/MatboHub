@@ -25,7 +25,7 @@ export function render(state) {
   <div class="gt">${t('g_updates')}</div>
   <div class="sgroup">
     ${row(t('check_every'), '', `<span class="select">${everyLabel(s.checkEvery)} ${icon('chevR', 11, 'mirror')}</span>
-      <span class="btn" data-action="check">${icon('refresh', 13)} ${t('check_now')}</span>`)}
+      <button type="button" class="btn" data-action="check">${icon('refresh', 13)} ${t('check_now')}</button>`)}
     ${row(t('channel'), '', `<span class="select">${channelLabel(s.channel)} ${icon('chevR', 11, 'mirror')}</span>`)}
   </div>
 
@@ -48,7 +48,7 @@ export function render(state) {
     ${row(t('auto_report'), t('auto_report_hint'),
       `<div data-action="toggle-report">${toggle(s.autoReport !== false)}</div>`)}
     ${row(t('report_includes'), t('report_note'),
-      `<span class="btn" data-action="report">${icon('doc', 13)} ${t('send_report')}</span>`)}
+      `<button type="button" class="btn" data-action="report">${icon('doc', 13)} ${t('send_report')}</button>`)}
   </div>
   <div class="rpanel" id="rpanel" hidden></div>
 

@@ -174,6 +174,14 @@ public static class LogReport
                 log = Sanitise(log)
             });
 
+            // A build nobody gave a key to cannot upload. Say so and stop, rather than posting
+            // with an empty header and leaving the refusal to be guessed at from a status code.
+            if (string.IsNullOrWhiteSpace(ReportKey))
+            {
+                Log.Warn("Report: this build has no report key, so nothing was uploaded");
+                return new LogReportAttempt { Message = "no report key" };
+            }
+
             using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
             using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
             {

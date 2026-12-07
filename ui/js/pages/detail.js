@@ -76,8 +76,8 @@ export function render(state) {
 
   const here = Boolean(a.installed);
   const action = a.update || !here
-    ? `<span class="btn accent" data-install="${a.id}">${t(a.update ? 'update' : 'install')}</span>`
-    : `<span class="btn" data-open="${a.id}">${t('open')}</span>`;
+    ? `<button type="button" class="btn accent" data-install="${a.id}">${t(a.update ? 'update' : 'install')}</button>`
+    : `<button type="button" class="btn" data-open="${a.id}">${t('open')}</button>`;
 
   const line = a.update
     ? `<span style="color:var(--accent);display:inline-flex;vertical-align:-2px">${icon('check', 13)}</span> ${t('update_ready')}`
@@ -88,7 +88,7 @@ export function render(state) {
       <span class="ver ltr">${v.version}</span>
       <span class="tag${i === 0 ? ' on' : ''}">${v.tag === 'downloaded' ? t('downloaded') : t('installed_tag')}</span>
       ${v.date ? `<span class="d">${v.date}</span>` : ''}
-      ${i > 0 ? `<span class="btn sm" data-action="rollback">${t('restore')}</span>` : ''}
+      ${i > 0 ? `<button type="button" class="btn sm" data-action="rollback">${t('restore')}</button>` : ''}
     </div>`).join('');
 
   return `
@@ -97,8 +97,8 @@ export function render(state) {
     <img src="${a.icon}" alt="" style="view-transition-name:art-${a.id}" />
     <div><h1>${a.title}</h1><div class="sub">${a.subtitle ?? ''} · magdy111/MatboHub</div></div>
     <div class="acts">
-      <span class="btn" data-action="check">${icon('refresh', 13)} ${t('check_again')}</span>
-      <span class="btn" data-action="rollback">${icon('undo', 13)} ${t('roll_back')}</span>
+      <button type="button" class="btn" data-action="check">${icon('refresh', 13)} ${t('check_again')}</button>
+      <button type="button" class="btn" data-action="rollback">${icon('undo', 13)} ${t('roll_back')}</button>
       <span class="circ">${icon('ellipsis', 14)}</span>
     </div>
   </div>
@@ -113,7 +113,7 @@ export function render(state) {
     <div class="prog"><div class="in" data-prog-in="${a.id}" style="width:0%"></div></div>
     <div class="pline">
       <div class="txt" data-prog-text="${a.id}">${line}</div>
-      <div class="acts"><span class="btn" data-nav="apps">${t('later')}</span>${action}</div>
+      <div class="acts"><button type="button" class="btn" data-nav="apps">${t('later')}</button>${action}</div>
     </div>
   </div>
 
@@ -125,7 +125,7 @@ export function render(state) {
       <h3 class="h3" style="margin-top:18px">${t('support')}</h3>
       <div class="support">
         <div class="stxt">${t('support_note')}</div>
-        <span class="btn" data-action="report">${icon('doc', 13)} ${t('send_report')}</span>
+        <button type="button" class="btn" data-action="report">${icon('doc', 13)} ${t('send_report')}</button>
       </div>
     </div>
     <div>
@@ -134,8 +134,8 @@ export function render(state) {
         <div class="kv"><span>${t('latest')}</span><b class="ltr">${a.version}</b></div>
         <div class="kv"><span>${t('size')}</span><b class="ltr">${a.size || '—'}</b></div>
         <div class="kv"><span>${t('published')}</span><b class="ltr">${a.published || '—'}</b></div>
-        <div style="margin-top:11px"><span class="btn" style="width:100%;justify-content:center"
-          data-action="report">${icon('doc', 13)} ${t('send_report')}</span></div>
+        <div style="margin-top:11px"><button type="button" class="btn" style="width:100%;justify-content:center"
+          data-action="report">${icon('doc', 13)} ${t('send_report')}</button></div>
         ${hwBlock(state.facts)}
       </div>
     </div>
