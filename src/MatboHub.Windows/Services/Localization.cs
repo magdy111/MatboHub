@@ -571,6 +571,8 @@ public static class Localization
         ["home.loading"] = ("Loading the apps on this PC...", "جارٍ تحميل التطبيقات على هذا الجهاز..."),
         ["hero.prev"] = ("Previous app", "التطبيق السابق"),
         ["hero.next"] = ("Next app", "التطبيق التالي"),
+        ["hero.slide"] = ("Slide {0} of {1}", "الشريحة {0} من {1}"),
+        ["hero.current"] = ("current", "الحالية"),
         ["settings.anim"] = ("Animation", "الحركة"),
         ["settings.anim.hint"] = (
             "Soft movement when pages and apps open. Off, everything appears at once. Windows' own animation setting is always respected.",

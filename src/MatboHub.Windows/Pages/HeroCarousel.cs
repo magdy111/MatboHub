@@ -15,17 +15,20 @@ namespace MatboHub.Pages;
 /// <summary>
 /// The strip at the top of Home: one slide per app that has artwork, a new one every two
 /// seconds, in the Store's manner. It stops while the pointer is over it and while the window
-/// is not in front, a tap anywhere on a slide opens that app's page, and an arrow on each side
-/// steps back or forward, wrapping at both ends. Built in code from the rows and the artwork the catalog already carries, so there is
-/// no list here to keep in step with the apps.
+/// is not in front, a tap anywhere on a slide opens that app's page, an arrow on each side
+/// steps back or forward, wrapping at both ends, and a dot under the billboard jumps straight to
+/// its slide and says which one is showing. Built in code from the rows and the artwork the
+/// catalog already carries, so there is no list here to keep in step with the apps.
 /// </summary>
 public sealed class HeroCarousel : Grid
 {
     private const int HeightPx = 300;
+    private const double DotWidth = 8;
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(2);
 
     private readonly List<AppRow> _rows;
     private readonly List<FrameworkElement> _slides = new();
+    private readonly List<Button> _dots = new();
     private readonly Action<AppRow> _open;
     private readonly Microsoft.UI.Xaml.DispatcherTimer _timer = new() { Interval = Every };
     private int _index;
@@ -44,7 +47,11 @@ public sealed class HeroCarousel : Grid
     {
         _rows = rows;
         _open = open;
-        Height = HeightPx;
+
+        // Two rows: the billboard at the height he approved, and the dots on a line of their
+        // own under it, so the picture keeps every pixel of that height.
+        RowDefinitions.Add(new RowDefinition { Height = new GridLength(HeightPx) });
+        RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         var stack = new Grid();
         for (var i = 0; i < _rows.Count; i++)
@@ -70,12 +77,25 @@ public sealed class HeroCarousel : Grid
         }
 
         // A Grid, because Border is sealed: the rounded frame is the child that holds the slides.
-        Children.Add(new Border
+        var frame = new Border
         {
+            Height = HeightPx,
             CornerRadius = new CornerRadius(Tokens.RadiusCard),
             Child = stack
-        });
-        foreach (var arrow in arrows) Children.Add(arrow);
+        };
+        Children.Add(frame);
+        foreach (var arrow in arrows)
+        {
+            Grid.SetRow(arrow, 0);
+            Children.Add(arrow);
+        }
+
+        if (_rows.Count > 1)
+        {
+            var dots = Dots();
+            Grid.SetRow(dots, 1);
+            Children.Add(dots);
+        }
 
         PointerEntered += (_, _) => _hover = true;
         PointerExited += (_, _) => _hover = false;
@@ -101,6 +121,53 @@ public sealed class HeroCarousel : Grid
         if (_hover) return;
         if (App.Main is { IsForeground: false }) return;
         Show((_index + 1) % _slides.Count);
+    }
+
+    /// <summary>
+    /// One dot per slide, centred under the billboard. A dot is a button rather than a shape: it
+    /// takes the keyboard, pressing it jumps to its slide, and a screen reader is told which
+    /// slide it leads to, how many there are, and which one is on screen.
+    /// </summary>
+    private FrameworkElement Dots()
+    {
+        var row = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = Tokens.SpaceS,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Margin = new Thickness(0, Tokens.SpaceM, 0, 0)
+        };
+
+        for (var i = 0; i < _rows.Count; i++)
+        {
+            var index = i;
+            var dot = new Button
+            {
+                Width = DotWidth,
+                Height = DotWidth,
+                MinWidth = 0,
+                MinHeight = 0,
+                Padding = new Thickness(0),
+                CornerRadius = new CornerRadius(DotWidth / 2),
+                BorderThickness = new Thickness(0),
+                Background = new SolidColorBrush(Microsoft.UI.Colors.White),
+                Opacity = i == _index ? 0.95 : 0.4,
+                IsTabStop = true
+            };
+
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(
+                dot, string.Format(Localization.T("hero.slide"), i + 1, _rows.Count));
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetPositionInSet(dot, i + 1);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetSizeOfSet(dot, _rows.Count);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(
+                dot, i == _index ? Localization.T("hero.current") : "");
+
+            dot.Click += (_, _) => Show(index);
+            _dots.Add(dot);
+            row.Children.Add(dot);
+        }
+
+        return row;
     }
 
     private FrameworkElement Arrow(bool previous)
@@ -165,6 +232,20 @@ public sealed class HeroCarousel : Grid
         }
 
         leaving.Opacity = 0;
+
+        // The dots say which slide is on screen: the current one is brighter and wider, and a
+        // screen reader is told so when the slide changes on its own.
+        if (_dots.Count == _slides.Count)
+        {
+            for (var i = 0; i < _dots.Count; i++)
+            {
+                var current = i == index;
+                _dots[i].Opacity = current ? 0.95 : 0.4;
+                _dots[i].Width = current ? DotWidth * 2.5 : DotWidth;
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(
+                    _dots[i], current ? Localization.T("hero.current") : "");
+            }
+        }
 
         _index = index;
         if (!Motion.Enabled) return;
