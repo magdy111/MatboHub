@@ -91,7 +91,11 @@ public sealed partial class MainWindow : Window
         Localization.Changed += (_, _) => OnLanguageChanged();
         App.Updates.StateChanged += (_, _) => DispatcherQueue.TryEnqueue(UpdateCheckState);
         App.Updates.StateChanged += (_, _) => DispatcherQueue.TryEnqueue(UpdateRestartNote);
-        RootGrid.Loaded += (_, _) => UpdateRestartNote();
+        RootGrid.Loaded += (_, _) =>
+        {
+            UpdateRestartNote();
+            PlayStartIntro();
+        };
         ApplyLanguage();
 
         // The first page is put in here, not from Activated. On his machine a copy started by the
@@ -452,6 +456,50 @@ public sealed partial class MainWindow : Window
         catch (Exception ex)
         {
             Log.Warn($"Window: the app intro could not start ({ex.Message})");
+        }
+    }
+
+    /// <summary>Whether the intro for the Hub's own window has been played in this process.</summary>
+    private bool _startIntroDone;
+
+    /// <summary>
+    /// The intro for the Hub itself, once, when its window first appears: the Hub's mark and name
+    /// over a dim layer for the same 1.5 seconds the app intro uses. It runs over a page that is
+    /// already built and usable underneath, so it never delays Home. Raising the window from the
+    /// tray does not play it again, and the capture pass skips it so the pictures stay clean.
+    /// </summary>
+    private void PlayStartIntro()
+    {
+        try
+        {
+            if (_startIntroDone) return;
+            _startIntroDone = true;
+
+            if (CaptureMode.FolderFrom(Environment.GetCommandLineArgs()) is not null) return;
+
+            if (!Motion.SettingOn)
+            {
+                Log.Info("Window: the Hub intro is off in Settings, the window opened without it");
+                return;
+            }
+
+            var row = App.Updates.Rows.FirstOrDefault(r => r.Id == "matbo-hub");
+            if (row is not null) AppIcons.Fill(IntroMark, row);
+            IntroName.Text = "MatboHub";
+
+            if (Motion.WindowsAllows)
+            {
+                Motion.AppIntro(IntroLayer, IntroMark);
+            }
+            else
+            {
+                Log.Info("Window: Windows has its animation effects off, so the Hub intro is shown still");
+                Motion.AppIntroStill(IntroLayer);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Window: the Hub intro could not start ({ex.Message})");
         }
     }
 
