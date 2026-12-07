@@ -1,4 +1,4 @@
-import { t, lang } from '../i18n.js';
+import { t, lang, both } from '../i18n.js';
 import { icon } from '../icons.js';
 
 /* The app page, in the order the approved walkthrough draws it: the head, the version card,
@@ -70,7 +70,7 @@ export function render(state) {
   // The catalog sends the whole markdown blob in notes, Arabic block and all; notesAr is the
   // Arabic half on its own and only matters when notes does not carry it.
   const notes = a.notes && ARABIC.test(a.notes) ? a.notes
-    : [a.notes, a.notesAr].filter(Boolean).join('\n') || a.subtitle || '';
+    : [a.notes, a.notesAr].filter(Boolean).join('\n') || both(a.subtitle, a.subtitleAr) || '';
   const shots = (a.shots ?? []).slice(0, 2)
     .map(s => `<div class="s" style="background-image:url(${s})"></div>`).join('');
 
@@ -98,7 +98,7 @@ export function render(state) {
   <div class="back" data-nav="apps">${icon('chevL', 13, 'mirror')} ${t('back')}</div>
   <div class="dhead">
     <img src="${a.icon}" alt="" style="view-transition-name:art-${a.id}" />
-    <div><h1>${a.title}</h1><div class="sub">${a.subtitle ?? ''} · magdy111/MatboHub</div></div>
+    <div><h1>${a.title}</h1><div class="sub">${both(a.subtitle, a.subtitleAr)} · magdy111/MatboHub</div></div>
     <div class="acts">
       <button type="button" class="btn" data-action="check">${icon('refresh', 13)} ${t('check_again')}</button>
       <button type="button" class="btn" data-action="rollback">${icon('undo', 13)} ${t('roll_back')}</button>

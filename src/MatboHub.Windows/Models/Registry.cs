@@ -16,6 +16,12 @@ public sealed class RegistryEntry
     /// </summary>
     public string DescriptionLong { get; init; } = "";
 
+    /// <summary>The one line in Arabic. Empty means the English line is shown.</summary>
+    public string DescriptionAr { get; init; } = "";
+
+    /// <summary>The full sentence in Arabic. Empty means the English one is shown.</summary>
+    public string DescriptionLongAr { get; init; } = "";
+
     public string Glyph { get; init; } = "\uE7B8";
     public string Repo { get; init; } = "";
     public string Notes { get; init; } = "";

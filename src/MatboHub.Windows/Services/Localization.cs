@@ -547,6 +547,8 @@ public static class Localization
         ["settings.source"] = ("Update source (catalog JSON)", "مصدر التحديثات (ملف الكتالوج)"),
         ["settings.fallback"] = ("Fallback source, used when the first one fails", "مصدر بديل، يُستخدم إذا فشل الأول"),
         ["settings.channel"] = ("Channel", "القناة"),
+        ["channel.stable"] = ("stable", "مستقر"),
+        ["channel.beta"] = ("beta", "تجريبي"),
         ["settings.helper"] = ("Elevated helper", "المساعد بصلاحيات مرتفعة"),
         ["nav.whatsnew"] = ("What's new", "ما الجديد"),
         ["whatsnew.title"] = ("What's new", "ما الجديد"),

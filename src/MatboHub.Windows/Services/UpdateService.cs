@@ -301,6 +301,8 @@ public sealed class UpdateService
                 Title = entry.Name,
                 Description = entry.Description,
                 DescriptionLong = entry.DescriptionLong,
+                DescriptionAr = entry.DescriptionAr,
+                DescriptionLongAr = entry.DescriptionLongAr,
                 InstalledVersion = installedVersion,
                 HasRepo = entry.HasRepo
             };

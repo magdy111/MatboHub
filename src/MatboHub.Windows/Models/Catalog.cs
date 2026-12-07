@@ -14,6 +14,13 @@ public sealed class CatalogApp
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
     public string Description { get; set; } = "";
+
+    /// <summary>The same line in Arabic. Empty means the English one is shown.</summary>
+    public string DescriptionAr { get; set; } = "";
+
+    /// <summary>The app in one sentence in Arabic, for its own page.</summary>
+    public string DescriptionLongAr { get; set; } = "";
+
     public string Version { get; set; } = "";
     public string Channel { get; set; } = "stable";
     public string Url { get; set; } = "";
@@ -74,6 +81,11 @@ public sealed class AppRow
     /// which has to fit on one line beside the action.
     /// </summary>
     public string DescriptionLong { get; set; } = "";
+
+    /// <summary>The same two lines in Arabic, when the app has them.</summary>
+    public string DescriptionAr { get; set; } = "";
+    public string DescriptionLongAr { get; set; } = "";
+
     public string InstalledVersion { get; set; } = "";
     public string AvailableVersion { get; set; } = "";
     public string Status { get; set; } = "";

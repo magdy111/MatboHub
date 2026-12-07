@@ -28,6 +28,12 @@ export function has(key) {
   return Object.prototype.hasOwnProperty.call(table, key);
 }
 
+/** A field the catalog may carry in both languages: Arabic wins when this page is Arabic and
+    the app really has an Arabic line, so a missing translation falls back rather than blanks. */
+export function both(english, arabic) {
+  return current === 'ar' && typeof arabic === 'string' && arabic.trim() ? arabic : (english ?? '');
+}
+
 /** A line built from a key with its holes filled: tf('toast_installing', { name, version }).
     Filling a key keeps the word order of the language, which joining two strings never does. */
 export function tf(key, vars = {}) {

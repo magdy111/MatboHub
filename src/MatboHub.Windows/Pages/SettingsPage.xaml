@@ -18,8 +18,8 @@
             <StackPanel Spacing="{StaticResource SpaceS}">
                 <TextBlock Tag="loc:settings.channel" Text="Channel" Style="{StaticResource TextTitleStyle}" />
                 <ComboBox x:Name="ChannelBox" MinWidth="180">
-                    <ComboBoxItem Content="stable" />
-                    <ComboBoxItem Content="beta" />
+                    <ComboBoxItem Tag="loc:channel.stable" Content="stable" />
+                    <ComboBoxItem Tag="loc:channel.beta" Content="beta" />
                 </ComboBox>
             </StackPanel>
 

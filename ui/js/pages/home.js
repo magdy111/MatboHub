@@ -1,4 +1,4 @@
-import { t } from '../i18n.js';
+import { t, both } from '../i18n.js';
 import { icon } from '../icons.js';
 import { grid } from '../components/card.js';
 
@@ -57,7 +57,7 @@ export function render(state) {
     <div class="body">
       <div class="eyebrow">${t('eyebrow')}</div>
       <div class="htitle">${hero.title} ${hero.version}</div>
-      <div class="hsub">${hero.subtitle ?? ''}</div>
+      <div class="hsub">${both(hero.subtitle, hero.subtitleAr)}</div>
       <div class="hbtns">${heroAction}<button type="button" class="btn glass" data-open="${hero.id}">${t('hero_cta2')}</button></div>
     </div>
     <div class="dots">${dots}</div>
