@@ -207,6 +207,7 @@ final class Engine {
             let installed = app["inst"] as? String ?? ""
             let latest = app["latest"] as? String ?? ""
             let repo = app["repo"] as? String ?? ""
+            let tag = latestRelease[id]?["tag_name"] as? String ?? ""
             return [
                 "id": id,
                 "title": name,
@@ -221,13 +222,42 @@ final class Engine {
                 "category": app["category"] as? String ?? "",
                 "notes": app["notes"] as? String ?? "",
                 "notesAr": app["notesAr"] as? String ?? "",
+                "published": app["published"] as? String ?? "",
+                "shots": shots(id: id, app: app),
+                "history": history(app),
                 // The app page's menu opens the release page and copies the repo link, so the
-                // row carries both. An app with no repo gets neither rather than a broken link.
+                // row carries both. The release page is the exact tag when the check knows it,
+                // the releases list when it does not; an app with no repo gets neither rather
+                // than a broken link.
                 "repo": repo,
-                "releaseUrl": repo.isEmpty ? "" : "https://github.com/\(repo)/releases",
+                "releaseUrl": repo.isEmpty ? ""
+                    : (tag.isEmpty ? "https://github.com/\(repo)/releases"
+                                   : "https://github.com/\(repo)/releases/tag/\(tag)"),
                 "canInstall": !latest.isEmpty
             ]
         }
+    }
+
+    /// The two pictures the app page shows. The catalog's own screenshots come first; an app
+    /// with none falls back to the card and hero art the grid already draws.
+    private func shots(id: String, app: [String: Any]) -> [String] {
+        if let shots = app["shots"] as? [String], !shots.isEmpty { return Array(shots.prefix(2)) }
+        return ["img/\(id)-card.png", "img/\(id)-hero.png"]
+    }
+
+    /// The two lines the app page's history draws: the release it is offering, then the version
+    /// on disk when that is a different one. Same shape the Windows shell sends.
+    private func history(_ app: [String: Any]) -> [[String: Any]] {
+        var out: [[String: Any]] = []
+        let latest = app["latest"] as? String ?? ""
+        let installed = app["inst"] as? String ?? ""
+        if !latest.isEmpty {
+            out.append(["version": latest, "tag": "downloaded", "date": app["published"] as? String ?? ""])
+        }
+        if !installed.isEmpty && installed != latest {
+            out.append(["version": installed, "tag": "installed", "date": ""])
+        }
+        return out
     }
 
     /// Press Update: transfer first when nothing is on disk yet, then install, then the rows
