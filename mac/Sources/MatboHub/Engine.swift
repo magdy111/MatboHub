@@ -17,6 +17,10 @@ final class Engine {
     private let defaults = UserDefaults.standard
     private let installer = Installer()
     private var downloaders: [String: Downloader] = [:]
+    /// The transfers running right now, in the shape the page's strip reads. Kept here rather
+    /// than only in the events so a page that has just loaded, or repainted mid-download, can be
+    /// told what is running instead of showing nothing until the next progress tick.
+    private var transfers: [String: [String: Any]] = [:]
     private var archives: [String: URL] = [:]
     private var releasesByRepo: [String: [[String: Any]]] = [:]
     private var latestRelease: [String: [String: Any]] = [:]
@@ -136,7 +140,7 @@ final class Engine {
         case "settings:set":
             saveSettings(args); done(true, nil)
         case "transfer:list":
-            done(["transfers": []], nil)
+            done(["transfers": Array(transfers.values)], nil)
         case "app:install":
             installFlow(appId: args["id"] as? String, done: done)
         case "catalog:refresh":
@@ -522,6 +526,14 @@ final class Engine {
         return out.string(from: date)
     }
 
+    /// A byte count the way the strip prints it: the same text the bridge puts in an event, so a
+    /// page that reads the list and a page that is listening see the same numbers.
+    private func sizeText(_ bytes: Double) -> String {
+        guard bytes > 0 else { return "0 MB" }
+        if bytes >= 1_073_741_824 { return String(format: "%.1f GB", bytes / 1_073_741_824) }
+        return String(format: "%.1f MB", bytes / 1_048_576)
+    }
+
     private func versionParts(_ s: String) -> [Int] {
         let core = s.split(separator: "-").first.map(String.init) ?? s
         return core.split(separator: ".").map { Int($0) ?? 0 }
@@ -567,8 +579,17 @@ final class Engine {
             let text = p.total > 0 ? "\(rate) · \(Int(p.percent))%" : rate
             self.emit("download.progress", ["id": id, "pct": p.percent, "text": text,
                                             "bytes": p.received, "total": p.total, "rate": p.rate])
+            let title = self.apps.first { ($0["id"] as? String) == id }?["name"] as? String ?? id
+            let live: [String: Any] = ["id": id, "title": title,
+                                       "percent": Int(p.percent.rounded()),
+                                       "moved": self.sizeText(Double(p.received)),
+                                       "total": self.sizeText(Double(p.total)),
+                                       "rate": self.sizeText(p.rate),
+                                       "stage": "transfer", "running": true]
+            DispatchQueue.main.async { self.transfers[id] = live }
         }, finish: { file, error in
             self.downloaders[id] = nil
+            DispatchQueue.main.async { self.transfers[id] = nil }
             if self.cancelled.remove(id) != nil { return }
             if let error = error {
                 self.log("download failed \(id): \(error.localizedDescription)")
@@ -589,6 +610,7 @@ final class Engine {
         cancelled.insert(id)
         downloader.cancel()
         downloaders[id] = nil
+        transfers[id] = nil
         emit("download.failed", ["id": id, "message": "Cancelled"])
         done(true, nil)
     }
