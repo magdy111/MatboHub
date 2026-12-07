@@ -371,6 +371,20 @@ jobs:
           }
           Write-Host "capture: $($png.Count) page(s) rendered"
 
+      - name: Hub log tail
+        if: always()
+        shell: pwsh
+        run: |
+          # A page that cannot be opened is caught by the capture pass and written to the Hub's
+          # own log, not to this one, so the tail is printed here to be readable from the run.
+          $log = Join-Path $env:LOCALAPPDATA 'MatboHub\logs'
+          if (Test-Path $log) {
+            Get-ChildItem $log -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object {
+              Write-Host "== $($_.Name)"
+              Get-Content $_.FullName -Tail 150
+            }
+          } else { Write-Host 'no Hub log folder on this runner' }
+
       - name: Upload the page renders
         if: always()
         uses: actions/upload-artifact@v4

@@ -183,6 +183,9 @@ public static class CaptureMode
             // far it can be trusted. It is a page of its own, so it gets its own picture.
             failed += await ShotAsync(window, folder, "08-updates", () => window.CaptureNavigate("updates"));
                 failed += await ShotAsync(window, folder, "25-whatsnew", () => window.CaptureNavigate("whatsnew"));
+                // The page he chooses the colours on. It is photographed like every other page,
+                // so a page that cannot be opened is caught here instead of on his machine.
+                failed += await ShotAsync(window, folder, "25b-themes", () => window.CaptureNavigate("themes"));
 
             // The same page with a transfer actually running. The bytes come from a source on
             // this machine that serves them slowly: the app's own engine opens the sockets,
