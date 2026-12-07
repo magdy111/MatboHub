@@ -168,8 +168,27 @@ public static class Loc
              "سيخرج «{0}» من القائمة. يبقى ملف فهرسه على القرص، فتبقى ملاحظاته ومفضلته إذا وجّهت التطبيق إلى ذلك المجلد من جديد."),
             ("Remove", "إزالة"),
             ("Keep it", "إبقاؤه"),
-            ("It reads the folder you point it at and keeps an index of it, with a note and a script for every scene, a favourite on any file, and a green mark you set yourself for the shots you already used.\n\nIt never changes anything in the folder: no renaming, no moving, no deleting. The index and the words live in your own AppData folder, and nothing is uploaded.",
-             "يقرأ التطبيق المجلد الذي توجّهه إليه ويحتفظ بفهرس له، مع ملاحظة ونص لكل مشهد، وتفضيل على أي ملف، وعلامة خضراء تضعها بنفسك على اللقطات التي استخدمتها.\n\nلا يغيّر شيئًا في المجلد: لا إعادة تسمية ولا نقل ولا حذف. يُحفظ الفهرس والنصوص في مجلد AppData الخاص بك، ولا يُرفع شيء."),
+            ("It reads the folder you point it at and keeps an index of it, with a note and a script for every scene, a favourite on any file, and a green mark you set yourself for the shots you already used.\n\nIt only ever adds: a file or a folder you drop on a scene is copied into that scene's folder, and a drop on the empty space makes a new scene. Nothing in the folder is renamed, moved or deleted, and a name that is already taken is never written over. The index and the words live in your own AppData folder, and nothing is uploaded.",
+             "يقرأ التطبيق المجلد الذي توجّهه إليه ويحتفظ بفهرس له، مع ملاحظة ونص لكل مشهد، وتفضيل على أي ملف، وعلامة خضراء تضعها بنفسك على اللقطات التي استخدمتها.\n\nيضيف فقط: الملف أو المجلد الذي تُفلته على مشهد يُنسخ إلى مجلد ذلك المشهد، والإفلات على المساحة الفارغة يُنشئ مشهدًا جديدًا. لا يُعاد تسمية شيء في المجلد ولا يُنقل ولا يُحذف، ولا يُكتب فوق اسم محجوز. يُحفظ الفهرس والنصوص في مجلد AppData الخاص بك، ولا يُرفع شيء."),
+
+            // dropping files in
+            ("Add to this scene", "أضف إلى هذا المشهد"),
+            ("Drop to add to this scene", "أفلِت للإضافة إلى هذا المشهد"),
+            ("Drop to make a new scene", "أفلِت لإنشاء مشهد جديد"),
+            ("The files are copied into this scene's folder inside the project.", "تُنسخ الملفات إلى مجلد هذا المشهد داخل المشروع."),
+            ("The files are copied into a new scene folder inside this project. Nothing is moved out of where it is now.",
+             "تُنسخ الملفات إلى مجلد مشهد جديد داخل هذا المشروع. لا يُنقل شيء من مكانه الحالي."),
+            ("It only adds: a file you drop is copied into that scene's folder. Nothing in your folder is renamed, moved or deleted.",
+             "يضيف فقط: الملف الذي تُفلته يُنسخ إلى مجلد ذلك المشهد. لا يُعاد تسمية أي شيء في مجلدك ولا يُنقل ولا يُحذف."),
+            ("Adding to {0}\u2026", "جارٍ الإضافة إلى {0}\u2026"),
+            ("Adding {0} of {1}\u2026", "جارٍ إضافة {0} من {1}\u2026"),
+            ("Added {0} to {1}", "أُضيف {0} إلى {1}"),
+            ("Nothing was added to {0}", "لم يُضَف شيء إلى {0}"),
+            ("{0} as a second copy", "{0} بنسخة ثانية"),
+            ("{0} already there", "{0} موجودة سابقًا"),
+            ("{0} not a picture or a clip", "{0} ليست صورة ولا مقطعًا"),
+            ("{0} could not be copied", "تعذّر نسخ {0}"),
+            ("The files could not be added. See the log.", "تعذّرت إضافة الملفات. راجع السجل."),
 
             // marks and notes pages
             ("The shots you marked as already used. Nothing here is read from an edit, it is your own record.", "اللقطات التي وضعت عليها علامة الاستخدام. لا يُقرأ شيء هنا من المونتاج، إنه سجلك الخاص."),
@@ -205,7 +224,8 @@ public static class Loc
             ("Everything it remembers lives in {0}", "كل ما يحفظه التطبيق موجود في {0}"),
             ("Open the app folder", "فتح مجلد التطبيق"),
             ("Open the log", "فتح السجل"),
-            ("Video Assets reads folders and remembers what is in them. It never renames, moves or deletes a file.", "يقرأ التطبيق المجلدات ويتذكّر ما فيها. لا يعيد تسمية أي ملف ولا ينقله ولا يحذفه."),
+            ("Video Assets reads folders and remembers what is in them. The only thing it writes is a file you drop, which it copies into that scene's folder; it never renames, moves or deletes a file.",
+             "يقرأ التطبيق المجلدات ويتذكّر ما فيها. الشيء الوحيد الذي يكتبه هو ملف تُفلته، فينسخه إلى مجلد ذلك المشهد؛ ولا يعيد تسمية أي ملف ولا ينقله ولا يحذفه."),
             ("Removed from the list. Its notes and favourites are kept.", "أُزيل من القائمة. بقيت ملاحظاته ومفضلته."),
 
             // status line

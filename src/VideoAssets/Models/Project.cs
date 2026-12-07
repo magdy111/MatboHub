@@ -42,6 +42,12 @@ public sealed class SceneEntry
 /// re-mounted and the notes still land on the right files. Schema is versioned: a later
 /// version adds fields, it does not change these.
 /// </summary>
+public sealed class MediaMark
+{
+    public bool Favourite { get; set; }
+    public bool Used { get; set; }
+}
+
 public sealed class ProjectIndex
 {
     public int Schema { get; set; } = 1;
@@ -51,6 +57,21 @@ public sealed class ProjectIndex
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.Now;
     public List<MediaItem> Items { get; set; } = new();
     public List<SceneEntry> Scenes { get; set; } = new();
+
+    /// <summary>Marks by relative path. Entries are never removed, so a file that comes back
+    /// after its folder was renamed is still marked.</summary>
+    public Dictionary<string, MediaMark> Marks { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Remembers the marks of everything currently in the index.</summary>
+    public void RememberMarks()
+    {
+        foreach (var item in Items)
+        {
+            if (!Marks.TryGetValue(item.Relative, out var mark)) { mark = new MediaMark(); Marks[item.Relative] = mark; }
+            mark.Favourite = item.Favourite;
+            mark.Used = item.Used;
+        }
+    }
 
     public SceneEntry Scene(string key)
     {
@@ -74,7 +95,9 @@ public sealed class ProjectIndex
     /// <summary>How many files share this shot, so a variant reads as a variant.</summary>
     public void RecomputeVariants()
     {
-        foreach (var group in Items.GroupBy(i => (i.Scene, i.ShotKey)))
+        // Windows hands the same shot back as DSC_0142 and dsc_0142 after a rename, so the
+        // grouping ignores case: two files of one shot are one variant, not two.
+        foreach (var group in Items.GroupBy(i => ((i.Scene ?? "").ToLowerInvariant(), (i.ShotKey ?? "").ToLowerInvariant())))
         {
             var count = group.Count();
             foreach (var item in group) item.Variants = count;

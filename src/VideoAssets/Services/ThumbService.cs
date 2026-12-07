@@ -30,7 +30,7 @@ public static class ThumbService
     private const int Height = 200;
 
     private static readonly SemaphoreSlim Gate = new(4, 4);
-    private static readonly ConcurrentDictionary<string, BitmapImage?> Memory = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ThumbMemory<BitmapImage> Memory = new();
 
     public static string CacheDirectory => Path.Combine(Log.DataDirectory, "thumbs");
 
@@ -41,7 +41,7 @@ public static class ThumbService
             return new ThumbResult { Image = Still(item), Duration = 0 };
         }
 
-        if (Memory.TryGetValue(ThumbKey.For(item, "m"), out var known))
+        if (Memory.TryGet(ThumbKey.For(item, "m"), DateTime.UtcNow, out var known))
         {
             return new ThumbResult { Image = known, Duration = item.Duration };
         }
@@ -62,18 +62,19 @@ public static class ThumbService
 
         if (!File.Exists(cache))
         {
-            Memory[ThumbKey.For(item, "m")] = null;
+            // Not remembered forever: the file may be free the next time it is asked for.
+            Memory.Failed(ThumbKey.For(item, "m"), DateTime.UtcNow);
             return new ThumbResult { Image = null, Duration = item.Duration };
         }
 
         var image = new BitmapImage(new Uri(cache));
-        Memory[ThumbKey.For(item, "m")] = image;
+        Memory.Succeeded(ThumbKey.For(item, "m"), image);
         return new ThumbResult { Image = image, Duration = item.Duration };
     }
 
     private static BitmapImage? Still(MediaItem item)
     {
-        if (Memory.TryGetValue(item.Relative, out var known)) return known;
+        if (Memory.TryGet(item.Relative, DateTime.UtcNow, out var known)) return known;
 
         try
         {
@@ -86,7 +87,7 @@ public static class ThumbService
                 UriSource = new Uri(item.Path)
             };
 
-            Memory[item.Relative] = image;
+            Memory.Succeeded(item.Relative, image);
             return image;
         }
         catch (Exception ex)

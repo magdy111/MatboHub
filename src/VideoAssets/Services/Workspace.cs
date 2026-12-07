@@ -45,10 +45,23 @@ public static class Workspace
     public static bool Busy { get; private set; }
     // The status line is kept as its English sentence plus the numbers, and read back in the
     // current language. Switching language re-reads it instead of leaving the old one on screen.
+    // A drop says one sentence and then, after it, what it could not do; each part is kept as
+    // its own sentence so both are read back in the language on screen.
     private static string _statusKey = "";
     private static object[] _statusArgs = Array.Empty<object>();
+    private static readonly List<(string Key, object[] Args)> StatusMore = new();
 
-    public static string Status => string.IsNullOrEmpty(_statusKey) ? "" : Loc.F(_statusKey, _statusArgs);
+    public static string Status
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(_statusKey)) return "";
+
+            var text = Loc.F(_statusKey, _statusArgs);
+            foreach (var (key, args) in StatusMore) text += " \u00b7 " + Loc.F(key, args);
+            return text;
+        }
+    }
 
     /// <summary>The current project changed: another tab, or the same one re-read.</summary>
     public static event EventHandler? Changed;
@@ -193,6 +206,47 @@ public static class Workspace
     /// Takes the folder out of the list. The index file stays where it is, so his notes,
     /// scripts and favourites are still there if he points the app at that folder again.
     /// </summary>
+    /// <summary>
+    /// The folder behind a project was renamed or moved. Point the project at the folder he
+    /// picks and read it again: the id, the notes and the favourites stay, because the index
+    /// file is keyed by the id, not by the path.
+    /// </summary>
+    public static async Task<bool> RelinkAsync(string id, string folder)
+    {
+        if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) return false;
+
+        var project = Settings.Projects.FirstOrDefault(p => p.Id == id);
+        if (project is null) return false;
+
+        project.Folder = folder;
+        if (string.IsNullOrWhiteSpace(project.Name)) project.Name = Path.GetFileName(folder.TrimEnd('\\', '/'));
+        Settings.CurrentId = id;
+
+        _scan?.Cancel(); // the walk belongs to the old path
+        var index = Current is not null && Current.Id == id
+            ? Current
+            : IndexService.Load(id) ?? new ProjectIndex { Id = id, Name = project.Name, Folder = folder };
+
+        Current = IndexService.Relink(index, folder);
+        Save();
+        Changed?.Invoke(null, EventArgs.Empty);
+        await RescanAsync();
+        return true;
+    }
+
+    /// <summary>
+    /// Asks before taking a project off the list, and only removes it when the answer is yes.
+    /// The question itself is passed in so this stays testable without a window.
+    /// </summary>
+    public static async Task<bool> RemoveConfirmedAsync(string id, Func<ProjectRef?, Task<bool>> ask)
+    {
+        var project = Settings.Projects.FirstOrDefault(p => p.Id == id);
+        if (project is null) return false;
+        if (ask is not null && !await ask(project).ConfigureAwait(false)) return false;
+        Remove(id);
+        return true;
+    }
+
     public static void Remove(string id)
     {
         var leaving = Current is not null && Current.Id == id ? Current : null;
@@ -290,7 +344,33 @@ public static class Workspace
     {
         _statusKey = english ?? "";
         _statusArgs = args ?? Array.Empty<object>();
+        StatusMore.Clear();
         StatusChanged?.Invoke(null, EventArgs.Empty);
+    }
+
+    /// <summary>One more thing the status line should say, after the sentence it already says.</summary>
+    public static void AddStatus(string english, params object[] args)
+    {
+        StatusMore.Add((english ?? "", args ?? Array.Empty<object>()));
+        StatusChanged?.Invoke(null, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Files that a drop copied into the project. They go into the index as they are and the
+    /// page is told, so the scene, its count and its grid change on screen without walking the
+    /// folder again.
+    /// </summary>
+    public static void FilesAdded(IReadOnlyList<string> files, string openScene)
+    {
+        var index = Current;
+        if (index is null || files.Count == 0) return;
+
+        IndexService.Added(index, files);
+
+        // The scene the files went into is the one to look at, whether it is new or already there.
+        if (!string.IsNullOrEmpty(openScene)) PendingScene = openScene;
+
+        Changed?.Invoke(null, EventArgs.Empty);
     }
 
     private static void Post(Action action)

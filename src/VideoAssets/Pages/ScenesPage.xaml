@@ -63,8 +63,10 @@
                 </ListView>
             </Grid>
 
-            <!-- the media for that scene -->
-            <Grid x:Name="CenterColumn" Grid.Column="1">
+            <!-- the media for that scene. A drop on a tile adds to that scene; a drop on the
+                 space around the tiles makes a new scene out of what was dropped. -->
+            <Grid x:Name="CenterColumn" Grid.Column="1" AllowDrop="True"
+                  DragOver="Area_DragOver" DragLeave="Area_DragLeave" Drop="Area_Drop">
                 <ScrollViewer x:Name="GridScroller" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
                     <ItemsRepeater x:Name="Grid">
                         <ItemsRepeater.Layout>
@@ -77,7 +79,9 @@
                                 <Border x:Name="Tile" Height="132" CornerRadius="6" Background="#33000000"
                                         BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                                         Loaded="Tile_Loaded" Tapped="Tile_Tapped"
-                                        RightTapped="Tile_RightTapped" ToolTipService.ToolTip="{Binding Name}">
+                                        RightTapped="Tile_RightTapped" ToolTipService.ToolTip="{Binding Name}"
+                                        AllowDrop="True" DragOver="Tile_DragOver"
+                                        DragLeave="Tile_DragLeave" Drop="Tile_Drop">
                                     <Grid>
                                         <Image x:Name="Thumb" Stretch="UniformToFill" Opacity="0.96" />
                                         <FontIcon x:Name="Fallback" Glyph="&#xE91B;" FontSize="22" Opacity="0.45"
@@ -112,6 +116,17 @@
                                                 CornerRadius="7" Background="#E6FFFFFF">
                                             <TextBlock x:Name="VarText" FontSize="9" Foreground="#333333" />
                                         </Border>
+
+                                        <!-- what a file dropped on this tile will do -->
+                                        <Border x:Name="DropOverlay" Visibility="Collapsed" IsHitTestVisible="False"
+                                                CornerRadius="6" BorderThickness="2" BorderBrush="#C4622B"
+                                                Background="#2EC4622B">
+                                            <Border Background="#F2FFFFFF" CornerRadius="9" Padding="9,3,9,3"
+                                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <TextBlock x:Name="DropOverlayText" Text="Add to this scene"
+                                                           FontSize="10" FontWeight="SemiBold" Foreground="#3A2A20" />
+                                            </Border>
+                                        </Border>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
@@ -140,7 +155,7 @@
                             </StackPanel>
                             <StackPanel Spacing="6" Margin="0,10,0,0">
                                 <TextBlock FontSize="11.5" TextWrapping="Wrap"
-                                           Text="Read-only: nothing in your folder is renamed, moved or deleted." />
+                                           Text="It only adds: a file you drop is copied into that scene's folder. Nothing in your folder is renamed, moved or deleted." />
                                 <TextBlock FontSize="11.5" TextWrapping="Wrap"
                                            Text="The index, notes and favourites live in your own AppData folder, not in the folder you pick." />
                                 <TextBlock FontSize="11.5" TextWrapping="Wrap"
@@ -150,11 +165,51 @@
                     </Border>
                 </ScrollViewer>
 
+                <!-- the folder moved or was renamed: the project is still here, its files are not -->
+                <Grid x:Name="MissingState" Visibility="Collapsed">
+                    <Border MaxWidth="560" Padding="30,28,30,26" CornerRadius="12"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <StackPanel Spacing="10">
+                            <FontIcon Glyph="&#xE7BA;" FontSize="34" Foreground="#C4622B" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="MissingTitle" Text="The folder for this project is not where it was" FontSize="21" FontWeight="SemiBold"
+                                       TextAlignment="Center" TextWrapping="Wrap" />
+                            <TextBlock FontSize="12.2" TextAlignment="Center" TextWrapping="Wrap"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Text="It was last read at this path:" />
+                            <TextBlock x:Name="MissingPath" FontSize="12" TextAlignment="Center" TextWrapping="Wrap"
+                                       FontFamily="Consolas" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock FontSize="12.2" TextAlignment="Center" TextWrapping="Wrap"
+                                       Text="If you renamed or moved it, point the app at it again: the notes, scripts and favourites you made stay, because they live with the project, not with the path." />
+                            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" Margin="0,6,0,0">
+                                <Button Content="Locate the folder" Style="{StaticResource AccentButtonStyle}"
+                                        Height="30" Padding="14,0,14,0" Click="LocateFolder_Click" />
+                                <Button Content="Remove from the list" Height="30" Padding="14,0,14,0" Click="RemoveMissing_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
                 <Grid x:Name="SceneEmpty" Visibility="Collapsed">
                     <TextBlock Text="This scene has no media in it yet." FontSize="12"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" TextAlignment="Center"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Grid>
+
+                <!-- over the whole centre while something is dragged in, so the drop is
+                     never a guess. It lets the pointer through to the tiles under it. -->
+                <Border x:Name="DropHint" Visibility="Collapsed" IsHitTestVisible="False"
+                        CornerRadius="10" BorderThickness="2" BorderBrush="#C4622B" Background="#24C4622B">
+                    <StackPanel Spacing="7" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <FontIcon Glyph="&#xE896;" FontSize="24" Foreground="#C4622B" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="DropHintTitle" Text="Drop to make a new scene" FontSize="13"
+                                   FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="DropHintText" FontSize="11" TextAlignment="Center" TextWrapping="Wrap"
+                                   MaxWidth="330" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   Text="The files are copied into a new scene folder inside this project. Nothing is moved out of where it is now." />
+                    </StackPanel>
+                </Border>
             </Grid>
 
             <!-- the words for that scene -->

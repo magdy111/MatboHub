@@ -41,6 +41,96 @@ public static class IndexService
         return Convert.ToHexString(hash, 0, 8).ToLowerInvariant();
     }
 
+    /// <summary>True when this is a file the app would index: a still or a clip it knows.
+    /// A drop uses this so it never copies something the grid would then hide.</summary>
+    public static bool IsMedia(string file)
+    {
+        var ext = Path.GetExtension(file).ToLowerInvariant();
+        return Videos.Contains(ext) || Stills.Contains(ext);
+    }
+
+    /// <summary>
+    /// Files that just landed in the project, straight into the index. A drop of three
+    /// pictures should not cost a walk of the whole folder, and the scene it went into has to
+    /// show them the moment they are there.
+    /// </summary>
+    public static void Added(ProjectIndex index, IReadOnlyList<string> files)
+    {
+        var added = 0;
+
+        foreach (var file in files)
+        {
+            try
+            {
+                var relative = Path.GetRelativePath(index.Folder, file).Replace('\\', '/');
+                if (relative.StartsWith("..", StringComparison.Ordinal)) continue;
+
+                var known = index.Items.FirstOrDefault(i => string.Equals(i.Relative, relative, StringComparison.OrdinalIgnoreCase));
+                if (known is not null)
+                {
+                    known.Path = file;
+                    continue;
+                }
+
+                var ext = Path.GetExtension(file).ToLowerInvariant();
+                var scene = relative.Contains('/') ? relative[..relative.IndexOf('/')] : "Unsorted";
+
+                index.Items.Add(new MediaItem
+                {
+                    Relative = relative,
+                    Path = file,
+                    Name = Path.GetFileName(file),
+                    Scene = scene,
+                    IsVideo = Videos.Contains(ext),
+                    Bytes = SafeLength(file),
+                    ShotKey = ShotKeyOf(file)
+                });
+
+                index.Scene(scene);
+                added++;
+            }
+            catch (Exception ex)
+            {
+                Log.Warn($"Index: {Path.GetFileName(file)} could not be added ({ex.Message})");
+            }
+        }
+
+        if (added == 0) return;
+
+        index.Items.Sort(BySceneThenShot);
+        index.RecomputeVariants();
+        index.UpdatedAt = DateTimeOffset.Now;
+        Save(index);
+        Log.Info($"Index: {added} files added, {index.Items.Count} in all");
+    }
+
+    /// <summary>The order the grid reads in: scene, then shot, then name.</summary>
+    private static int BySceneThenShot(MediaItem a, MediaItem b)
+    {
+        var byScene = string.Compare(a.Scene, b.Scene, StringComparison.OrdinalIgnoreCase);
+        if (byScene != 0) return byScene;
+
+        var byShot = string.Compare(a.ShotKey, b.ShotKey, StringComparison.OrdinalIgnoreCase);
+        return byShot != 0 ? byShot : string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Points a project at the same folder at a new path - renamed or moved outside the app.
+    /// The id and the index stay, so notes, scripts and favourites survive; only the root and
+    /// every item's full path change.
+    /// </summary>
+    public static ProjectIndex Relink(ProjectIndex index, string folder)
+    {
+        index.Folder = folder;
+        foreach (var item in index.Items)
+        {
+            item.Path = Path.Combine(folder, item.Relative.Replace('/', '\\'));
+        }
+
+        index.RecomputeVariants();
+        return index;
+    }
+
     public static ProjectIndex? Load(string id)
     {
         try
@@ -85,6 +175,7 @@ public static class IndexService
             try
             {
                 Directory.CreateDirectory(ProjectsDirectory);
+                index.RememberMarks();
                 index.UpdatedAt = DateTimeOffset.Now;
                 var json = JsonSerializer.Serialize(index, new JsonSerializerOptions { WriteIndented = true });
                 var file = FileFor(index.Id);
@@ -129,6 +220,7 @@ public static class IndexService
 
             var items = new List<MediaItem>();
             var scenes = new List<SceneEntry>();
+            var nextReport = 200;
             var count = 0;
             // Folders that could not be listed on this pass. They are not folders whose files
             // were deleted, so the index keeps what it had there and the window says so.
@@ -144,6 +236,9 @@ public static class IndexService
 
                 var relative = Path.GetRelativePath(folder, file).Replace('\\', '/');
                 known.TryGetValue(relative, out var before);
+                // A file that was out of sight for a scan - its folder renamed away, a drive
+                // asleep - comes back with the marks it had.
+                index.Marks.TryGetValue(relative, out var mark);
 
                 var item = new MediaItem
                 {
@@ -154,20 +249,23 @@ public static class IndexService
                     IsVideo = isVideo,
                     Bytes = SafeLength(file),
                     ShotKey = ShotKeyOf(file),
-                    Favourite = before?.Favourite ?? false,
-                    Used = before?.Used ?? false,
+                    Favourite = before?.Favourite ?? mark?.Favourite ?? false,
+                    Used = before?.Used ?? mark?.Used ?? false,
                     Duration = before?.Duration ?? 0
                 };
 
                 items.Add(item);
                 count++;
 
-                if (count % 200 == 0)
+                // What has been read so far goes onto the project, so the grid fills in while
+                // the walk is still going instead of appearing all at once. Each of these copies
+                // the whole list and makes the page rebuild its grid, so on a folder of a
+                // hundred thousand files the gap grows with the walk instead of staying at 200.
+                if (count >= nextReport)
                 {
-                    // What has been read so far goes onto the project, so the grid fills in
-                    // while the walk is still going instead of appearing all at once.
                     index.Items = items.ToList();
                     progress(index, count);
+                    nextReport = count + Math.Max(200, count / 10);
                 }
             }
 
@@ -326,7 +424,7 @@ public static class IndexService
         m = System.Text.RegularExpressions.Regex.Match(stem, @"^(.*?)\s*\(\d+\)$");
         if (m.Success) return m.Groups[1].Value;
 
-        m = System.Text.RegularExpressions.Regex.Match(stem, @"^(.*?)[-_ ]?copy$",
+        m = System.Text.RegularExpressions.Regex.Match(stem, @"^(.*?)[-_ ]?copy(\s+\d+)?$",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         if (m.Success) return m.Groups[1].Value;
 
