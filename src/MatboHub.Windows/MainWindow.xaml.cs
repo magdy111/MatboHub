@@ -994,6 +994,33 @@ public sealed partial class MainWindow : Window
     /// <summary>Opens one of the rail's pages for a capture.</summary>
     public void CaptureNavigate(string tag) => Navigate(tag);
 
+    /// <summary>
+    /// Opens one app's page from its own card, so the card hands itself over and the page takes
+    /// it: the capture photographs the real morph rather than a page that was simply put up.
+    /// </summary>
+    public void CaptureOpenAppFromCard(string id)
+    {
+        if (ContentFrame.Content is DependencyObject root && CardFor(root, id) is { } card)
+        {
+            Services.Motion.MorphToPage(card);
+        }
+
+        CaptureOpenApp(id);
+    }
+
+    private static FrameworkElement? CardFor(DependencyObject node, string id)
+    {
+        if (node is FrameworkElement element && element.Tag is string tag && tag == id) return element;
+
+        var children = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(node);
+        for (var i = 0; i < children; i++)
+        {
+            if (CardFor(Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(node, i), id) is { } found) return found;
+        }
+
+        return null;
+    }
+
     /// <summary>Opens one app's page, the way the lists do.</summary>
     public void CaptureOpenApp(string id)
     {

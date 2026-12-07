@@ -94,6 +94,16 @@ public static class CaptureMode
                 if (i == 166) window.CaptureNavigate("home");
             }, frames: 200, intervalMs: 33);
 
+            // The card becoming the page, in one take: the real card is pressed, the frame takes
+            // it, and the page's hero picks it up. Slowed like everything else, so the move is
+            // watched rather than missed.
+            failed += await ClipAsync(window, folder, "clip-02-morph", i =>
+            {
+                if (i == 6) Pointer(window, 240, 560);
+                if (i == 12) window.CaptureOpenAppFromCard("project-archiver");
+                if (i == 96) window.CaptureNavigate("home");
+            }, frames: 150, intervalMs: 33);
+
             // The three faces of the card action, in one picture.
             window.CaptureFaces();
             failed += await ShotAsync(window, folder, "19-faces", () => { }, 700);

@@ -115,6 +115,9 @@ internal static class AppCard
 
         // The shape is fixed here, not left to the picture inside: a card is 4:3 in the rows
         // under the first, and the first row's card is wide on purpose.
+        // The card carries its app's id, so the capture pass can press a real card and photograph
+        // the card becoming the page instead of guessing where one is.
+        border.Tag = row.Id;
         border.Width = wide ? WideWidth : SquareWidth;
         border.Height = wide ? WideHeight : SquareHeight;
         border.Padding = new Thickness(0);
