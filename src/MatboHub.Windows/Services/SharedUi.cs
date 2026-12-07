@@ -220,14 +220,15 @@ public static class SharedUi
                 throw new InvalidOperationException("installing from the shared UI is not wired yet");
 
             case "window:minimize":
-                if (_window?.AppWindow is { } min) min.Minimize();
+                if (_window?.AppWindow?.Presenter is Microsoft.UI.Windowing.OverlappedPresenter min) min.Minimize();
                 return new JsonObject { ["ok"] = true };
 
             case "window:maximize":
-                if (_window?.AppWindow is { } max)
-                    max.SetPresenter(max.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Maximized }
-                        ? new Microsoft.UI.Windowing.OverlappedPresenter()
-                        : Microsoft.UI.Windowing.OverlappedPresenter.CreateMaximized());
+                if (_window?.AppWindow?.Presenter is Microsoft.UI.Windowing.OverlappedPresenter max)
+                {
+                    if (max.State == Microsoft.UI.Windowing.OverlappedPresenterState.Maximized) max.Restore();
+                    else max.Maximize();
+                }
                 return new JsonObject { ["ok"] = true };
 
             case "window:close":
