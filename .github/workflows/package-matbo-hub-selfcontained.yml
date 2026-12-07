@@ -1,0 +1,90 @@
+name: package-matbo-hub-selfcontained
+
+# One job, one purpose: a Windows build that cannot fail on a machine that is missing a runtime.
+# The Windows App Runtime and .NET both go inside the folder, so the zip is unzipped and
+# MatboHub.exe is run - nothing is installed and nothing has to be present beforehand.
+# No tag, no release, no catalog: this is an artifact to hand over.
+
+on:
+  push:
+    branches:
+      - 'work/hub-selfcontained'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+
+      - name: Say which commit this is
+        shell: pwsh
+        run: |
+          $sha = (git rev-parse --short HEAD)
+          "sha=$sha" >> $env:GITHUB_OUTPUT
+          Write-Host "building $sha"
+        id: v
+
+      - name: Restore
+        shell: pwsh
+        run: dotnet restore src/MatboHub.Windows/MatboHub.Windows.csproj -r win-x64
+
+      - name: Publish (win-x64, self-contained, Windows App Runtime inside)
+        shell: pwsh
+        run: |
+          dotnet publish src/MatboHub.Windows/MatboHub.Windows.csproj -c Release -r win-x64 `
+            --self-contained true `
+            -p:WindowsAppSDKSelfContained=true `
+            -p:PublishSingleFile=false `
+            -p:PublishTrimmed=false `
+            -o publish
+
+      - name: Check the runtimes are really inside
+        shell: pwsh
+        run: |
+          $missing = @()
+          foreach ($f in @('MatboHub.exe', 'Microsoft.WindowsAppRuntime.dll', 'Microsoft.ui.xaml.dll', 'resources.pri', 'ui\index.html')) {
+            if (-not (Test-Path (Join-Path 'publish' $f))) { $missing += $f }
+          }
+          if ($missing.Count -gt 0) {
+            Write-Host "::error::the self-contained build is missing: $($missing -join ', ')"
+            exit 1
+          }
+          $raw = (Get-ChildItem publish -Recurse -File | Measure-Object -Property Length -Sum).Sum
+          $count = (Get-ChildItem publish -Recurse -File).Count
+          Write-Host ("inside: {0:N1} MB unpacked, {1} files" -f ($raw / 1MB), $count)
+
+      - name: Zip it as a folder he unzips
+        shell: pwsh
+        run: |
+          $name = "MatboHub-${{ steps.v.outputs.sha }}-win-x64-selfcontained.zip"
+          New-Item -ItemType Directory -Path stage -Force | Out-Null
+          Copy-Item -Recurse publish stage\MatboHub
+          Compress-Archive -Path stage\MatboHub -DestinationPath $name -Force
+          Write-Host ("{0}: {1:N1} MB" -f $name, ((Get-Item $name).Length / 1MB))
+          "name=$name" >> $env:GITHUB_OUTPUT
+        id: zip
+
+      - name: Upload the zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: matbo-hub-selfcontained
+          path: ${{ steps.zip.outputs.name }}
+
+      - name: Keep the build log if anything failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: '**/*.binlog'
