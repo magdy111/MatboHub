@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-07T06:09:20.282Z",
+  "generated": "2026-12-07T07:10:00.994Z",
   "apps": [
     {
       "id": "appshub",
@@ -41,31 +41,31 @@
     },
     {
       "id": "matbo-hub",
-      "version": "0.1.58",
-      "tag": "matbo-hub-v0.1.58",
+      "version": "0.1.59",
+      "tag": "matbo-hub-v0.1.59",
       "platforms": [
         "windows-x64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.1.58.zip",
-          "size": 12393692,
-          "sha256": "d65a85c7bcc5314306932776812f77c73ef7d63778da1e1d83e00b00fc70a448",
-          "setup": "MatboHub-Setup-0.1.58.exe",
-          "setupSize": 9499539,
-          "setupSha256": "8f01678e9ef78c321bf895b22e10bd9a12f676e58ad1dc2a9aec8da4a2cb4394"
+          "asset": "matbohub-win-x64-0.1.59.zip",
+          "size": 12390619,
+          "sha256": "e0388fe273591800d625d2ff7436bd9938af3aaa7735fc3ade585d2b24d7b61b",
+          "setup": "MatboHub-Setup-0.1.59.exe",
+          "setupSize": 9495437,
+          "setupSha256": "349deb6b8c2e0acd9fcce8eca723917630be11ac2693d213c1e1ad8160b84872"
         }
       },
-      "asset": "matbohub-win-x64-0.1.58.zip",
-      "size": 12393692,
-      "sha256": "d65a85c7bcc5314306932776812f77c73ef7d63778da1e1d83e00b00fc70a448",
+      "asset": "matbohub-win-x64-0.1.59.zip",
+      "size": 12390619,
+      "sha256": "e0388fe273591800d625d2ff7436bd9938af3aaa7735fc3ade585d2b24d7b61b",
       "publicAsset": "",
       "publicSize": 0,
       "publicSha256": "",
       "prerelease": false,
-      "published": "2026-12-07T06:09:16Z",
-      "notes": "- The Hub now has its own intro: when its window first appears, its mark and name come up over the page for a moment and fade away. It is the same 1.5 second movement as the app intro, and Home is already built and usable underneath it.\n- It plays once per start of the Hub, not when the window is only raised from the tray, and the Animation switch in Settings governs it together with the app intro.",
-      "notesAr": "- صار للهب مقدمة خاصة به: عند ظهور نافذته أول مرة تظهر أيقونته واسمه فوق الصفحة للحظة ثم يتلاشيان. وهي الحركة نفسها التي مدتها ١٫٥ ثانية في مقدمة التطبيقات، والرئيسية مبنية وقابلة للاستخدام تحتها.\n- تُعرض مرة واحدة في كل تشغيل للهب، ولا تُعرض عند إظهار النافذة من منطقة الإشعارات فقط، ويحكمها مفتاح الحركة في الإعدادات مع مقدمة التطبيقات.",
+      "published": "2026-12-07T07:09:57Z",
+      "notes": "- A cleanup pass over the Hub's own code: what stopped being used has been removed. Nothing you see has changed, no page, no button, no wording, no behaviour.\n- Removed: a second card system that stopped drawing when the Home rows moved to the current cards, eleven methods nothing called, twenty-four strings that were never shown in either language, three design tokens, and thirteen leftover element names from the older navigation rail and the older app page header.\n- The app is the same size and installs the same way. What changed is that the code no longer carries two of everything.",
+      "notesAr": "- مراجعة تنقية لكود الهب نفسه: أُزيل ما توقّف استعماله. لا شيء ممّا تراه تغيّر: لا صفحة ولا زر ولا عبارة ولا سلوك.\n- أُزيل: نظام بطاقات ثانٍ توقّف عن الرسم حين انتقلت صفوف الرئيسية إلى البطاقات الحالية، وأحد عشر تابعًا لا يستدعيها شيء، وأربع وعشرون عبارة لم تكن تُعرض في أي من اللغتين، وثلاثة رموز تصميم، وثلاثة عشر اسم عنصر بقيت من شريط التنقل القديم ورأس صفحة التطبيق القديم.\n- التطبيق بالحجم نفسه ويُثبَّت بالطريقة نفسها. الذي تغيّر أن الكود لم يعد يحمل نسختين من كل شيء.",
       "screenshots": [],
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png",
       "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-card.png",
