@@ -227,7 +227,29 @@ public static class ReleasesClient
             var entry = catalog.Apps.FirstOrDefault(a =>
                 string.Equals(a.Id, app.Id, StringComparison.OrdinalIgnoreCase));
 
-            if (entry is null || string.IsNullOrEmpty(entry.Version))
+            if (entry is null)
+            {
+                results[app.Id] = new ReleasesResult { NoRelease = true, Message = Localization.T("updates.norelease") };
+                continue;
+            }
+
+            // Each platform reads its own release out of the entry. A release that only carries
+            // another platform's package is not a release for this one.
+            var mine = entry.Downloads is not null
+                       && entry.Downloads.TryGetValue(BuildInfo.Platform, out var platformDownload)
+                ? platformDownload
+                : null;
+
+            var version = !string.IsNullOrEmpty(mine?.Version) ? mine!.Version : entry.Version;
+            if (string.IsNullOrEmpty(version))
+            {
+                results[app.Id] = new ReleasesResult { NoRelease = true, Message = Localization.T("updates.norelease") };
+                continue;
+            }
+
+            if (mine is null
+                && entry.Platforms is { Count: > 0 } declared
+                && !declared.Contains(BuildInfo.Platform, StringComparer.OrdinalIgnoreCase))
             {
                 results[app.Id] = new ReleasesResult { NoRelease = true, Message = Localization.T("updates.norelease") };
                 continue;
@@ -239,8 +261,10 @@ public static class ReleasesClient
                 continue;
             }
 
-            var tag = string.IsNullOrEmpty(entry.Tag) ? $"{app.Id}-v{entry.Version}" : entry.Tag;
-            var asset = string.IsNullOrEmpty(entry.Asset) ? $"{app.Id}-win-x64-{entry.Version}.zip" : entry.Asset;
+            var tag = !string.IsNullOrEmpty(mine?.Tag) ? mine!.Tag
+                : string.IsNullOrEmpty(entry.Tag) ? $"{app.Id}-v{version}" : entry.Tag;
+            var asset = !string.IsNullOrEmpty(mine?.Asset) ? mine!.Asset
+                : string.IsNullOrEmpty(entry.Asset) ? $"{app.Id}-win-x64-{version}.zip" : entry.Asset;
             var pick = PickDownload(entry, BuildInfo.Platform, BuildInfo.IsPublic);
             if (!string.IsNullOrEmpty(pick.Asset)) asset = pick.Asset;
             var assetSize = pick.Size;
@@ -252,16 +276,16 @@ public static class ReleasesClient
                 Message = fromCache ? "Using the last known versions" : "",
                 Release = new ReleaseInfo
                 {
-                    Version = entry.Version,
+                    Version = version,
                     Tag = tag,
-                    Notes = entry.Notes,
-                    NotesAr = entry.NotesAr,
+                    Notes = !string.IsNullOrEmpty(mine?.Notes) ? mine!.Notes : entry.Notes,
+                    NotesAr = !string.IsNullOrEmpty(mine?.NotesAr) ? mine!.NotesAr : entry.NotesAr,
                     Screenshots = entry.Screenshots ?? new List<string>(),
                     IconUrl = entry.IconUrl ?? "",
                     CardUrl = entry.CardUrl ?? "",
                     HeroCardUrl = entry.HeroCardUrl ?? "",
                     Prerelease = entry.Prerelease,
-                    PublishedAt = ParseDate(entry.Published),
+                    PublishedAt = ParseDate(!string.IsNullOrEmpty(mine?.Published) ? mine!.Published : entry.Published),
                     Assets = new List<ReleaseAsset>
                     {
                         new ReleaseAsset
@@ -584,6 +608,16 @@ public static class ReleasesClient
 
     public sealed class PlatformDownload
     {
+        /// <summary>
+        /// The version this platform's build is, which is not always the entry's own version:
+        /// the Mac and the Windows build are made on different machines and one can be ahead.
+        /// Empty on entries written before the platforms split.
+        /// </summary>
+        public string Version { get; set; } = "";
+        public string Tag { get; set; } = "";
+        public string Notes { get; set; } = "";
+        public string NotesAr { get; set; } = "";
+        public string Published { get; set; } = "";
         public string Asset { get; set; } = "";
         public long Size { get; set; }
         public string Sha256 { get; set; } = "";
