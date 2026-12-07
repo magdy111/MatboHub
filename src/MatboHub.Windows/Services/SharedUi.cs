@@ -217,7 +217,7 @@ public static class SharedUi
         return unit == 0 ? $"{value:0} {units[unit]}" : $"{value:0.#} {units[unit]}";
     }
 
-    private static void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
+    private static async void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
     {
         JsonObject? message;
         try { message = JsonNode.Parse(args.WebMessageAsJson) as JsonObject; }
@@ -235,7 +235,7 @@ public static class SharedUi
 
         try
         {
-            var result = Dispatch(method, parameters);
+            var result = await DispatchAsync(method, parameters);
             Post(new JsonObject { ["id"] = id, ["result"] = result });
         }
         catch (Exception ex)
@@ -245,7 +245,7 @@ public static class SharedUi
         }
     }
 
-    private static JsonNode? Dispatch(string method, JsonObject p)
+    private static async Task<JsonNode?> DispatchAsync(string method, JsonObject p)
     {
         switch (method)
         {
@@ -266,7 +266,8 @@ public static class SharedUi
                 {
                     ["theme"] = settings.Theme,
                     ["lang"] = settings.Language,
-                    ["animation"] = settings.HubAnimation
+                    ["animation"] = settings.HubAnimation,
+                    ["autoReport"] = settings.AutoReport
                 };
             }
 
@@ -276,6 +277,7 @@ public static class SharedUi
                 if (p["theme"]?.GetValue<string>() is { Length: > 0 } theme) settings.Theme = theme;
                 if (p["lang"]?.GetValue<string>() is { Length: > 0 } lang) settings.Language = lang;
                 if (p["animation"] is JsonNode animation) settings.HubAnimation = animation.GetValue<bool>();
+                if (p["autoReport"] is JsonNode autoReport) settings.AutoReport = autoReport.GetValue<bool>();
                 SettingsStore.Save(settings);
                 return new JsonObject { ["saved"] = true };
             }
@@ -297,6 +299,29 @@ public static class SharedUi
                 // one progress strip, whichever surface started it.
                 var id = p["id"]?.GetValue<string>() ?? "";
                 return StartInstall(id);
+            }
+
+            case "report:preview":
+            {
+                // The same report the XAML settings page builds, listed before anything is
+                // sent: what is inside, and how big it is.
+                var report = await Task.Run(FullReport.Build);
+                var list = new JsonArray();
+                foreach (var line in report.Included) list.Add(line);
+                return new JsonObject { ["included"] = list, ["characters"] = report.Characters };
+            }
+
+            case "report:send":
+            {
+                var report = await Task.Run(FullReport.Build);
+                var attempt = await FullReport.SendAsync(report);
+                Log.Info($"Shared UI: the full report was {(attempt.Ok ? "sent" : "not sent")} ({attempt.Message})");
+                return new JsonObject
+                {
+                    ["ok"] = attempt.Ok,
+                    ["message"] = attempt.Message,
+                    ["number"] = attempt.Number
+                };
             }
 
             case "catalog:refresh":

@@ -103,3 +103,8 @@
   100% { opacity: 0; transform: scale(1.04); }
 }
 .intro { animation: intro var(--motion-intro) var(--ease) both; }
+
+/* Drawn on the GPU: a transform and an opacity are the two things the compositor can animate
+   without laying the page out again, so the things that move are the things it owns. */
+.page-inner, .card, .toast { will-change: transform, opacity; backface-visibility: hidden; }
+.content, .sidebar { transform: translateZ(0); }

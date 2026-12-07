@@ -138,6 +138,49 @@ document.addEventListener('click', async (event) => {
     try { await invoke('catalog:refresh'); } catch { /* no shell */ }
     return;
   }
+  if (target.dataset.action === 'toggle-report') {
+    return void save({ autoReport: state.settings.autoReport === false });
+  }
+  if (target.dataset.action === 'report') {
+    // Nothing is sent until the person has seen what is inside: the report is built, listed
+    // here, and only then is there a button that sends it.
+    const panel = document.getElementById('rpanel');
+    if (!panel) return;
+    panel.hidden = false;
+    panel.innerHTML = `<div class="rline">${i18n.t('report_note')}</div>`;
+    try {
+      const preview = await invoke('report:preview');
+      const lines = (preview?.included ?? []).map(l => `<li>${l}</li>`).join('');
+      panel.innerHTML = `
+        <div class="rlist"><ul>${lines}</ul></div>
+        <div class="rfoot">
+          <span class="rmeta">${(preview?.characters ?? 0).toLocaleString()} ${i18n.t('report_chars')}</span>
+          <span class="btn ghost" data-action="report-cancel">${i18n.t('back')}</span>
+          <span class="btn accent" data-action="report-send">${icon('arrowUpRight', 12)} ${i18n.t('send_report')}</span>
+        </div>`;
+    } catch (error) {
+      panel.innerHTML = `<div class="rline">${error.message}</div>`;
+    }
+    return;
+  }
+  if (target.dataset.action === 'report-cancel') {
+    const panel = document.getElementById('rpanel');
+    if (panel) { panel.hidden = true; panel.innerHTML = ''; }
+    return;
+  }
+  if (target.dataset.action === 'report-send') {
+    const panel = document.getElementById('rpanel');
+    try {
+      const answer = await invoke('report:send');
+      note(answer?.ok
+        ? `${i18n.t('report_sent')}${answer.number ? ' #' + answer.number : ''}`
+        : `${i18n.t('report_failed')}${answer?.message ? ': ' + answer.message : ''}`);
+    } catch (error) {
+      note(error.message);
+    }
+    if (panel) { panel.hidden = true; panel.innerHTML = ''; }
+    return;
+  }
   if (target.dataset.action === 'update-all') {
     // One at a time: two installs at once would fight over the same pointer.
     for (const row of state.rows.filter(r => r.update && r.canInstall !== false)) {
