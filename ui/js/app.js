@@ -170,6 +170,12 @@ function paint() {
   if (state.settings.accentOn !== false && state.settings.accent) root.style.setProperty('--accent', state.settings.accent);
   else root.style.removeProperty('--accent');
 
+  // The interface size he chose. Drawn here rather than by a shell, so the same number means the
+  // same thing on every machine the page runs on.
+  const zoom = Number(state.settings.zoom);
+  if (zoom && Math.abs(zoom - 1) > 0.001) root.style.zoom = String(zoom);
+  else root.style.removeProperty('zoom');
+
   const rtl = state.settings.lang === 'ar';
   root.lang = rtl ? 'ar' : 'en';
   root.dir = rtl ? 'rtl' : 'ltr';
