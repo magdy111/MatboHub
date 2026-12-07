@@ -134,6 +134,20 @@ final class Engine {
             installFlow(appId: args["id"] as? String, done: done)
         case "catalog:refresh":
             refresh { _, error in done(["rows": self.rowsV1()], error) }
+        // The same app actions the Windows shell answers, under the names the shared pages use
+        // for their menu items, so a wired button works on both platforms without a translation.
+        case "app:open":
+            open(appId: args["id"] as? String, done: done)
+        case "app:reveal":
+            reveal(appId: args["id"] as? String, done: done)
+        case "app:page":
+            openPage(appId: args["id"] as? String, done: done)
+        case "app:rollback":
+            rollback(appId: args["id"] as? String, done: done)
+        case "app:uninstall":
+            uninstall(appId: args["id"] as? String, done: done)
+        case "app:uninstall-info":
+            done(["backups": apps.first { ($0["id"] as? String) == (args["id"] as? String) }?["backups"] ?? []], nil)
         case "report:preview":
             done(reportPreview(), nil)
         case "report:send":
