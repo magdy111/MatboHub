@@ -57,7 +57,10 @@ function shaOf(asset, sums) {
 // than guessed from asset names. Windows stays the platform a release must carry: without
 // it there is nothing to offer the Hub that is running today.
 const PLATFORMS = [
-  { key: "windows-x64", file: (n) => /win-x64/i.test(n) && /\.zip$/i.test(n) && !/public/i.test(n) },
+  // A Windows package names its platform: "-win-x64-" as the Hub has always named it, or
+  // "-win" as the Mac workflow's sibling names it. A name carrying "mac" is never Windows.
+  { key: "windows-x64", file: (n) => /win/i.test(n) && !/mac|darwin|osx/i.test(n)
+      && /\.zip$/i.test(n) && !/public/i.test(n) },
   // A Mac package is a .dmg or a .pkg, or a .zip that names the platform in its own name.
   // A name carrying "win" is never a Mac package, and a package with no platform in its name
   // is left unassigned rather than guessed at.

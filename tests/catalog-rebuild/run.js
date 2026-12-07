@@ -75,6 +75,18 @@ const { pathToFileURL } = require("node:url");
   const back = mod.merge([mac], [win])[0];
   check("the order the two arrive in does not matter", back.version === "0.1.61" && !!back.downloads["macos-arm64"]);
 
+  // One release, two platforms, the names the Mac workflow and the Windows workflow use.
+  const both = mod.entryFromRelease({ tag_name: "matbo-hub-v0.1.62", published_at: "2026-12-07T00:00:00Z",
+    assets: [
+      { name: "MatboHub-0.1.62-win.zip", size: 30, digest: "sha256:" + "12".repeat(32) },
+      { name: "MatboHub-0.1.62-mac.dmg", size: 40, digest: "sha256:" + "34".repeat(32) },
+    ] }, "o/r", "");
+  check("one release can carry both platforms", !!both.downloads["windows-x64"] && !!both.downloads["macos-arm64"]);
+  check("the Windows download is the -win file", both.downloads["windows-x64"].asset === "MatboHub-0.1.62-win.zip");
+  check("the Mac download is the -mac file", both.downloads["macos-arm64"].asset === "MatboHub-0.1.62-mac.dmg");
+  check("both name the same version", both.downloads["windows-x64"].version === "0.1.62" && both.downloads["macos-arm64"].version === "0.1.62");
+  check("the entry lists both platforms", both.platforms.length === 2);
+
   // A package whose name says Mac never becomes the Windows download, whatever else it says.
   const sneaky = mod.entryFromRelease({ tag_name: "matbo-hub-v0.1.62",
     assets: [{ name: "matbohub-win-x64-mac-0.1.62.zip", size: 1, digest: "sha256:" + "ef".repeat(32) }] }, "o/r", "");

@@ -267,6 +267,15 @@ public static class ReleasesClient
                 : string.IsNullOrEmpty(entry.Asset) ? $"{app.Id}-win-x64-{version}.zip" : entry.Asset;
             var pick = PickDownload(entry, BuildInfo.Platform, BuildInfo.IsPublic);
             if (!string.IsNullOrEmpty(pick.Asset)) asset = pick.Asset;
+
+            // A package that is not this platform's is never offered, whatever the catalog says:
+            // the two platforms share a release, and the wrong file here would be installed.
+            if (!IsWindowsPackage(asset))
+            {
+                Log.Warn($"Updates: {app.Id} {version} names {asset}, which is not a Windows package");
+                results[app.Id] = new ReleasesResult { NoRelease = true, Message = Localization.T("updates.norelease") };
+                continue;
+            }
             var assetSize = pick.Size;
             var assetSha = pick.Sha256;
 
@@ -301,6 +310,18 @@ public static class ReleasesClient
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// A Windows package is a .zip whose name says Windows and does not say Mac. The two
+    /// platforms publish into the same release, so this is the line between them.
+    /// </summary>
+    internal static bool IsWindowsPackage(string asset)
+    {
+        if (string.IsNullOrWhiteSpace(asset)) return false;
+        if (!asset.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return false;
+        if (System.Text.RegularExpressions.Regex.IsMatch(asset, "mac|darwin|osx", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return false;
+        return System.Text.RegularExpressions.Regex.IsMatch(asset, "win", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     }
 
     /// <summary>
