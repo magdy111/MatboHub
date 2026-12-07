@@ -341,14 +341,4 @@ public sealed partial class UpdatesPage : Page
     }
 
     private void OpenReleasePage_Click(object sender, RoutedEventArgs e) => App.Main?.ShowWhatsNew();
-
-    private static string FirstRepo()
-    {
-        foreach (var entry in AppRegistry.All)
-        {
-            if (entry.HasRepo) return entry.Repo;
-        }
-
-        return "";
-    }
 }

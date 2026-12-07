@@ -75,7 +75,7 @@
         <InfoBar x:Name="CheckBar" Grid.Row="2" IsOpen="False" IsClosable="False" Margin="{StaticResource MarginTopL}"
                  Severity="Warning" Title="Could not check for updates" Message="">
             <InfoBar.ActionButton>
-                <Button x:Name="ReleaseAction" Tag="loc:updates.whatsnew" Content="What's new in the apps" Click="OpenReleasePage_Click" />
+                <Button Tag="loc:updates.whatsnew" Content="What's new in the apps" Click="OpenReleasePage_Click" />
             </InfoBar.ActionButton>
         </InfoBar>
 
@@ -89,7 +89,7 @@
 
         <!-- The list itself: one row per app, the way the Store's page is built. The rows are
              made in code so each carries its own menu, its own action and the Hub's motion. -->
-        <ScrollViewer x:Name="RowsScroll" Grid.Row="4" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
             <StackPanel x:Name="Rows" Spacing="0" />
         </ScrollViewer>

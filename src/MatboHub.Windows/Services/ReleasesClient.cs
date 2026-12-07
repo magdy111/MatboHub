@@ -57,8 +57,6 @@ public static class ReleasesClient
     private static readonly Dictionary<string, (string Etag, string Body)> Cache =
         new(StringComparer.OrdinalIgnoreCase);
 
-    public static string LatestPageUrl(string repo) => $"https://github.com/{repo}/releases/latest";
-
     public static string CatalogUrl(string repo) => $"https://raw.githubusercontent.com/{repo}/main/catalog.json";
 
     public static string AtomUrl(string repo) => $"https://github.com/{repo}/releases.atom";

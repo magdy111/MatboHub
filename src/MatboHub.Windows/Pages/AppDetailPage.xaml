@@ -14,7 +14,7 @@
         <!-- The bar that stays put: back, the app's icon, its name, and the one action, so the
              page can be read to the bottom without losing the way out or the button. It follows
              the Store's header, which appears once the page has scrolled past the hero. -->
-        <Border x:Name="TopBar" Padding="{StaticResource CardPaddingCompact}" BorderThickness="0,0,0,1"
+        <Border Padding="{StaticResource CardPaddingCompact}" BorderThickness="0,0,0,1"
                 Background="{ThemeResource LayerFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
             <Grid ColumnSpacing="{StaticResource SpaceM}">
@@ -55,7 +55,7 @@
             <Border x:Name="HeroPanel" CornerRadius="{StaticResource CornerRadiusCard}"
                     Background="{ThemeResource AccentFillColorDefaultBrush}">
               <Grid>
-                <Grid x:Name="HeaderGrid" ColumnSpacing="{StaticResource SpaceXl}" RowSpacing="{StaticResource SpaceM}"
+                <Grid ColumnSpacing="{StaticResource SpaceXl}" RowSpacing="{StaticResource SpaceM}"
                       Padding="{StaticResource CardPadding}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -82,7 +82,7 @@
                                    Style="{StaticResource TextBodyStyle}" />
                     </StackPanel>
 
-                    <StackPanel x:Name="HeaderButtons" Grid.Row="0" Grid.Column="2" Orientation="Horizontal"
+                    <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal"
                                 Spacing="{StaticResource SpaceS}" VerticalAlignment="Center">
                         <Button x:Name="InstallButton" Tag="loc:action.install" Content="Install"
                                 Click="Install_Click" MinWidth="160"
@@ -108,7 +108,7 @@
                         HorizontalAlignment="Left" Visibility="Collapsed" Margin="0,4,0,0" />
             </StackPanel>
 
-            <Grid x:Name="BodyGrid" ColumnSpacing="{StaticResource SpaceXxl}" Margin="{StaticResource MarginTopXs}">
+            <Grid ColumnSpacing="{StaticResource SpaceXxl}" Margin="{StaticResource MarginTopXs}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition x:Name="SideColumn" Width="320" />
@@ -122,7 +122,7 @@
 
                     <!-- The version bar: what is on this machine, what the release offers, and
                          one button that asks the repository again without leaving the page. -->
-                    <Grid x:Name="VersionBar" ColumnSpacing="{StaticResource SpaceS}" Margin="{StaticResource MarginTopS}">
+                    <Grid ColumnSpacing="{StaticResource SpaceS}" Margin="{StaticResource MarginTopS}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -217,7 +217,7 @@
                     <!-- What the app actually needs, taken from the project it is built from:
                          the Windows version it targets, the architecture it is built for, and the
                          runtimes the setup installs. -->
-                    <Border x:Name="ReqsCard" CornerRadius="{StaticResource CornerRadiusCard}" BorderThickness="1"
+                    <Border CornerRadius="{StaticResource CornerRadiusCard}" BorderThickness="1"
                             Padding="{StaticResource CardPadding}" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
                         <StackPanel Spacing="{StaticResource SpaceL}">
@@ -258,7 +258,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border x:Name="SideCard" CornerRadius="{StaticResource CornerRadiusCard}" BorderThickness="1" Padding="{StaticResource CardPaddingCompact}"
+                    <Border CornerRadius="{StaticResource CornerRadiusCard}" BorderThickness="1" Padding="{StaticResource CardPaddingCompact}"
                             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
                         <StackPanel Spacing="{StaticResource SpaceS}">
@@ -282,7 +282,7 @@
                                     Click="Check_Click" HorizontalAlignment="Stretch" Margin="{StaticResource MarginTopXs}" />
                             <Button x:Name="RollbackButton" Tag="loc:detail.rollback" Content="Roll back"
                                     Click="Rollback_Click" HorizontalAlignment="Stretch" Margin="{StaticResource MarginTopXs}" />
-                            <Button x:Name="ReportButton" Tag="loc:detail.sendreport" Content="Send a report"
+                            <Button Tag="loc:detail.sendreport" Content="Send a report"
                                     Click="Report_Click" HorizontalAlignment="Stretch" Margin="{StaticResource MarginTopXs}" />
                             <Button x:Name="RemoveButton" Tag="loc:detail.remove" Content="Remove"
                                     Click="Remove_Click" HorizontalAlignment="Stretch" Margin="{StaticResource MarginTopXs}"

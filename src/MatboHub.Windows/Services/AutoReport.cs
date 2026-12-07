@@ -342,19 +342,6 @@ public static class AutoReport
         }
     }
 
-    /// <summary>How many reports are waiting, for the settings page to say plainly.</summary>
-    public static int PendingCount()
-    {
-        try
-        {
-            return Load().Pending.Count;
-        }
-        catch (Exception)
-        {
-            return 0;
-        }
-    }
-
     /// <summary>The display name the Hub uses for an app id.</summary>
     private static string NameOf(string appId)
     {

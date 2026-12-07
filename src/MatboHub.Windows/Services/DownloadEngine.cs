@@ -102,19 +102,6 @@ public static class DownloadEngine
         return parts;
     }
 
-    /// <summary>How much of the file is already on disk, from the parts of a previous attempt.</summary>
-    public static long BytesOnDisk(string file, List<Part> parts)
-    {
-        var bytes = 0L;
-        foreach (var part in parts)
-        {
-            var have = LengthOf(PartPath(file, part.Index));
-            bytes += Math.Min(have, part.Length);
-        }
-
-        return bytes;
-    }
-
     /// <summary>
     /// Fetches the file in parts and returns its SHA-256, worked out while the parts were being
     /// put together. A part that fails is retried from its own last byte; the file is never

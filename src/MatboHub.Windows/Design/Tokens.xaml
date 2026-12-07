@@ -27,9 +27,7 @@
     <x:Double x:Key="RadiusCard">10</x:Double>
     <CornerRadius x:Key="CornerRadiusCard">10</CornerRadius>
     <x:Double x:Key="RadiusButton">8</x:Double>
-    <CornerRadius x:Key="CornerRadiusButton">8</CornerRadius>
     <x:Double x:Key="RadiusChip">9</x:Double>
-    <CornerRadius x:Key="CornerRadiusChip">9</CornerRadius>
     <x:Double x:Key="RadiusWindow">12</x:Double>
     <CornerRadius x:Key="CornerRadiusWindow">12</CornerRadius>
     <x:Double x:Key="RadiusSmall">6</x:Double>
@@ -93,10 +91,6 @@
     <Color x:Key="ColorAccentInk">#1A1208</Color>
     <Color x:Key="ColorDangerSurface">#4A2A26</Color>
     <Color x:Key="ColorDangerText">#FFAA9D</Color>
-    <Style x:Key="TextDisplayStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="40" />
-        <Setter Property="FontWeight" Value="Bold" />
-    </Style>
     <Style x:Key="TextHeadlineStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="28" />
         <Setter Property="FontWeight" Value="SemiBold" />

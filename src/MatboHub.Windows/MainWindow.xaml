@@ -20,7 +20,7 @@
 
         <Grid x:Name="AppTitleBar" Height="48" Padding="16,0,0,0">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="10">
-                <Grid x:Name="AppLogoHost" Width="24" Height="24" VerticalAlignment="Center">
+                <Grid Width="24" Height="24" VerticalAlignment="Center">
                     <Image x:Name="AppLogo" Stretch="Uniform" Visibility="Collapsed" />
                     <FontIcon x:Name="AppLogoGlyph" Glyph="&#xE71D;" FontSize="18" />
                 </Grid>
@@ -34,10 +34,10 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <Border x:Name="Rail" BorderThickness="0,0,1,0"
+            <Border BorderThickness="0,0,1,0"
                     BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
                 <Grid>
-                    <StackPanel x:Name="RailTop" Spacing="4" Margin="6,8,6,0" VerticalAlignment="Top">
+                    <StackPanel Spacing="4" Margin="6,8,6,0" VerticalAlignment="Top">
                         <Button x:Name="HomeNav" Tag="home" Click="Nav_Click" Background="Transparent"
                                 BorderThickness="0" Padding="0" Height="72" HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Center">
@@ -76,7 +76,7 @@
                         </Button>
                     </StackPanel>
 
-                    <StackPanel x:Name="RailBottom" Spacing="4" Margin="6,0,6,10" VerticalAlignment="Bottom">
+                    <StackPanel Spacing="4" Margin="6,0,6,10" VerticalAlignment="Bottom">
                         <Button x:Name="WhatsNewNav" Tag="whatsnew" Click="Nav_Click" Background="Transparent"
                                 BorderThickness="0" Padding="0" Height="72" HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Center">

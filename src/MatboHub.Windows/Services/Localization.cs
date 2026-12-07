@@ -310,13 +310,11 @@ public static class Localization
         ["state.installed"] = ("Installed", "مثبّت"),
         ["state.uptodate"] = ("Up to date", "محدّث"),
         ["state.updateavailable"] = ("Update available", "يتوفر تحديث"),
-        ["state.nobuild"] = ("No Windows build yet", "لا يوجد إصدار Windows بعد"),
         ["state.notavailable"] = ("Not available yet", "غير متاح بعد"),
 
         // detail page
         ["detail.back"] = ("Apps", "التطبيقات"),
         ["detail.back.name"] = ("Back", "رجوع"),
-        ["detail.publisher"] = ("MatboHub", "MatboHub"),
         ["detail.features"] = ("Features", "المزايا"),
         ["detail.whatsnew"] = ("What's new in this version", "ما الجديد في هذه النسخة"),
         ["detail.shots"] = ("Screenshots", "لقطات الشاشة"),
@@ -346,18 +344,10 @@ public static class Localization
         ["detail.req.runtime"] = ("Windows App Runtime 2.7 and the .NET 10 desktop runtime, both installed by Setup", "Windows App Runtime 2.7 ووقت تشغيل .NET 10 لسطح المكتب، ويثبّتهما ملف التثبيت"),
         ["detail.arch"] = ("Architecture", "المعمارية"),
         ["detail.runtime"] = ("Runtime", "وقت التشغيل"),
-        ["detail.details"] = ("Details", "التفاصيل"),
         ["detail.os"] = ("OS", "نظام التشغيل"),
-        ["detail.cpu"] = ("Processor", "المعالج"),
-        ["detail.disk"] = ("Disk", "مساحة القرص"),
-        ["detail.publisher.key"] = ("Publisher", "الناشر"),
         ["detail.version"] = ("Version", "النسخة"),
         ["detail.size"] = ("Size", "الحجم"),
-        ["detail.updated"] = ("Updated", "آخر تحديث"),
         ["detail.source"] = ("Source", "المصدر"),
-        ["detail.privatesource"] = ("private repository", "مستودع خاص"),
-        ["detail.installnote"] = ("The download is checked against its SHA-256 before it installs. Installs under C:\\Program Files.", "يُفحص الملف بـ SHA-256 بعد التحميل قبل التثبيت. التثبيت في C:\\Program Files."),
-        ["detail.report"] = ("Report a problem", "الإبلاغ عن مشكلة"),
         ["detail.rollback"] = ("Roll back", "الرجوع إلى النسخة السابقة"),
         ["detail.rollback.confirm"] = ("Roll back to {0}? Press again to do it", "أرجع إلى {0}؟ اضغط مرة أخرى للتنفيذ"),
         ["detail.rollback.none"] = ("There is no earlier version on this machine to go back to.", "لا يوجد إصدار أقدم على هذا الجهاز للرجوع إليه."),
@@ -391,9 +381,6 @@ public static class Localization
         ["detail.published"] = ("Published", "تاريخ النشر"),
         ["detail.loading"] = ("Loading", "جارٍ التحميل"),
         ["detail.nonotes"] = ("No notes for this release.", "لا توجد ملاحظات لهذا الإصدار."),
-        ["detail.reportsaved"] = ("Report saved", "تم حفظ التقرير"),
-        ["detail.reportsaved.body"] = ("Saved to:\n{0}\n\nNothing was sent anywhere.", "حُفظ في:\n{0}\n\nلم يُرسل أي شيء إلى أي مكان."),
-        ["detail.showfile"] = ("Show the file", "عرض الملف"),
         ["detail.close"] = ("Close", "إغلاق"),
         ["detail.reportfailed"] = ("The report was not written", "لم يُكتب التقرير"),
         ["detail.sendreport"] = ("Send a report", "إرسال تقرير"),
@@ -482,8 +469,6 @@ public static class Localization
         ["detail.rolledback.at"] = ("Now on the earlier version, in {0}", "الآن على النسخة السابقة، في {0}"),
         ["detail.rolledback.failed"] = ("The earlier version did not start", "لم تبدأ النسخة السابقة"),
         ["detail.rolledback.failed.body"] = ("Close the Hub and open it again to run the earlier version.", "أغلق Hub وافتحه مرة أخرى لتشغيل النسخة السابقة."),
-        ["detail.collecting"] = ("Collecting the log...", "جارٍ جمع السجل..."),
-        ["detail.progress"] = ("{0}% of {1}", "{0}% من {1}"),
         ["transfer.busy"] = ("Another update is already running. It finishes first.", "ثمّة تحديث آخر قيد التنزيل. سيكتمل أولًا."),
         ["transfer.cancelled"] = ("Download cancelled.", "أُلغي التنزيل."),
         ["transfer.cancelling"] = ("Cancelling...", "جارٍ الإلغاء..."),
@@ -504,17 +489,14 @@ public static class Localization
         ["updates.norelease"] = ("No release yet", "لا يوجد إصدار بعد"),
         ["updates.betaonly"] = ("Only a beta release so far", "لا يوجد سوى إصدار تجريبي حتى الآن"),
         ["detail.checking"] = ("Checking GitHub Releases...", "جارٍ التحقق من إصدارات GitHub..."),
-        ["detail.showing"] = ("Show the file", "عرض الملف"),
 
         // builder page status lines
         ["builder.notbuilt"] = ("Not built yet", "لم يُبنَ بعد"),
         ["builder.builtlocal"] = ("Built locally, {0}", "بُني محليًا، {0}"),
-        ["shell.tray"] = ("MatboHub is still running in the tray. Exit from the tray icon stops it.", "لا يزال MatboHub يعمل في شريط المهام. الإنهاء من أيقونة الشريط هو ما يوقفه."),
 
         // updates page
         ["updates.title"] = ("Updates and downloads", "التحديثات والتنزيلات"),
         ["updates.checkall"] = ("Check for updates", "التحقق من التحديثات"),
-        ["updates.recent"] = ("Recent updates", "أحدث التحديثات"),
         ["updates.action.moreinfo"] = ("More info", "مزيد من المعلومات"),
         ["updates.action.checkone"] = ("Check for updates now", "التحقق من التحديثات الآن"),
         ["updates.action.release"] = ("Open the release page", "فتح صفحة الإصدار"),
@@ -528,7 +510,6 @@ public static class Localization
         ["updates.offline"] = ("Offline", "دون اتصال"),
         ["updates.offline.body"] = ("Everything here comes from the last check that worked.", "كل ما هنا من آخر فحص ناجح."),
         ["updates.opensettings"] = ("Open Settings", "فتح الإعدادات"),
-        ["updates.openrelease"] = ("Open the release page", "فتح صفحة الإصدار"),
         ["updates.never"] = ("Never checked", "لم يتم الفحص مطلقًا"),
 
         // sent page
@@ -621,9 +602,6 @@ public static class Localization
         ["health.still"] = ("{0} did not start, so you are still on {1}.", "{0} لم تبدأ، فأنت لا تزال على {1}."),
 
         // the poster on a card: a small all-caps kicker, a large title, one line under it
-        ["card.eyebrow.transfer"] = ("BIG FILES, NO RESTARTS", "ملفات كبيرة، بدون إعادة تشغيل"),
-        ["card.title.transfer"] = ("Move it once", "انقلها مرة واحدة"),
-        ["card.sub.transfer"] = ("Copy, verify, resume. If it stops, it picks up where it stopped.", "انسخ، تحقّق، وكمّل. ولو وقف يرجع من حيث وقف."),
         ["card.eyebrow.project-archiver"] = ("KEEP EVERYTHING", "احتفظ بكل حاجة"),
         ["card.title.project-archiver"] = ("Your archive, rebuilt", "أرشيفك، مبني من جديد"),
         ["card.sub.project-archiver"] = ("Archive a project and restore it in one pass.", "أرشفة المشروع واسترجاعه مرة واحدة."),
@@ -636,7 +614,5 @@ public static class Localization
 
         // language switch entry
         ["lang.row"] = ("Interface language", "لغة الواجهة"),
-        ["lang.english"] = ("English", "الإنجليزية"),
-        ["lang.arabic"] = ("Arabic", "العربية"),
     };
 }

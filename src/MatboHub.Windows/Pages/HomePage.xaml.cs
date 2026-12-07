@@ -422,11 +422,6 @@ public sealed partial class HomePage : Page
         return border;
     }
 
-    private void AddRow(FrameworkElement? row)
-    {
-        if (row is not null) Body.Children.Add(row);
-    }
-
     /// <summary>
     /// The apps grouped by the category each one carries in the registry, in a fixed order so
     /// the page does not reshuffle itself, and only for categories that have an app in them.

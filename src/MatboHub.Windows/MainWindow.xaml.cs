@@ -337,35 +337,6 @@ public sealed partial class MainWindow : Window
         Activate();
     }
 
-    /// <summary>Out of sight during an update hand-off, with the tray left running.</summary>
-    public void HideForUpdate()
-    {
-        try
-        {
-            AppWindow.Hide();
-            Log.Info("Window: hidden while the new version starts");
-        }
-        catch (Exception ex)
-        {
-            Log.Warn($"Window: could not hide for the update ({ex.Message})");
-        }
-    }
-
-    /// <summary>Back on screen when the new version did not make it.</summary>
-    public void ShowAfterFailedUpdate()
-    {
-        try
-        {
-            AppWindow.Show();
-            Activate();
-            Log.Info("Window: shown again after a failed update");
-        }
-        catch (Exception ex)
-        {
-            Log.Warn($"Window: could not show itself again ({ex.Message})");
-        }
-    }
-
     private void ResizeAndIcon()
     {
         try

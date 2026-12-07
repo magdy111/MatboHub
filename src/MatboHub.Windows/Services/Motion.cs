@@ -177,20 +177,6 @@ public static class Motion
         }
     }
 
-    private static DoubleAnimation Tween(DependencyObject target, string property, double to, int ms)
-    {
-        var animation = new DoubleAnimation
-        {
-            To = to,
-            Duration = new Duration(TimeSpan.FromMilliseconds(ms)),
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-            EnableDependentAnimation = true
-        };
-        Storyboard.SetTarget(animation, target);
-        Storyboard.SetTargetProperty(animation, property);
-        return animation;
-    }
-
     private static Microsoft.UI.Composition.CubicBezierEasingFunction ClipEase(Microsoft.UI.Composition.Compositor c) =>
         c.CreateCubicBezierEasingFunction(new System.Numerics.Vector2(0.22f, 1f), new System.Numerics.Vector2(0.36f, 1f));
 
@@ -429,17 +415,5 @@ public static class Motion
         }
 
         Enter(element, forward ? 36 : -36, 0, 0.99f, 260, 0);
-    }
-
-    /// <summary>The panel on the right slides its contents in when the scene changes.</summary>
-    public static void SwapIn(FrameworkElement element, bool fromRight = false)
-    {
-        if (!Enabled)
-        {
-            element.Opacity = 1;
-            return;
-        }
-
-        Enter(element, fromRight ? 16 : 0, fromRight ? 0 : 10, 0.99f, 220, 0);
     }
 }
