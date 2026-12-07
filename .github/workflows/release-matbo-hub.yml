@@ -353,6 +353,13 @@ jobs:
           $exe = Join-Path $PWD 'publish/MatboHub.exe'
           if (-not (Test-Path $exe)) { Write-Error 'publish/MatboHub.exe is missing, so nothing can be rendered'; exit 1 }
 
+          # Which tree is being photographed, and whether the pages beside the exe are that tree.
+          # Two days of identical pictures from different fixes is what a stale copy looks like,
+          # so the log says both out loud before a single page is rendered.
+          Write-Host "capture: commit $(git rev-parse --short HEAD)"
+          Write-Host "capture: card hover in the published pages: $(Select-String -Path 'publish/ui/css/motion.css' -Pattern 'card:hover' -Quiet)"
+          Write-Host "capture: page script beside the exe: $(Test-Path 'publish/ui/js/app.js')"
+
           Write-Host '== capture: rendering the pages =='
           # The Hub's own log stops the moment a native fault kills the process, so the fault's
           # own text is taken from the process's error stream and kept beside the pictures.
