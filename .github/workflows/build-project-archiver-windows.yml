@@ -1,0 +1,46 @@
+name: build-project-archiver-windows
+
+# Compiles the Windows rebuild on a Windows runner and runs the engine's tests. The window itself
+# is added to this workflow as it lands; until then this is the proof that the engine builds and
+# behaves the same on the machine it will ship to.
+
+on:
+  push:
+    branches:
+      - 'project-archiver-windows'
+    paths:
+      - 'src/ProjectArchiver.Core/**'
+      - 'src/ProjectArchiver.Core.Tests/**'
+      - 'src/ProjectArchiver.Windows/**'
+      - '.github/workflows/build-project-archiver-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Restore
+        shell: pwsh
+        run: dotnet restore src/ProjectArchiver.Core.Tests/ProjectArchiver.Core.Tests.csproj
+
+      - name: Build the engine
+        shell: pwsh
+        run: dotnet build src/ProjectArchiver.Core/ProjectArchiver.Core.csproj -c Release --no-restore
+
+      - name: Test the engine
+        shell: pwsh
+        run: dotnet test src/ProjectArchiver.Core.Tests/ProjectArchiver.Core.Tests.csproj -c Release --no-restore --logger "console;verbosity=normal"

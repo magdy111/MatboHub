@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The engine, apart from the window. Everything in here is portable .NET: the format
+       detection, the four project adapters, the archive/verify/restore logic and the log.
+       It builds and its tests run anywhere, which is the only way this port could be proven
+       before a Windows runner compiles the WinUI layer on top of it. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>ProjectArchiver.Core</RootNamespace>
+    <AssemblyName>ProjectArchiver.Core</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+</Project>
