@@ -31,6 +31,7 @@ const state = {
 };
 
 const page = document.getElementById('page');
+let revealed = 0;
 
 function navRow(item, active, badge) {
   const on = item.id === active ? ' on' : '';
@@ -78,10 +79,43 @@ function paint() {
   paintToolbar();
 
   const view = PAGES[state.route] ?? home;
+  const noMotion = document.documentElement.classList.contains('no-motion');
   // The content is wrapped so the arrival animation has something of its own to move: the
   // scroll box stays where it is and only what is inside it comes in.
   page.innerHTML = `<div class="page-inner">${view.render(state)}</div>`;
   page.scrollTop = 0;
+
+  // The content builds up instead of being present from the first frame: the billboard, then
+  // each row, then each card in turn. The order is the page's own reading order, so nothing
+  // has to be numbered by hand in every page.
+  revealed = noMotion ? 0 : reveal(page.firstElementChild);
+}
+
+/* Numbers what arrives, in the order it is read: each block, and each card inside a row.
+   The first block is the page's billboard: it comes in on its own, and the rows and cards
+   follow once it has landed, the way the approved clip does it. */
+function reveal(root) {
+  if (!root) return 0;
+  const css = getComputedStyle(document.documentElement);
+  const hero = parseFloat(css.getPropertyValue('--motion-hero')) || 400;
+  const stagger = parseFloat(css.getPropertyValue('--motion-stagger')) || 110;
+  let i = 0;
+  const step = (el) => {
+    if (!el.classList) return;
+    const delay = i === 0 ? 0 : hero + (i - 1) * stagger;
+    el.classList.add('reveal');
+    el.style.setProperty('--d', `${delay}ms`);
+    i++;
+  };
+
+  for (const child of root.children) {
+    if (child.classList.contains('grid2')) {
+      for (const card of child.children) step(card);
+    } else {
+      step(child);
+    }
+  }
+  return i;
 }
 
 /* A repaint that the browser is allowed to animate: the card art travels into the page,
@@ -268,7 +302,19 @@ on('update:result', (data) => {
   const win = document.getElementById('win');
   if (win && !document.documentElement.classList.contains('no-motion') && state.settings.animation !== false) {
     win.classList.add('boot');
-    setTimeout(() => win.classList.remove('boot'), 1700);
+    // The content waits for the window to land, the way the approved clip does: it is still
+    // an empty shell at 1.5s, and only then does the billboard come in.
+    const css = getComputedStyle(document.documentElement);
+    const stagger = parseFloat(css.getPropertyValue('--motion-stagger')) || 110;
+    const hero = parseFloat(css.getPropertyValue('--motion-hero')) || 400;
+    const dur = parseFloat(css.getPropertyValue('--motion-reveal')) || 500;
+    document.documentElement.style.setProperty('--boot-delay', '1500ms');
+    // The wait comes off only once the last block has finished arriving: taking it off
+    // sooner would pull the blocks still waiting forward and they would jump in.
+    setTimeout(() => {
+      win.classList.remove('boot');
+      document.documentElement.style.removeProperty('--boot-delay');
+    }, 1500 + (revealed > 1 ? hero + (revealed - 2) * stagger : 0) + dur + 80);
   }
 
   for (const transfer of await transfers()) paintTransfer(transfer.id, transfer);
