@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-07T10:18:05.698Z",
+  "generated": "2026-12-07T11:58:28.151Z",
   "apps": [
     {
       "id": "appshub",
@@ -37,39 +37,67 @@
         }
       },
       "card": "",
-      "heroCard": ""
+      "heroCard": "",
+      "name": "MatboHub",
+      "description": "Everything you build or install on this PC, in one place.",
+      "category": "Utilities",
+      "categoryAr": "أدوات",
+      "glyph": "\\uE7B8",
+      "dataFolder": "MatboHub"
     },
     {
       "id": "matbo-hub",
-      "version": "0.2.3",
-      "tag": "matbo-hub-v0.2.3",
+      "version": "0.2.5",
+      "tag": "matbo-hub-v0.2.5",
       "platforms": [
-        "windows-x64"
+        "windows-x64",
+        "macos-arm64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.2.3.zip",
-          "size": 12270340,
-          "sha256": "411fefd86c65b18f8b4553d78daa928142e69cb3d1711c27e417d709c4641660",
-          "setup": "MatboHub-Setup-0.2.3.exe",
-          "setupSize": 9398194,
-          "setupSha256": "909f3396e6f3515f56ac8b5cba0b7d83a9fff2f340fe3a7f3f7b2c829da71993"
+          "asset": "matbohub-win-x64-0.2.5.zip",
+          "size": 22577385,
+          "sha256": "a3d5305f70b6b1fa6bb0e6fddd31028a2dc0b2ff18474f98868b13ba16700882",
+          "version": "0.2.5",
+          "tag": "matbo-hub-v0.2.5",
+          "published": "2026-12-07T11:49:13Z",
+          "notes": "",
+          "notesAr": "",
+          "setup": "MatboHub-Setup-0.2.5.exe",
+          "setupSize": 17730130,
+          "setupSha256": "50ee1e43e9cda5fc1b25262a2b098c9d4ced5bf79023256f3d1edaa4e6140526"
+        },
+        "macos-arm64": {
+          "asset": "MatboHub-0.2.5-mac.dmg",
+          "size": 10088771,
+          "sha256": "56fc93e7705615b4223c8577d5943a930029258651e9382be9a7d73f62978516",
+          "version": "0.2.5",
+          "tag": "matbo-hub-v0.2.5",
+          "published": "2026-12-07T11:49:13Z",
+          "notes": "",
+          "notesAr": ""
         }
       },
-      "asset": "matbohub-win-x64-0.2.3.zip",
-      "size": 12270340,
-      "sha256": "411fefd86c65b18f8b4553d78daa928142e69cb3d1711c27e417d709c4641660",
-      "publicAsset": "",
-      "publicSize": 0,
-      "publicSha256": "",
+      "asset": "matbohub-win-x64-0.2.5.zip",
+      "size": 22577385,
+      "sha256": "a3d5305f70b6b1fa6bb0e6fddd31028a2dc0b2ff18474f98868b13ba16700882",
+      "publicAsset": "matbohub-public-win-x64-0.1.32.zip",
+      "publicSize": 12205331,
+      "publicSha256": "1a19503ff89b2b374aa3b90ec1207e2f4b84227deefdf051d8568f15633d1cf6",
       "prerelease": false,
-      "published": "2026-12-07T10:18:03Z",
-      "notes": "matbo-hub 0.2.3",
-      "notesAr": "",
+      "published": "2026-12-07T11:49:13Z",
+      "notes": "matbo-hub 0.2.5",
+      "notesAr": "- صارت الواجهة العربية بخط IBM Plex Sans Arabic مضمَّنًا داخل الهب: العناوين والنصوص وأسماء البطاقات، كلٌّ منها بالوزن الذي يطلبه أصلًا.\n- الخط يُوزَّع بترخيص SIL Open Font License، ونصّ الترخيص يسافر معه في مجلد التطبيق.\n- الواجهة الإنجليزية كما هي، على خط النظام حتى تقرّر فيها.",
       "screenshots": [],
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png",
       "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-card.png",
-      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-hero.png"
+      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-hero.png",
+      "name": "MatboHub",
+      "description": "Every app, one place",
+      "category": "Utilities",
+      "categoryAr": "أدوات",
+      "glyph": "\\uE7B8",
+      "dataFolder": "MatboHub"
     },
     {
       "id": "project-archiver",
@@ -101,9 +129,15 @@
       "publicAsset": "",
       "publicSize": 0,
       "publicSha256": "",
-      "notesAr": "",
+      "notesAr": "- الاستعادة: زر البدء متاح دائمًا. إذا نقص الأرشيف أو مجلد الاستعادة يقول أيّهما ينقص، بدل أن يبقى معطّلًا بلا سبب.\n- الاستعادة: قائمة بأرشيفاتك داخل الصفحة، تُبنى من الأرشيفات التي يتذكرها التطبيق ومن فحص آخر مجلد أرشيف. كل صف يستعيد من مساره هو، فلا تحتاج إلى البحث عن الملف مرة أخرى.\n- الاستعادة: إذا رفض التطبيق الطلب لأن عملية أخرى تعمل، يقول ذلك بوضوح ويعيد الزر، بدل أن يبقى سطر التقدّم عالقًا.\n- الاستعادة: كل ضغطة مرفوضة تُكتب في سجل التطبيق.\n- الأرشفة: عند عدم وجود مقاطع مستخدمة يبقى الزر معطّلًا لكن الصفحة تذكر السبب، وقائمة الملفات الفارغة لم تعد ترسم بطاقة فارغة.\n- الأرشفة: مربع «إبقاء المقاطع المفقودة» كان محددًا ومعطّلًا، فبدا كخيار غير مسموح لك. صار سطرًا يشرح ما يحدث فعلًا: المقاطع المفقودة تُسجَّل في التقرير ولا تُنسخ.\n- شريط التنقّل الجانبي صار له أيقونات حقيقية بدل المربعات الفارغة.\n- منقول من فرع العمل ولم يُنشر قبل الآن: الصفحة وحدها هي المسموح لها بتشغيل التطبيق (رمز يُجدَّد مع كل تشغيل، مع فحص للمضيف والمنشأ)، والتشغيل الذي يفشل يحذف ملفه الجزئي فلا يبقى شيء خلفه.",
       "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/project-archiver-card.png",
-      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/project-archiver-hero.png"
+      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/project-archiver-hero.png",
+      "name": "Project Archiver",
+      "description": "Archive and restore",
+      "category": "Utilities",
+      "categoryAr": "أدوات",
+      "glyph": "\\uE7B8",
+      "dataFolder": "ProjectArchiver"
     },
     {
       "id": "transfer",
@@ -168,7 +202,13 @@
       "publicSha256": "",
       "notesAr": "- نسخة واحدة تعمل في كل مرة. التشغيل الثاني لم يعد يفتح نافذة ثانية تمحو ملاحظات النافذة الأولى ومفضلتها في صمت: بل يطلب من النسخة العاملة نافذتها ثم ينسحب.\n- تعود النافذة إلى المقدمة، وتُستعاد إن كانت مصغّرة، بدل ألا يحدث شيء.\n- يُؤخذ القفل قبل قراءة الإعدادات والفهرس، ويُحرَّر عند الخروج، فلا تمنع نسخة تعطّلت التشغيل من جديد.",
       "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/video-assets-card.png",
-      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/video-assets-hero.png"
+      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/video-assets-hero.png",
+      "name": "Video Assets",
+      "description": "Scenes, notes, media",
+      "category": "Video",
+      "categoryAr": "فيديو",
+      "glyph": "\\uE714",
+      "dataFolder": "VideoAssets"
     }
   ]
 }
