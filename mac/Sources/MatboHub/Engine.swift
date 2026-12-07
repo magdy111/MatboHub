@@ -159,11 +159,12 @@ final class Engine {
             done(reportPreview(), nil)
         case "report:send":
             report(appId: args["id"] as? String, done: done)
-        // The traffic lights the page draws for the Windows shell.
-        case "window:minimise":
+        // The traffic lights the page draws for the Windows shell. The page calls the British
+        // spelling; the other one is answered too, so neither shell has to care which it sends.
+        case "window:minimise", "window:minimize":
             DispatchQueue.main.async { NSApp.keyWindow?.miniaturize(nil) }
             done(true, nil)
-        case "window:maximise":
+        case "window:maximise", "window:maximize":
             DispatchQueue.main.async { NSApp.keyWindow?.zoom(nil) }
             done(true, nil)
         case "window:close":
@@ -171,6 +172,15 @@ final class Engine {
             done(true, nil)
         case "shell:metrics":
             done(["version": hubVersion, "titlebarInset": 0], nil)
+        // The five lines the app page prints about this machine, read by the same reader the
+        // report uses, so the page and the report never disagree about what this Mac is.
+        case "shell:facts":
+            let block = hardware()
+            done(["rows": [["k": "os", "v": block["os"] ?? ""],
+                           ["k": "machine", "v": block["machine"] ?? ""],
+                           ["k": "memory", "v": block["memory"] ?? ""],
+                           ["k": "graphics", "v": block["graphics"] ?? ""],
+                           ["k": "hub", "v": block["hub"] ?? ""]]], nil)
         // The two "..." menus. The same four calls the Windows shell answers, and the same
         // answers back, so a menu item reads the same whichever shell is drawing it.
         case "shell:openFolder":
