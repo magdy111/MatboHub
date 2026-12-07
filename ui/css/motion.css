@@ -75,7 +75,12 @@
   to   { opacity: 1; transform: none; }
 }
 
-.reveal { animation: reveal var(--motion-reveal) var(--ease) both; animation-delay: calc(var(--i, 0) * var(--motion-stagger)); }
+.reveal {
+  animation: reveal var(--motion-reveal) var(--ease) both;
+  /* On the first paint the content waits for the window to land; after that it comes in
+     straight away, one block and one card after another. */
+  animation-delay: calc(var(--boot-delay, 0ms) + var(--i, 0) * var(--motion-stagger));
+}
 
 /* Nothing snaps into a new geometry: a reflow travels. */
 /* Press and hover: the button gives under the finger and comes back, nothing jumps. */
