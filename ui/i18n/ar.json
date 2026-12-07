@@ -138,5 +138,13 @@
   "err_no_earlier_version": "مفيش نسخة أقدم نرجع لها",
   "err_earlier_no_exe": "النسخة الأقدم مفيش جواها exe.",
   "err_no_release_asset": "الإصدار ده لسه مفيش فيه نسخة Windows",
-  "beta": "تجريبي"
+  "beta": "تجريبي",
+  "err_unpack_failed": "الملف اللي نزل مش قادرين نفكّه",
+  "err_no_app_in_archive": "مفيش تطبيق جوه الملف ده",
+  "err_copy_failed": "مش قادرين نحط التطبيق في Applications",
+  "err_nothing_to_roll_back_to": "مفيش نسخة قديمة محفوظة نرجع لها",
+  "err_no_mac_asset": "الإصدار ده لسه مفيش له تنزيل للماك",
+  "err_bad_release": "الإصدار ده مش بالشكل اللي الـ Hub متوقعه",
+  "err_not_installed": "التطبيق مش في Applications، فمفيش حاجة نشيلها",
+  "err_download_failed": "التنزيل مكملش"
 }

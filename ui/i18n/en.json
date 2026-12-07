@@ -138,5 +138,13 @@
   "err_no_earlier_version": "there is no earlier version to go back to",
   "err_earlier_no_exe": "the earlier version has no .exe inside",
   "err_no_release_asset": "this release has no Windows build yet",
-  "beta": "Beta"
+  "beta": "Beta",
+  "err_unpack_failed": "the download could not be unpacked",
+  "err_no_app_in_archive": "there is no app inside that download",
+  "err_copy_failed": "the app could not be put into Applications",
+  "err_nothing_to_roll_back_to": "there is no earlier version kept to go back to",
+  "err_no_mac_asset": "that release has no Mac download yet",
+  "err_bad_release": "that release is not shaped the way the Hub expects",
+  "err_not_installed": "that app is not in Applications, so there is nothing to remove",
+  "err_download_failed": "the download did not finish"
 }
