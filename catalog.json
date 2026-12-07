@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-07T13:17:44.719Z",
+  "generated": "2026-12-07T13:56:50.2570773Z",
   "apps": [
     {
       "id": "appshub",
@@ -157,7 +157,7 @@
       "size": 121074782,
       "sha256": "bf2b20302c7dccc83ce16e01ec057ae9c50f8e1069e79754de696fce9fcd8d10",
       "prerelease": false,
-      "published": "2026-12-06T20:47:53.1744900Z",
+      "published": "2026-12-06T20:47:53.17449Z",
       "notes": "# Transfer 1.0.9\r\n\r\n## English\r\n\r\n- Version 1.0.8 was never added to the catalog: its release step stopped before it got there. 1.0.9 is the same change, so go straight from 1.0.7.\r\n- A source drive that goes away no longer fails every file one by one. The copy shows a single card for the offline source, waits for the drive to come back (it checks every five seconds, for up to an hour) and carries on from the bytes already copied. Files on other drives keep copying meanwhile.\r\n\r\n## العربية\r\n\r\n- الإصدار 1.0.8 لم يُضف إلى الفهرس قط: توقفت خطوة إصداره قبل الوصول إلى ذلك. الإصدار 1.0.9 يحمل التغيير نفسه، فالانتقال يكون مباشرة من 1.0.7.\r\n- لم يعد انقطاع قرص المصدر يُفشل الملفات واحدًا بعد الآخر. تظهر بطاقة واحدة للمصدر المنقطع، وينتظر النقل عودة القرص (يفحصه كل خمس ثوانٍ وحتى ساعة)، ثم يكمل من البايتات التي نُسخت. أما الملفات على الأقراص الأخرى فيستمر نقلها خلال ذلك.\r\n",
       "platforms": [
         "windows-x64"
@@ -180,44 +180,20 @@
     },
     {
       "id": "video-assets",
-      "version": "0.1.6",
-      "tag": "video-assets-v0.1.6",
-      "asset": "videoassets-win-x64-0.1.6.zip",
+      "version": "0.1.7",
+      "tag": "video-assets-v0.1.7",
+      "asset": "videoassets-win-x64-0.1.7.zip",
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/video-assets-256.png",
       "screenshots": [
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/video-assets-1-scene.png",
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/video-assets-2-empty.png",
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/video-assets-3-notes.png"
       ],
-      "size": 11956839,
-      "sha256": "f1e68838a7a4cb2c99954117a8f477356107677c20778d1dea9280f759258eab",
+      "size": 11974167,
+      "sha256": "cb88188ba28dac1aab90300b5ee11938f10692533e2c98ae6c6bf734ecdd42ff",
       "prerelease": false,
-      "published": "2026-12-06T18:14:11.7313239Z",
-      "notes": "# 0.1.6\r\n\r\n## English\r\n- One copy runs at a time. A second launch no longer opens a second window that quietly overwrites the first one's notes and favourites: it asks the running copy for its window and leaves.\r\n- The window comes back to the front, restored if it was minimized, instead of doing nothing.\r\n- The lock is taken before the settings and the index are read, and released on exit, so a copy that crashed does not lock the app out.\r\n\r\n## العربية\r\n- نسخة واحدة تعمل في كل مرة. التشغيل الثاني لم يعد يفتح نافذة ثانية تمحو ملاحظات النافذة الأولى ومفضلتها في صمت: بل يطلب من النسخة العاملة نافذتها ثم ينسحب.\r\n- تعود النافذة إلى المقدمة، وتُستعاد إن كانت مصغّرة، بدل ألا يحدث شيء.\r\n- يُؤخذ القفل قبل قراءة الإعدادات والفهرس، ويُحرَّر عند الخروج، فلا تمنع نسخة تعطّلت التشغيل من جديد.\r\n",
-      "platforms": [
-        "windows-x64"
-      ],
-      "downloads": {
-        "windows-x64": {
-          "asset": "videoassets-win-x64-0.1.6.zip",
-          "size": 11956839,
-          "sha256": "f1e68838a7a4cb2c99954117a8f477356107677c20778d1dea9280f759258eab"
-        }
-      },
-      "publicAsset": "",
-      "publicSize": 0,
-      "publicSha256": "",
-      "notesAr": "- نسخة واحدة تعمل في كل مرة. التشغيل الثاني لم يعد يفتح نافذة ثانية تمحو ملاحظات النافذة الأولى ومفضلتها في صمت: بل يطلب من النسخة العاملة نافذتها ثم ينسحب.\n- تعود النافذة إلى المقدمة، وتُستعاد إن كانت مصغّرة، بدل ألا يحدث شيء.\n- يُؤخذ القفل قبل قراءة الإعدادات والفهرس، ويُحرَّر عند الخروج، فلا تمنع نسخة تعطّلت التشغيل من جديد.",
-      "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/video-assets-card.png",
-      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/video-assets-hero.png",
-      "name": "Video Assets",
-      "description": "Scenes, notes, media",
-      "category": "Video",
-      "categoryAr": "فيديو",
-      "glyph": "\\uE714",
-      "dataFolder": "VideoAssets",
-      "descriptionAr": "لكل مشهد صوره ونصه",
-      "descriptionLongAr": "يفتح مجلد المشروع ويعرض كل مشهد وملفاته بجانب النص والملاحظة، ويحفظ المفضلة، ولا يغيّر شيئًا في مجلدك."
+      "published": "2026-12-07T13:56:50.2528027Z",
+      "notes": "# 0.1.7\r\n\r\n## English\r\n- Files can be dropped into the app. Drag a picture or a clip from Explorer onto a tile and it is copied into that scene's folder, indexed at once, and the scene's count and grid change in front of you.\r\n- Dropping onto the empty space around the tiles makes a new scene out of what was dropped. A dropped folder gives its own pictures to the scene instead of putting a folder inside a scene.\r\n- Nothing is ever written over. When a name is already in that scene the new file lands beside it as \"name (2)\", and dropping the same file a second time changes nothing at all. The status line says how many arrived, how many were already there, and how many were left out because they are not a picture or a clip.\r\n- A long clip does not hold the window while it copies, and a copy that was cut short never leaves a half file sitting in the scene looking finished.\r\n- A project whose folder was renamed or moved outside the app now says so, names the path it was last read at, and offers to point the app at the folder again. The notes, scripts and favourites stay, because they live with the project and not with the path.\r\n- Removing a project from the list asks first, with Keep it as the answer the Enter key gives.\r\n- A file that was out of sight for one scan, because its folder was renamed away or a drive was asleep, comes back with its favourite and its used mark instead of losing them.\r\n- A clip whose picture could not be made once is tried again later instead of showing no picture until the app is restarted.\r\n- A second copy of a shot counts as the same shot: \"shot copy 2\", or the same name in a different case, is a variant of the shot and not a new one.\r\n- The name offered for an exported list is cleaned, so the save dialog cannot offer a name Windows refuses.\r\n- Reading a very large folder no longer copies the whole list every 200 files, so the grid stays responsive while it works.\r\n\r\n## العربية\r\n- يمكن إفلات الملفات داخل التطبيق. اسحب صورةً أو مقطعًا من مستكشف الملفات وأفلته على بطاقة، فيُنسخ إلى مجلد ذلك المشهد ويُفهرس فورًا، ويتغيّر عدد المشهد وشبكته أمامك.\r\n- الإفلات على المساحة الفارغة حول البطاقات يُنشئ مشهدًا جديدًا مما أفلته. والمجلد الذي تُفلته يعطي صوره للمشهد بدل أن يضع مجلدًا داخل مشهد.\r\n- لا يُكتب فوق شيء أبدًا. إذا كان الاسم موجودًا في المشهد نزل الملف الجديد بجانبه باسم «name (2)»، وإفلات الملف نفسه مرة ثانية لا يغيّر شيئًا. ويقول سطر الحالة كم ملفًا وصل، وكم كان موجودًا، وكم استُبعد لأنه ليس صورة ولا مقطعًا.\r\n- المقطع الطويل لا يُجمّد النافذة أثناء النسخ، والنسخة التي انقطعت لا تترك ملفًا نصف مكتمل في المشهد يبدو منتهيًا.\r\n- المشروع الذي غيّر مجلده اسمه أو نُقل خارج التطبيق يقول ذلك الآن، ويسمّي المسار الذي قُرئ منه آخر مرة، ويعرض توجيه التطبيق إلى المجلد من جديد. تبقى الملاحظات والنصوص والمفضلة، لأنها محفوظة مع المشروع لا مع المسار.\r\n- إزالة مشروع من القائمة تسأل أولًا، و«إبقاؤه» هو الجواب الذي يعطيه مفتاح Enter.\r\n- الملف الذي غاب عن قراءة واحدة، لأن مجلده غيّر اسمه أو لأن قرصًا كان نائمًا، يعود ومعه تفضيله وعلامة استخدامه بدل أن يفقدها.\r\n- المقطع الذي تعذّر إنشاء صورته مرة يُعاد بعد قليل بدل أن يبقى بلا صورة حتى يُعاد تشغيل التطبيق.\r\n- النسخة الثانية من اللقطة تُعدّ اللقطة نفسها: «shot copy 2»، أو الاسم نفسه بحروف مختلفة، نسخة من اللقطة لا لقطة جديدة.\r\n- اسم القائمة المصدَّرة يُنظَّف، فلا تعرض نافذة الحفظ اسمًا يرفضه ويندوز.\r\n- قراءة مجلد ضخم لم تعد تنسخ القائمة كلها كل 200 ملف، فتبقى الشبكة سريعة الاستجابة أثناء العمل.\r\n"
     }
   ]
 }
