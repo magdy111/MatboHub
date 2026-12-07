@@ -383,9 +383,9 @@ jobs:
           if (-not (Test-Path $exe)) { Write-Host 'no exe to run'; exit 1 }
           Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 2
-          $p = Start-Process -FilePath $exe -ArgumentList '--capture-fonts', $out -PassThru
-          if (-not $p.WaitForExit(240000)) {
-            Write-Host 'the type pass did not finish in four minutes, stopping it'
+          $p = Start-Process -FilePath $exe -ArgumentList '--capture', $out, '--capture-fonts', $out -PassThru
+          if (-not $p.WaitForExit(600000)) {
+            Write-Host 'the type pass did not finish in ten minutes, stopping it'
             $p | Stop-Process -Force
           }
           Write-Host "type pass exited $($p.ExitCode)"
