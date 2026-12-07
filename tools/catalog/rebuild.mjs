@@ -116,6 +116,18 @@ export function entryFromRelease(rel, repo, sums) {
       const setup = A.find((a) => /\.exe$/i.test(a.name) && /setup/i.test(a.name) && !/public/i.test(a.name));
       const pub = A.find((a) => /win-x64/i.test(a.name) && /\.zip$/i.test(a.name) && /public/i.test(a.name));
       const pubSetup = A.find((a) => /\.exe$/i.test(a.name) && /setup/i.test(a.name) && /public/i.test(a.name));
+      // The patch update, when this release published one. It is named for the version it starts
+      // from, so a machine on exactly that version can use it and every other machine downloads
+      // the full package as before.
+      const idStem = String(info.id).replace(/-/g, "").toLowerCase();
+      const deltaAsset = A.find((a) => /\.delta$/i.test(a.name) && /-from-/i.test(a.name) &&
+        String(a.name).replace(/-/g, "").toLowerCase().startsWith(idStem));
+      if (deltaAsset) {
+        const parts = /-from-([0-9A-Za-z.\-]+)\.delta$/i.exec(deltaAsset.name);
+        if (parts) {
+          d.delta = { from: parts[1], asset: deltaAsset.name, size: deltaAsset.size || 0, sha256: shaOf(deltaAsset, sums) };
+        }
+      }
       if (setup) { d.setup = setup.name; d.setupSize = setup.size || 0; d.setupSha256 = shaOf(setup, sums); }
       if (pub) { d.publicAsset = pub.name; d.publicSize = pub.size || 0; d.publicSha256 = shaOf(pub, sums); }
       if (pubSetup) { d.publicSetup = pubSetup.name; d.publicSetupSize = pubSetup.size || 0; d.publicSetupSha256 = shaOf(pubSetup, sums); }
@@ -139,6 +151,7 @@ export function entryFromRelease(rel, repo, sums) {
     // Kept for clients written before the platform split: they read these and nothing else.
     // They are the Windows build, so they are written only when this release has one.
     asset: win ? win.asset : "", size: win ? win.size : 0, sha256: win ? win.sha256 : "",
+    delta: (win && win.delta) || undefined,
     publicAsset: (win && win.publicAsset) || "", publicSize: (win && win.publicSize) || 0,
     publicSha256: (win && win.publicSha256) || "",
     prerelease: !!rel.prerelease || info.version.includes("-"), published: rel.published_at || "",

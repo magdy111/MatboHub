@@ -295,21 +295,45 @@ public static class ReleasesClient
                     HeroCardUrl = entry.HeroCardUrl ?? "",
                     Prerelease = entry.Prerelease,
                     PublishedAt = ParseDate(!string.IsNullOrEmpty(mine?.Published) ? mine!.Published : entry.Published),
-                    Assets = new List<ReleaseAsset>
-                    {
-                        new ReleaseAsset
-                        {
-                            Name = asset,
-                            DownloadUrl = AssetUrl(repo, tag, asset),
-                            Digest = string.IsNullOrWhiteSpace(assetSha) ? null : "sha256:" + assetSha,
-                            Size = assetSize
-                        }
-                    }
+                    Assets = BuildAssets(repo, tag, asset, assetSha, assetSize, entry.Delta)
                 }
             };
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// The files this version is offered as: the full package, and the patch update beside it
+    /// when the catalog names one. The patch is only ever used from the exact version it was
+    /// built against, so it is published with that version in its own record.
+    /// </summary>
+    private static List<ReleaseAsset> BuildAssets(
+        string repo, string tag, string asset, string assetSha, long assetSize, CatalogDelta? delta)
+    {
+        var assets = new List<ReleaseAsset>
+        {
+            new ReleaseAsset
+            {
+                Name = asset,
+                DownloadUrl = AssetUrl(repo, tag, asset),
+                Digest = string.IsNullOrWhiteSpace(assetSha) ? null : "sha256:" + assetSha,
+                Size = assetSize
+            }
+        };
+
+        if (delta is not null && !string.IsNullOrWhiteSpace(delta.Asset) && delta.Size > 0)
+        {
+            assets.Add(new ReleaseAsset
+            {
+                Name = delta.Asset,
+                DownloadUrl = AssetUrl(repo, tag, delta.Asset),
+                Digest = string.IsNullOrWhiteSpace(delta.Sha256) ? null : "sha256:" + delta.Sha256,
+                Size = delta.Size
+            });
+        }
+
+        return assets;
     }
 
     /// <summary>

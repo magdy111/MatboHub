@@ -98,6 +98,16 @@ export function checkEntry(entry, opts = {}) {
         if (typeof p.asset !== 'string' || p.asset.trim() === '') errors.push(`downloads["${k}"].asset is empty`);
         if (!Number.isInteger(p.size) || p.size <= 0) errors.push(`downloads["${k}"].size "${p.size}" is not a positive whole number of bytes`);
         if (typeof p.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(p.sha256 || '')) errors.push(`downloads["${k}"].sha256 is not 64 lowercase hex characters`);
+        // A delta names the version it starts from and the file it lives in; a delta without
+        // either is worse than none, because the Hub would download something it cannot use.
+        for (const p of Object.values(entry.downloads)) {
+          if (!p || !p.delta) continue;
+          if (!/^[0-9A-Za-z.\-]+$/.test(String(p.delta.from || ""))) errors.push(`${entry.id}: the delta does not say which version it starts from`);
+          if (!/\.delta$/i.test(String(p.delta.asset || ""))) errors.push(`${entry.id}: the delta asset is not a .delta file`);
+          if (!(p.delta.size > 0)) errors.push(`${entry.id}: the delta has no size`);
+          if (!/^[0-9a-f]{64}$/.test(String(p.delta.sha256 || ""))) errors.push(`${entry.id}: the delta has no checksum`);
+        }
+
         for (const f of ['setup', 'publicAsset', 'publicSetup']) {
           const v = p[f];
           if (v !== undefined && v !== '' && (typeof v !== 'string' || !/\.(exe|zip|dmg|pkg)$/i.test(v))) {
@@ -173,7 +183,8 @@ export function checkEntry(entry, opts = {}) {
   if (opts.assets) {
     const have = new Set(opts.assets);
     const platFiles = entry.downloads && typeof entry.downloads === 'object'
-      ? Object.values(entry.downloads).flatMap(p => ['asset', 'setup', 'publicAsset', 'publicSetup'].map(f => p && p[f]).filter(Boolean))
+      ? Object.values(entry.downloads).flatMap(p => ['asset', 'setup', 'publicAsset', 'publicSetup'].map(f => p && p[f]).filter(Boolean)
+          .concat(p && p.delta && p.delta.asset ? [p.delta.asset] : []))
       : [];
     for (const f of platFiles) {
       if (!have.has(f)) errors.push(`"${f}" is named in the catalog's downloads but is not attached to the release`);

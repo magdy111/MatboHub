@@ -203,6 +203,60 @@ jobs:
           "name=$name" >> $env:GITHUB_OUTPUT
           "size=$size" >> $env:GITHUB_OUTPUT
 
+      - name: Build the patch update
+        id: delta
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # The small file that turns the previous version into this one. It is built against
+          # the last full release, because that is the version a machine is actually on, and it
+          # is only kept when it is a small part of the package: a delta that is most of the
+          # download would just be a second full copy to keep and to explain.
+          "name=" >> $env:GITHUB_OUTPUT
+          $tag = '${{ steps.v.outputs.tag }}'
+          $prev = gh release list --limit 40 --json tagName,isPrerelease,createdAt |
+            ConvertFrom-Json |
+            Where-Object { $_.tagName -like 'matbo-hub-v*' -and $_.tagName -ne $tag -and -not $_.isPrerelease } |
+            Sort-Object createdAt -Descending |
+            Select-Object -First 1
+          if (-not $prev) {
+            Write-Host 'No earlier full release to patch from, so this one ships the full package only'
+            exit 0
+          }
+
+          $from = $prev.tagName -replace '^matbo-hub-v', ''
+          $dir = Join-Path $env:RUNNER_TEMP 'prev'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          gh release download $prev.tagName --pattern 'matbohub-win-x64-*.zip' --dir $dir
+          $old = Get-ChildItem $dir -Filter '*.zip' | Select-Object -First 1
+          if (-not $old) {
+            Write-Host "The $from release has no Windows package to patch from"
+            exit 0
+          }
+
+          $zip = '${{ steps.zip.outputs.name }}'
+          $out = "matbohub-win-x64-${{ steps.v.outputs.version }}-from-$from.delta"
+          $json = dotnet run --project tools/delta -c Release --verbosity quiet -- `
+            --old $old.FullName --new $zip --id matbo-hub `
+            --from $from --version '${{ steps.v.outputs.version }}' --out $out |
+            Select-Object -Last 1
+          if ($LASTEXITCODE -ne 0 -or -not $json) {
+            Write-Error 'The patch update could not be built'
+            exit 1
+          }
+          Write-Host $json
+
+          $info = $json | ConvertFrom-Json
+          if ($info.ratio -ge 0.4) {
+            Write-Host ("the patch is {0:P1} of the package, so only the full package ships" -f $info.ratio)
+            Remove-Item $out
+            exit 0
+          }
+
+          Write-Host ("patch: {0}, {1:N0} bytes, {2:P2} of the package" -f $out, $info.delta, $info.ratio)
+          "name=$out" >> $env:GITHUB_OUTPUT
+
       - name: Build the installer
         id: setup
         shell: pwsh
@@ -236,8 +290,10 @@ jobs:
         run: |
           $zipName = '${{ steps.zip.outputs.name }}'
           $setupName = '${{ steps.setup.outputs.name }}'
+          $deltaName = '${{ steps.delta.outputs.name }}'
           $lines = @()
-          foreach ($name in @($zipName, $setupName)) {
+          foreach ($name in @($zipName, $setupName, $deltaName)) {
+            if (-not $name) { continue }
             $path = if (Test-Path $name) { $name } else { "dist\$name" }
             $hash = (Get-FileHash -Algorithm SHA256 $path).Hash.ToLower()
             $lines += "$hash  $name"
@@ -462,7 +518,9 @@ jobs:
           $zip = '${{ steps.zip.outputs.name }}'
           $setup = "dist/${{ steps.setup.outputs.name }}"
           $notes = '${{ steps.notes.outputs.file }}'
+          $delta = '${{ steps.delta.outputs.name }}'
           $files = @($setup, $zip, 'SHA256SUMS.txt')
+          if ($delta) { $files += $delta }
           # The release page carries the notes, then the instructions, Arabic first.
           $body = 'release-body.md'
           $head = if ($notes) { Get-Content $notes -Raw -Encoding utf8 } else { "# MatboHub ${{ steps.v.outputs.version }}`n" }

@@ -61,6 +61,26 @@ public sealed class CatalogApp
 
     /// <summary>The repository its releases come from. Empty means this one.</summary>
     public string Repo { get; set; } = "";
+
+    /// <summary>
+    /// The patch update for this version, when one was published: the small file that turns the
+    /// previous version into this one. Absent means every machine downloads the full package,
+    /// which is exactly what happened before deltas existed.
+    /// </summary>
+    public CatalogDelta? Delta { get; set; }
+}
+
+/// <summary>The patch update published beside a full package.</summary>
+public sealed class CatalogDelta
+{
+    /// <summary>The version the patch starts from. Only a machine on exactly this version uses it.</summary>
+    public string From { get; set; } = "";
+
+    /// <summary>The file name on the release.</summary>
+    public string Asset { get; set; } = "";
+
+    public long Size { get; set; }
+    public string Sha256 { get; set; } = "";
 }
 
 public sealed class InstalledApp
