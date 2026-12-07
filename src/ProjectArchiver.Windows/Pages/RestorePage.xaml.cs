@@ -14,6 +14,7 @@ public sealed partial class RestorePage : Page
     private string? _restored;
     private string? _restoredKind;
     private string? _restoredApp;
+    private string? _password;
 
     public RestorePage()
     {
@@ -82,6 +83,7 @@ public sealed partial class RestorePage : Page
             button.Click += (_, _) =>
             {
                 _archive = path;
+                _password = null;
                 ArchiveValue.Text = path;
             };
             ArchiveList.Children.Add(button);
@@ -101,6 +103,7 @@ public sealed partial class RestorePage : Page
             if (file == null) return;
 
             _archive = file.Path;
+            _password = null;
             ArchiveValue.Text = file.Path;
         }
         catch (Exception ex)
@@ -137,6 +140,34 @@ public sealed partial class RestorePage : Page
         }
     }
 
+    /// <summary>
+    /// The password for an encrypted archive. It is asked for once, kept in memory for this page
+    /// only, and never written to the log or to settings.
+    /// </summary>
+    private async Task<bool> EnsurePasswordAsync()
+    {
+        if (_archive == null) return false;
+        if (!EncryptedArchive.IsEncrypted(_archive)) return true;
+        if (!string.IsNullOrEmpty(_password)) return true;
+
+        var box = new PasswordBox { PlaceholderText = Words.T("password"), MinWidth = 260 };
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = Words.T("passwordPrompt"),
+            Content = box,
+            PrimaryButtonText = Words.Rtl ? "افتح" : "Open",
+            CloseButtonText = Words.Rtl ? "إلغاء" : "Cancel",
+            DefaultButton = ContentDialogButton.Primary,
+        };
+
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return false;
+        if (string.IsNullOrEmpty(box.Password)) return false;
+
+        _password = box.Password;
+        return true;
+    }
+
     private async void Start_Click(object sender, RoutedEventArgs e)
     {
         if (_running) return;
@@ -146,6 +177,7 @@ public sealed partial class RestorePage : Page
             await PickFolderAsync();
             if (_folder == null) return;
         }
+        if (!await EnsurePasswordAsync()) return;
 
         _running = true;
         StartButton.IsEnabled = false;
@@ -185,9 +217,14 @@ public sealed partial class RestorePage : Page
         }
         catch (ArchiveException ex)
         {
-            StatusText.Text = ex.Code == "NO_SPACE"
-                ? (Words.Rtl ? "لا توجد مساحة كافية في ذلك المجلد." : "There is not enough space in that folder.")
-                : ex.Message;
+            StatusText.Text = ex.Code switch
+            {
+                "NO_SPACE" => Words.Rtl ? "لا توجد مساحة كافية في ذلك المجلد." : "There is not enough space in that folder.",
+                "PASSWORD_WRONG" => Words.T("passwordWrong"),
+                "PASSWORD_REQUIRED" => Words.T("passwordPrompt"),
+                _ => ex.Message,
+            };
+            if (ex.Code == "PASSWORD_WRONG") _password = null;
             Notify.Failed(StatusText.Text);
         }
         catch (Exception ex)
@@ -213,7 +250,11 @@ public sealed partial class RestorePage : Page
             StatusText.Text = p.Index + " / " + p.Total;
         });
 
-        var result = await Task.Run(() => ArchiveEngine.RestoreAsync(_archive!, _folder!, policy, progress.Report, trace));
+        var archive = _archive!;
+        var folder = _folder!;
+        var password = _password;
+        var result = await Task.Run(() => ArchiveEngine.RestoreAsync(
+            archive, folder, policy, progress.Report, trace, default, password));
 
         if (result.Status == "conflicts") AppLog.Info("restore: waiting for the conflict answer");
         else AppLog.Report(trace);
@@ -259,6 +300,8 @@ public sealed partial class RestorePage : Page
         if (_running) return;
         if (_archive == null) { CheckResult.Text = Words.T("nothingToDo"); return; }
 
+        if (!await EnsurePasswordAsync()) return;
+
         _running = true;
         CheckButton.IsEnabled = false;
         CheckResult.Text = Words.T("running");
@@ -266,8 +309,9 @@ public sealed partial class RestorePage : Page
         try
         {
             var path = _archive;
-            var manifest = await Task.Run(() => ArchiveEngine.ReadManifestAsync(path));
-            var verify = await Task.Run(() => ArchiveEngine.VerifyAsync(path));
+            var password = _password;
+            var manifest = await Task.Run(() => ArchiveEngine.ReadManifestAsync(path, default, password));
+            var verify = await Task.Run(() => ArchiveEngine.VerifyAsync(path, null, default, password));
 
             var bytes = manifest.Media.Sum(m => m.Size);
             CheckResult.Text = verify.Ok
@@ -286,9 +330,13 @@ public sealed partial class RestorePage : Page
         }
         catch (ArchiveException ex)
         {
-            CheckResult.Text = ex.Code == "NOT_AN_ARCHIVE"
-                ? (Words.Rtl ? "هذا الملف ليس أرشيفاً من هذا التطبيق." : "That file is not an archive from this app.")
-                : ex.Message;
+            CheckResult.Text = ex.Code switch
+            {
+                "NOT_AN_ARCHIVE" => Words.Rtl ? "هذا الملف ليس أرشيفاً من هذا التطبيق." : "That file is not an archive from this app.",
+                "PASSWORD_WRONG" => Words.T("passwordWrong"),
+                _ => ex.Message,
+            };
+            if (ex.Code == "PASSWORD_WRONG") _password = null;
         }
         catch (Exception ex)
         {

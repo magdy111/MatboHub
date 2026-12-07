@@ -87,6 +87,15 @@
                 </Grid>
             </Border>
 
+            <Border Style="{StaticResource RowStyle}">
+                <StackPanel Spacing="8">
+                    <CheckBox x:Name="ProtectCheck" Click="Protect_Click" />
+                    <PasswordBox x:Name="PasswordInput" Visibility="Collapsed" />
+                    <TextBlock x:Name="PasswordNote" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                               Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+
             <ProgressBar x:Name="Bar" Minimum="0" Maximum="100" Visibility="Collapsed" />
             <TextBlock x:Name="StatusText" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
 

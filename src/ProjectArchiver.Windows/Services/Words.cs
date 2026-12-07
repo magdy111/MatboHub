@@ -61,6 +61,13 @@ public static class Words
         ["about"] = ("عن التطبيق", "About"),
         ["version"] = ("الإصدار", "Version"),
         ["nothingSelected"] = ("لم يتم اختيار شيء", "Nothing selected"),
+        ["protect"] = ("احمِ الأرشيف بكلمة مرور", "Protect the archive with a password"),
+        ["password"] = ("كلمة المرور", "Password"),
+        ["passwordNote"] = ("لن تُحفظ كلمة المرور. بدونها لا يمكن فتح الأرشيف، لا نحن ولا أنت.", "The password is not saved anywhere. Without it the archive cannot be opened, not by us and not by you."),
+        ["passwordPrompt"] = ("كلمة مرور الأرشيف", "The archive's password"),
+        ["passwordWrong"] = ("كلمة المرور لا تفتح هذا الأرشيف، أو أن الملف تالف.", "That password does not open this archive, or the file is damaged."),
+        ["passwordEmpty"] = ("اكتب كلمة مرور أولاً، أو ألغِ الخيار.", "Type a password first, or untick the option."),
+        ["encryptedNote"] = ("أرشيف محمي بكلمة مرور.", "A password-protected archive."),
     };
 
     public static string T(string key) =>

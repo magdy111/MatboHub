@@ -237,9 +237,92 @@ public static class ArchiveEngine
         $"\nNot followed: {m.NotFollowed.Count}\n" +
         string.Join("\n", m.NotFollowed.Select(p => "  " + p)) + "\n";
 
+
+    // ---------- the password, and the wrapper it opens ----------
+
+    /// <summary>
+    /// Runs work against the plain zip inside a file, decrypting it first when it is an encrypted
+    /// container. The decrypted copy lives in the system temp folder and is deleted as soon as the
+    /// work is done, whatever the outcome: a plain copy of an archive he chose to protect must not
+    /// outlive the run by so much as a second.
+    /// </summary>
+    private static async Task<T> WithPlainAsync<T>(string zipFile, string? password, Func<string, Task<T>> work, CancellationToken ct)
+    {
+        if (!EncryptedArchive.IsEncrypted(zipFile)) return await work(zipFile);
+
+        if (string.IsNullOrEmpty(password))
+            throw new ArchiveException("PASSWORD_REQUIRED", "PASSWORD_REQUIRED");
+
+        var temp = Path.Combine(Path.GetTempPath(), "pa-" + Guid.NewGuid().ToString("N") + ".zip");
+        try
+        {
+            await EncryptedArchive.DecryptAsync(zipFile, temp, password, ct: ct);
+            return await work(temp);
+        }
+        finally
+        {
+            try { if (File.Exists(temp)) File.Delete(temp); } catch { /* the system cleans its temp folder */ }
+        }
+    }
+
+    public static Task<VerifyResult> VerifyAsync(string zipFile, Action<ProgressEvent>? progress = null,
+        CancellationToken ct = default, string? password = null) =>
+        WithPlainAsync(zipFile, password, path => VerifyCoreAsync(path, progress, ct), ct);
+
+    public static Task<RestoreResult> RestoreAsync(string zipFile, string destDir, string onConflict = "ask",
+        Action<ProgressEvent>? progress = null, RunTrace? trace = null, CancellationToken ct = default,
+        string? password = null) =>
+        WithPlainAsync(zipFile, password, path => RestoreCoreAsync(path, destDir, onConflict, progress, trace, ct), ct);
+
+    public static Task<Manifest> ReadManifestAsync(string zipFile, CancellationToken ct = default, string? password = null) =>
+        WithPlainAsync(zipFile, password, path => ReadManifestCoreAsync(path, ct), ct);
+
+    /// <summary>
+    /// Writes the ordinary archive, then wraps it in the encrypted container. The plain file never
+    /// survives the run, and what ends up on disk is checked the same way a plain archive is.
+    /// </summary>
+    public static async Task<ArchiveResult> ArchiveProtectedAsync(string projectFile, string outZip, string password,
+        int level = 0, bool verify = true, Action<ProgressEvent>? progress = null, RunTrace? trace = null,
+        CancellationToken ct = default)
+    {
+        var plain = outZip + ".plain.part";
+        var sealedPart = outZip + ".sealed.part";
+
+        try
+        {
+            var result = await ArchiveAsync(projectFile, plain, level, verify, progress, trace, ct);
+
+            trace ??= new RunTrace();
+            trace.Stage = "encrypt";
+            await EncryptedArchive.EncryptAsync(plain, sealedPart, password, ct: ct);
+            File.Move(sealedPart, outZip, overwrite: true);
+
+            trace.Stage = "done";
+            trace.Rewrite = (trace.Rewrite ?? "") + ", encrypted";
+
+            return new ArchiveResult
+            {
+                Zip = outZip,
+                Level = level,
+                Kind = result.Kind,
+                App = result.App,
+                Files = result.Files,
+                Missing = result.Missing,
+                NotFollowed = result.NotFollowed,
+                Bytes = new FileInfo(outZip).Length,
+                Verified = result.Verified,
+            };
+        }
+        finally
+        {
+            try { if (File.Exists(plain)) File.Delete(plain); } catch { /* already gone */ }
+            try { if (File.Exists(sealedPart)) File.Delete(sealedPart); } catch { /* already moved */ }
+        }
+    }
+
     // ---------- verify ----------
 
-    public static async Task<VerifyResult> VerifyAsync(
+    private static async Task<VerifyResult> VerifyCoreAsync(
         string zipFile, Action<ProgressEvent>? progress = null, CancellationToken ct = default)
     {
         using var zip = OpenZip(zipFile);
@@ -266,7 +349,7 @@ public static class ArchiveEngine
 
     // ---------- restore ----------
 
-    public static async Task<RestoreResult> RestoreAsync(
+    private static async Task<RestoreResult> RestoreCoreAsync(
         string zipFile,
         string destDir,
         string onConflict = "ask",
@@ -480,7 +563,7 @@ public static class ArchiveEngine
         return gone;
     }
 
-    public static async Task<Manifest> ReadManifestAsync(string zipFile, CancellationToken ct = default)
+    private static async Task<Manifest> ReadManifestCoreAsync(string zipFile, CancellationToken ct = default)
     {
         using var zip = OpenZip(zipFile);
         return await ReadManifestFromAsync(Index(zip), ct);

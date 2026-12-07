@@ -35,6 +35,9 @@ public sealed partial class ArchivePage : Page
         ProjectLabel.Text = Words.T("project");
         DestinationLabel.Text = Words.T("archiveFile");
         StartButton.Content = Words.T("startArchive");
+        ProtectCheck.Content = Words.T("protect");
+        PasswordInput.PlaceholderText = Words.T("password");
+        PasswordNote.Text = Words.T("passwordNote");
         if (ProjectValue.Text.Length == 0) ProjectValue.Text = Words.T("notChosen");
         if (DestinationValue.Text.Length == 0) DestinationValue.Text = Words.T("notChosen");
     }
@@ -161,10 +164,27 @@ public sealed partial class ArchivePage : Page
         return (seconds / 3600) + "h " + (seconds % 3600 / 60) + "m";
     }
 
+    private void Protect_Click(object sender, RoutedEventArgs e)
+    {
+        var on = ProtectCheck.IsChecked == true;
+        PasswordInput.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        PasswordNote.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private async void Start_Click(object sender, RoutedEventArgs e)
     {
         if (_running) return;
         if (_project == null) { StatusText.Text = Words.T("nothingToDo"); return; }
+
+        // A password is never written to the log, never kept in settings and never sent anywhere:
+        // it exists for as long as this run does.
+        var password = ProtectCheck.IsChecked == true ? PasswordInput.Password : null;
+        if (ProtectCheck.IsChecked == true && string.IsNullOrEmpty(password))
+        {
+            StatusText.Text = Words.T("passwordEmpty");
+            PasswordInput.Focus(FocusState.Programmatic);
+            return;
+        }
         if (_destination == null)
         {
             await PickDestinationAsync();
@@ -188,8 +208,11 @@ public sealed partial class ArchivePage : Page
 
         try
         {
-            var result = await Task.Run(() => ArchiveEngine.ArchiveAsync(
-                _project!, _destination!, 0, true, progress.Report, trace));
+            var project = _project;
+            var destination = _destination;
+            var result = await Task.Run(() => password == null
+                ? ArchiveEngine.ArchiveAsync(project, destination, 0, true, progress.Report, trace)
+                : ArchiveEngine.ArchiveProtectedAsync(project, destination, password, 0, true, progress.Report, trace));
 
             Bar.Value = 100;
             var verified = result.Verified?.Ok == true ? (Words.Rtl ? "تم التحقق." : "Verified.") : "";
@@ -218,6 +241,7 @@ public sealed partial class ArchivePage : Page
             StartButton.IsEnabled = true;
             ChooseProjectButton.IsEnabled = true;
             ChooseDestinationButton.IsEnabled = true;
+            PasswordInput.Password = "";
         }
     }
 
