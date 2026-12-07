@@ -13,7 +13,10 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
+# The shared UI sits at the repository root once the two shells live in one tree, and in
+# mac/ui in a Mac-only checkout. Both are the same folder; take whichever is there.
 UI_DIR="$DIR/../ui"
+[ -d "$UI_DIR" ] || UI_DIR="$DIR/ui"
 # mac/VERSION is the one the workflow writes and the one this build stamps; the root VERSION
 # is still read when a checkout keeps it there.
 VERSION="$(tr -d '[:space:]' < "$DIR/VERSION" 2>/dev/null || true)"
