@@ -137,5 +137,6 @@
   "err_elevated_result_unreadable": "مقدرناش نقرا نتيجة التثبيت",
   "err_no_earlier_version": "مفيش نسخة أقدم نرجع لها",
   "err_earlier_no_exe": "النسخة الأقدم مفيش جواها exe.",
-  "err_no_release_asset": "الإصدار ده لسه مفيش فيه نسخة Windows"
+  "err_no_release_asset": "الإصدار ده لسه مفيش فيه نسخة Windows",
+  "beta": "تجريبي"
 }

@@ -735,6 +735,7 @@ public static class SharedUi
                 ["subtitleAr"] = row.DescriptionAr,
                 ["description"] = row.DescriptionLong,
                 ["descriptionAr"] = row.DescriptionLongAr,
+                ["beta"] = row.Beta,
                 ["icon"] = icon,
                 ["card"] = Local("img/" + row.Id + "-card.png") ?? row.CardUrl,
                 ["hero"] = Local("img/" + row.Id + "-hero.png") ?? row.HeroCardUrl,

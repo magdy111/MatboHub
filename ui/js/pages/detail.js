@@ -98,7 +98,7 @@ export function render(state) {
   <div class="back" data-nav="apps">${icon('chevL', 13, 'mirror')} ${t('back')}</div>
   <div class="dhead">
     <img src="${a.icon}" alt="" style="view-transition-name:art-${a.id}" />
-    <div><h1>${a.title}</h1><div class="sub">${both(a.subtitle, a.subtitleAr)} · magdy111/MatboHub</div></div>
+    <div><h1>${a.title}${a.beta ? ` <span class="btag">${t('beta')}</span>` : ''}</h1><div class="sub">${both(a.subtitle, a.subtitleAr)} · magdy111/MatboHub</div></div>
     <div class="acts">
       <button type="button" class="btn" data-action="check">${icon('refresh', 13)} ${t('check_again')}</button>
       <button type="button" class="btn" data-action="rollback">${icon('undo', 13)} ${t('roll_back')}</button>

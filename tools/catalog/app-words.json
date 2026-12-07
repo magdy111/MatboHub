@@ -20,7 +20,8 @@
       "features": [],
       "featuresAr": [],
       "dataFolder": "MatboHub",
-      "descriptionAr": "يثبّت تطبيقاتك ويحدّثها"
+      "descriptionAr": "يثبّت تطبيقاتك ويحدّثها",
+      "descriptionLongAr": "يجمع تطبيقاتك كلها في شاشة واحدة، وينزّل التطبيق ويتأكد أن الملف سليم قبل تثبيته، ثم يحدّثه تلقائيًا ويحتفظ بالنسخة القديمة للرجوع إليها."
     },
     "project-archiver": {
       "name": "Project Archiver",
@@ -31,7 +32,9 @@
       "features": [],
       "featuresAr": [],
       "dataFolder": "ProjectArchiver",
-      "descriptionAr": "أرشفة المشروع واسترجاعه"
+      "descriptionAr": "أرشفة المشروع واسترجاعه",
+      "descriptionLongAr": "يأخذ مشروعك مع الملفات التي يستخدمها فقط ويحفظها في أرشيف واحد، وتستعيده وقت ما تريد، دون أن يمسّ المشروع الأصلي.",
+      "beta": true
     },
     "teleport": {
       "name": "Teleport",
@@ -52,10 +55,12 @@
       "features": [],
       "featuresAr": [],
       "dataFolder": "VideoAssets",
-      "descriptionAr": "لكل مشهد صوره ونصه"
+      "descriptionAr": "لكل مشهد صوره ونصه",
+      "descriptionLongAr": "يفتح مجلد المشروع ويعرض كل مشهد وملفاته بجانب النص والملاحظة، ويحفظ المفضلة، ولا يغيّر شيئًا في مجلدك."
     },
     "transfer": {
-      "descriptionAr": "ينسخ، يتحقق، يكمل"
+      "descriptionAr": "ينسخ، يتحقق، يكمل",
+      "descriptionLongAr": "ينقل ملفاتك ومجلداتك، وإذا توقف النقل يكمل من حيث توقف، ويتأكد أن كل ملف وصل سليمًا، ولا يغيّر الملف الأصلي."
     }
   }
 }

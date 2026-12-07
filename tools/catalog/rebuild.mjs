@@ -153,7 +153,7 @@ export function applyWords(apps, path = "tools/catalog/app-words.json") {
   for (const app of apps) {
     const w = words[app.id];
     if (!w) continue;
-    for (const key of ["name", "description", "descriptionAr", "descriptionLongAr", "category", "categoryAr", "glyph", "dataFolder"]) {
+    for (const key of ["name", "description", "descriptionAr", "descriptionLongAr", "category", "categoryAr", "glyph", "dataFolder", "beta"]) {
       if (w[key]) app[key] = w[key];
     }
     if (Array.isArray(w.features) && w.features.length) app.features = w.features;

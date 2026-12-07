@@ -98,7 +98,8 @@
       "categoryAr": "أدوات",
       "glyph": "\\uE7B8",
       "dataFolder": "MatboHub",
-      "descriptionAr": "يثبّت تطبيقاتك ويحدّثها"
+      "descriptionAr": "يثبّت تطبيقاتك ويحدّثها",
+      "descriptionLongAr": "يجمع تطبيقاتك كلها في شاشة واحدة، وينزّل التطبيق ويتأكد أن الملف سليم قبل تثبيته، ثم يحدّثه تلقائيًا ويحتفظ بالنسخة القديمة للرجوع إليها."
     },
     {
       "id": "project-archiver",
@@ -139,7 +140,9 @@
       "categoryAr": "أدوات",
       "glyph": "\\uE7B8",
       "dataFolder": "ProjectArchiver",
-      "descriptionAr": "أرشفة المشروع واسترجاعه"
+      "descriptionAr": "أرشفة المشروع واسترجاعه",
+      "descriptionLongAr": "يأخذ مشروعك مع الملفات التي يستخدمها فقط ويحفظها في أرشيف واحد، وتستعيده وقت ما تريد، دون أن يمسّ المشروع الأصلي.",
+      "beta": true
     },
     {
       "id": "transfer",
@@ -172,7 +175,8 @@
       "notesAr": "- الإصدار 1.0.8 لم يُضف إلى الفهرس قط: توقفت خطوة إصداره قبل الوصول إلى ذلك. الإصدار 1.0.9 يحمل التغيير نفسه، فالانتقال يكون مباشرة من 1.0.7.\n- لم يعد انقطاع قرص المصدر يُفشل الملفات واحدًا بعد الآخر. تظهر بطاقة واحدة للمصدر المنقطع، وينتظر النقل عودة القرص (يفحصه كل خمس ثوانٍ وحتى ساعة)، ثم يكمل من البايتات التي نُسخت. أما الملفات على الأقراص الأخرى فيستمر نقلها خلال ذلك.",
       "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/transfer-card.png",
       "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/transfer-hero.png",
-      "descriptionAr": "ينسخ، يتحقق، يكمل"
+      "descriptionAr": "ينسخ، يتحقق، يكمل",
+      "descriptionLongAr": "ينقل ملفاتك ومجلداتك، وإذا توقف النقل يكمل من حيث توقف، ويتأكد أن كل ملف وصل سليمًا، ولا يغيّر الملف الأصلي."
     },
     {
       "id": "video-assets",
@@ -212,7 +216,8 @@
       "categoryAr": "فيديو",
       "glyph": "\\uE714",
       "dataFolder": "VideoAssets",
-      "descriptionAr": "لكل مشهد صوره ونصه"
+      "descriptionAr": "لكل مشهد صوره ونصه",
+      "descriptionLongAr": "يفتح مجلد المشروع ويعرض كل مشهد وملفاته بجانب النص والملاحظة، ويحفظ المفضلة، ولا يغيّر شيئًا في مجلدك."
     }
   ]
 }

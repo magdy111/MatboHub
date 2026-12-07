@@ -21,6 +21,9 @@ public sealed class CatalogApp
     /// <summary>The app in one sentence in Arabic, for its own page.</summary>
     public string DescriptionLongAr { get; set; } = "";
 
+    /// <summary>True for an app that is still in beta: it wears a tag beside its name.</summary>
+    public bool Beta { get; set; }
+
     public string Version { get; set; } = "";
     public string Channel { get; set; } = "stable";
     public string Url { get; set; } = "";
@@ -85,6 +88,7 @@ public sealed class AppRow
     /// <summary>The same two lines in Arabic, when the app has them.</summary>
     public string DescriptionAr { get; set; } = "";
     public string DescriptionLongAr { get; set; } = "";
+    public bool Beta { get; set; }
 
     public string InstalledVersion { get; set; } = "";
     public string AvailableVersion { get; set; } = "";

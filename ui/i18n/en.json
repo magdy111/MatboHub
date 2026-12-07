@@ -137,5 +137,6 @@
   "err_elevated_result_unreadable": "the install's answer could not be read",
   "err_no_earlier_version": "there is no earlier version to go back to",
   "err_earlier_no_exe": "the earlier version has no .exe inside",
-  "err_no_release_asset": "this release has no Windows build yet"
+  "err_no_release_asset": "this release has no Windows build yet",
+  "beta": "Beta"
 }

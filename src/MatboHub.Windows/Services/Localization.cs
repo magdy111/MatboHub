@@ -269,6 +269,8 @@ public static class Localization
 
         // builder
         ["builder.title"] = ("Builder", "Builder"),
+        ["builder.beta"] = ("Beta", "تجريبي"),
+        ["builder.line"] = ("Builds your apps on this machine", "يبني تطبيقاتك على جهازك"),
         ["builder.addproject.plus"] = ("+ Add project", "+ إضافة مشروع"),
         ["builder.addproject"] = ("Add project", "إضافة مشروع"),
         ["builder.cancel"] = ("Cancel", "إلغاء"),
@@ -277,7 +279,7 @@ public static class Localization
         ["builder.build"] = ("Build", "بناء"),
         ["builder.choosezip"] = ("Choose a zip", "اختيار ملف zip"),
         ["builder.empty"] = ("No projects yet", "لا توجد مشاريع بعد"),
-        ["builder.empty.sub"] = ("Point the Hub at a project folder or drop a .zip. It builds the app, adds it to All apps, and installs it like any other app.", "وجّه Hub إلى مجلد مشروع أو أفلِت ملف .zip. سيبني التطبيق ويضيفه إلى قائمة التطبيقات ويثبّته مثل أي تطبيق آخر."),
+        ["builder.empty.sub"] = ("Point the Hub at a project folder or drop a .zip. It builds the app, adds it to All apps, and installs it like any other app.", "يبني التطبيق من مجلد مشروع أو ملف zip على جهازك، ويضيفه مع باقي التطبيقات، ويسجّل كل خطوة أولًا بأول."),
         ["builder.needs"] = ("Needs a hubbuild.json, or a .NET project (.sln or .csproj)", "يلزم ملف hubbuild.json أو مشروع .NET (.sln أو .csproj)"),
         ["builder.drop"] = ("Drop a project folder or a .zip anywhere on this page", "أفلِت مجلد مشروع أو ملف .zip في أي مكان في هذه الصفحة"),
         ["builder.drop.sub"] = ("A folder needs a hubbuild.json, or a .NET project the Builder can publish. A zip is unpacked to a staging folder first.", "يحتاج المجلد إلى ملف hubbuild.json أو مشروع .NET يمكن للـ Builder نشره. ويُفك ملف zip في مجلد مؤقت أولًا."),

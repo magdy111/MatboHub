@@ -22,6 +22,9 @@ public sealed class RegistryEntry
     /// <summary>The full sentence in Arabic. Empty means the English one is shown.</summary>
     public string DescriptionLongAr { get; init; } = "";
 
+    /// <summary>A beta app wears a tag beside its name, in both languages.</summary>
+    public bool Beta { get; init; }
+
     public string Glyph { get; init; } = "\uE7B8";
     public string Repo { get; init; } = "";
     public string Notes { get; init; } = "";
@@ -84,6 +87,7 @@ public static class AppRegistry
             Name = "Video Assets",
             Description = "Scenes, notes, media",
             DescriptionAr = "لكل مشهد صوره ونصه",
+            DescriptionLongAr = "يفتح مجلد المشروع ويعرض كل مشهد وملفاته بجانب النص والملاحظة، ويحفظ المفضلة، ولا يغيّر شيئًا في مجلدك.",
             DescriptionLong = "A project folder, scene by scene, with a note and the script beside the frames, favourites, and the shots you already used.",
             Glyph = "\uE714",
             Repo = "magdy111/MatboHub",
@@ -111,9 +115,11 @@ public static class AppRegistry
         new RegistryEntry
         {
             Id = "project-archiver",
+            Beta = true,
             Name = "Project Archiver",
             Description = "Archive and restore",
             DescriptionAr = "أرشفة المشروع واسترجاعه",
+            DescriptionLongAr = "يأخذ مشروعك مع الملفات التي يستخدمها فقط ويحفظها في أرشيف واحد، وتستعيده وقت ما تريد، دون أن يمسّ المشروع الأصلي.",
             DescriptionLong = "Archive finished projects and the media they use, then restore them later.",
             Glyph = "\uE7B8",
             Repo = "magdy111/MatboHub",
@@ -141,6 +147,7 @@ public static class AppRegistry
             Name = "Transfer",
             Description = "Copy, verify, resume",
             DescriptionAr = "ينسخ، يتحقق، يكمل",
+            DescriptionLongAr = "ينقل ملفاتك ومجلداتك، وإذا توقف النقل يكمل من حيث توقف، ويتأكد أن كل ملف وصل سليمًا، ولا يغيّر الملف الأصلي.",
             DescriptionLong = "Copy files and folders with a queue that resumes, verifies every file, and asks before it fixes anything.",
             Glyph = "\uE8AB",
             Repo = "magdy111/MatboHub",
@@ -169,6 +176,7 @@ public static class AppRegistry
             Name = "MatboHub",
             Description = "Every app, one place",
             DescriptionAr = "يثبّت تطبيقاتك ويحدّثها",
+            DescriptionLongAr = "يجمع تطبيقاتك كلها في شاشة واحدة، وينزّل التطبيق ويتأكد أن الملف سليم قبل تثبيته، ثم يحدّثه تلقائيًا ويحتفظ بالنسخة القديمة للرجوع إليها.",
             DescriptionLong = "The hub itself. Keep it current and it keeps everything else current.",
             Glyph = "\uE80F",
             Repo = "magdy111/MatboHub",

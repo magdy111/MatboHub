@@ -14,7 +14,7 @@ export function card(a, index = 0, busy = false) {
       <div class="cprog" data-prog="${a.id}"><div class="cbar"><div class="cin"></div></div><div class="ctxt">${t('installing')}</div></div>
     </div>
     <div class="strip"><img src="${a.icon}" alt="" style="view-transition-name:art-${a.id}" />
-      <div><div class="nm">${a.title}</div><div class="ver"><span class="ltr">${a.version}</span></div></div>
+      <div><div class="nm">${a.title}${a.beta ? ` <span class="btag">${t('beta')}</span>` : ''}</div><div class="ver"><span class="ltr">${a.version}</span></div></div>
       <div class="act"><button type="button" class="pill up" disabled>${t('installing')}</button></div>
     </div>
   </div>`;
@@ -33,7 +33,7 @@ export function card(a, index = 0, busy = false) {
       <div class="cprog" data-prog="${a.id}" hidden><div class="cbar"><div class="cin"></div></div><div class="ctxt"></div></div>
     </div>
     <div class="strip"><img src="${a.icon}" alt="" style="view-transition-name:art-${a.id}" />
-      <div><div class="nm">${a.title}</div><div class="ver">${ver}</div></div>
+      <div><div class="nm">${a.title}${a.beta ? ` <span class="btag">${t('beta')}</span>` : ''}</div><div class="ver">${ver}</div></div>
       <div class="act">${act}</div>
     </div>
   </div>`;

@@ -56,7 +56,7 @@ export function render(state) {
     <button type="button" class="arrow r" data-hero="next" aria-label="${t('hero_next')}">${icon('chevR', 15, 'mirror')}</button>
     <div class="body">
       <div class="eyebrow">${t('eyebrow')}</div>
-      <div class="htitle">${hero.title} ${hero.version}</div>
+      <div class="htitle">${hero.title} ${hero.version}${hero.beta ? ` <span class="btag">${t('beta')}</span>` : ''}</div>
       <div class="hsub">${both(hero.subtitle, hero.subtitleAr)}</div>
       <div class="hbtns">${heroAction}<button type="button" class="btn glass" data-open="${hero.id}">${t('hero_cta2')}</button></div>
     </div>

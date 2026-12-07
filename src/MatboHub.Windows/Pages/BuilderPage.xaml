@@ -19,7 +19,17 @@
 
         <Grid>
             <StackPanel Spacing="{StaticResource SpaceXs}">
-                <TextBlock Tag="loc:builder.title" Text="Builder" Style="{StaticResource TextHeadlineStyle}" />
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Tag="loc:builder.title" Text="Builder" Style="{StaticResource TextHeadlineStyle}" />
+                    <!-- He asked for Builder to say it is beta, beside its name, in both languages. -->
+                    <Border Tag="loc:builder.beta.tag" Background="{ThemeResource AccentFillColorDefaultBrush}"
+                            CornerRadius="6" Padding="6,1" VerticalAlignment="Center" Opacity="0.9">
+                        <TextBlock Tag="loc:builder.beta" Text="Beta" Style="{StaticResource TextCaptionStyle}"
+                                   Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                    </Border>
+                </StackPanel>
+                <!-- His line for the app, and the sentence under it, the same words the shared UI uses. -->
+                <TextBlock Tag="loc:builder.line" Text="Builds your apps on this machine" Style="{StaticResource TextBodyStrongStyle}" TextWrapping="Wrap" />
                 <TextBlock x:Name="ThisPcText" Tag="loc:builder.toolchain" Style="{StaticResource TextCaptionStyle}" Opacity="0.75"
                            Text="This PC: reading the toolchain..." TextWrapping="Wrap" />
                 <Button x:Name="SdkButton" Tag="loc:builder.sdk.install" Content="Install the .NET SDK" Style="{StaticResource PrimaryButtonStyle}"

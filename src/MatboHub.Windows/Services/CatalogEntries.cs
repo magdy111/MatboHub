@@ -59,6 +59,7 @@ public static class CatalogEntries
                     Description = app.Description,
                     DescriptionAr = app.DescriptionAr,
                     DescriptionLongAr = app.DescriptionLongAr,
+                    Beta = app.Beta,
                     Glyph = string.IsNullOrWhiteSpace(app.Glyph) ? "\uE7B8" : app.Glyph,
                     Repo = RepoFor(app),
                     Notes = app.Notes,
