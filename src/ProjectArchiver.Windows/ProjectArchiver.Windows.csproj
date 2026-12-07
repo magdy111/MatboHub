@@ -1,0 +1,77 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The window. Everything that decides what happens to his files is in ..\ProjectArchiver.Core,
+       which builds and is tested anywhere; this project is the part that needs Windows: Mica and
+       acrylic, the pages, the tray icon, the notification and the dialogs. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <RootNamespace>ProjectArchiver</RootNamespace>
+    <AssemblyName>ProjectArchiver</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
+    <WindowsAppSdkBootstrapInitialize>true</WindowsAppSdkBootstrapInitialize>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Version>0.3.0</Version>
+    <Product>Project Archiver</Product>
+    <Company>MatboHub</Company>
+    <FileDescription>Project Archiver</FileDescription>
+    <ProjectPriFileName>resources.pri</ProjectPriFileName>
+    <ApplicationIcon>..\ProjectArchiver\assets\app.ico</ApplicationIcon>
+    <EnableDefaultContentItems>false</EnableDefaultContentItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.9457" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ProjectArchiver.Core\ProjectArchiver.Core.csproj" />
+  </ItemGroup>
+
+  <!-- The icon and the Arabic typeface already live in this repository: the Electron build's own
+       icon, and the font the Hub ships under the SIL Open Font Licence. They are linked rather
+       than copied so there is one copy of each to keep up to date, and both are optional so a
+       missing asset cannot break the build. -->
+  <ItemGroup>
+    <Content Include="..\ProjectArchiver\assets\app.ico" Link="Assets\app.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\MatboHub.Windows\Assets\Fonts\IBMPlexSansArabic-*.ttf"
+             Link="Assets\Fonts\%(Filename)%(Extension)"
+             Condition="Exists('..\MatboHub.Windows\Assets\Fonts')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\MatboHub.Windows\Assets\Fonts\OFL.txt"
+             Link="Assets\Fonts\OFL.txt"
+             Condition="Exists('..\MatboHub.Windows\Assets\Fonts')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+
+  <!-- Same Windows App SDK bug the Hub and Video Assets work around
+       (microsoft/WindowsAppSDK#6720): an unpackaged publish does not copy the app's PRI, and the
+       app then dies at startup with a XamlParseException. Harmless once the SDK fixes it. -->
+  <Target Name="ProjectArchiverCopyPriToPublish"
+          BeforeTargets="ComputeResolvedFilesToPublishList"
+          DependsOnTargets="$(GenerateProjectPriFile)">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(ProjectPriFullPath)" Condition="Exists('$(ProjectPriFullPath)')">
+        <RelativePath>resources.pri</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+
+</Project>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="ProjectArchiver.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Title="Project Archiver">
+
+    <!-- The app is dark on purpose, like the Mac one, and it asks for the dark theme itself rather
+         than borrowing whatever Windows is set to: the palette below is the Mac app's own and it
+         does not have a light version. -->
+    <Grid x:Name="RootGrid" RequestedTheme="Dark">
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="54" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid x:Name="AppTitleBar" Height="54" Padding="16,0">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Border Width="26" Height="26" CornerRadius="7" Background="{StaticResource AccentGradient}"
+                        BorderBrush="{StaticResource HairlineStrongBrush}" BorderThickness="1">
+                    <FontIcon Glyph="&#xE7C3;" FontSize="13" Foreground="White" />
+                </Border>
+                <TextBlock x:Name="TitleLabel" Text="Project Archiver" Style="{StaticResource CaptionText}"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="170" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- The sidebar is the acrylic panel: a lighter sheet of glass over the Mica, which is
+                 what separates it from the page without a drawn divider. -->
+            <Border Grid.Column="0" Background="{StaticResource GlassSidebarBrush}">
+                <Grid Padding="10,12,10,12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Spacing="4">
+                        <Button x:Name="NavArchive" Style="{StaticResource NavButtonStyle}" Click="NavArchive_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon Glyph="&#xE8B7;" FontSize="15" />
+                                <TextBlock x:Name="NavArchiveText" Style="{StaticResource BodyText}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NavRestore" Style="{StaticResource NavButtonStyle}" Click="NavRestore_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon Glyph="&#xE777;" FontSize="15" />
+                                <TextBlock x:Name="NavRestoreText" Style="{StaticResource BodyText}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="1" Spacing="4">
+                        <Button x:Name="NavSettings" Style="{StaticResource NavButtonStyle}" Click="NavSettings_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon Glyph="&#xE713;" FontSize="15" />
+                                <TextBlock x:Name="NavSettingsText" Style="{StaticResource BodyText}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NavLanguage" Style="{StaticResource NavButtonStyle}" Click="NavLanguage_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon Glyph="&#xE774;" FontSize="15" />
+                                <TextBlock x:Name="NavLanguageText" Style="{StaticResource BodyText}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Column="1">
+                <Canvas x:Name="GridLayer" IsHitTestVisible="False" />
+                <Frame x:Name="ContentFrame" />
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

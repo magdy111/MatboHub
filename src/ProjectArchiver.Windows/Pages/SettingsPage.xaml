@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="ProjectArchiver.Pages.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="780" Padding="24,18,24,28" Spacing="14" HorizontalAlignment="Center">
+
+            <TextBlock x:Name="HeadTitle" Style="{StaticResource TitleText}" Margin="0,0,0,4" />
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="10">
+                    <ToggleSwitch x:Name="LogToggle" Toggled="Log_Toggled" />
+                    <ToggleSwitch x:Name="ReportToggle" Toggled="Report_Toggled" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="6">
+                    <TextBlock x:Name="AboutHeading" Style="{StaticResource CardHeadingText}" />
+                    <TextBlock x:Name="AboutText" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="VersionText" Style="{StaticResource CaptionText}" />
+                    <TextBlock x:Name="WhereText" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

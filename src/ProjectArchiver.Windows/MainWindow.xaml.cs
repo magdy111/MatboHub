@@ -1,0 +1,155 @@
+using Microsoft.UI;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using ProjectArchiver.Core;
+using ProjectArchiver.Design;
+using ProjectArchiver.Pages;
+using ProjectArchiver.Services;
+using Windows.Graphics;
+
+namespace ProjectArchiver;
+
+public sealed partial class MainWindow : Window
+{
+    private bool _started;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        Glass.ApplyMica(this);
+        ExtendTitleBar();
+        SizeAndIcon();
+
+        Words.Style(ContentFrame);
+        ApplyWords();
+
+        GridLayer.SizeChanged += (_, _) => Glass.DrawNotebook(GridLayer);
+        ContentFrame.Navigated += (_, _) => Highlight();
+
+        Activated += OnFirstActivated;
+
+        // Until the tray icon exists (next stage) the X is the end of the app. Once it does, X
+        // hides the window and the tray's Exit is the only thing that stops it.
+        Closed += (_, _) =>
+        {
+            if (!App.Quitting) App.Quit();
+        };
+    }
+
+    private void OnFirstActivated(object sender, WindowActivatedEventArgs args)
+    {
+        if (_started) return;
+        _started = true;
+        Go(typeof(ArchivePage));
+    }
+
+    private void ExtendTitleBar()
+    {
+        try
+        {
+            ExtendsContentIntoTitleBar = true;
+            SetTitleBar(AppTitleBar);
+
+            // The window is dark on every machine, so the system's caption buttons cannot be left
+            // to guess their colour from the desktop's theme.
+            var bar = AppWindow.TitleBar;
+            bar.ButtonBackgroundColor = Colors.Transparent;
+            bar.ButtonInactiveBackgroundColor = Colors.Transparent;
+            bar.ButtonForegroundColor = Colors.White;
+            bar.ButtonHoverBackgroundColor = Colors.White;
+            bar.ButtonHoverForegroundColor = Colors.Black;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("title bar: could not extend (" + ex.Message + ")");
+        }
+    }
+
+    private void SizeAndIcon()
+    {
+        try
+        {
+            AppWindow.Resize(new SizeInt32(1100, 760));
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("window: could not resize (" + ex.Message + ")");
+        }
+
+        try
+        {
+            var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");
+            if (File.Exists(icon)) AppWindow.SetIcon(icon);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("window: could not set the icon (" + ex.Message + ")");
+        }
+    }
+
+    private void ApplyWords()
+    {
+        TitleLabel.Text = Words.T("brand");
+        NavArchiveText.Text = Words.T("archive");
+        NavRestoreText.Text = Words.T("restore");
+        NavSettingsText.Text = Words.T("settings");
+        NavLanguageText.Text = Words.T("language");
+        Title = Words.T("app");
+    }
+
+    private void Go(Type page)
+    {
+        try
+        {
+            if (ContentFrame.CurrentSourcePageType != page) ContentFrame.Navigate(page);
+            Highlight();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("navigation: " + ex.Message);
+        }
+    }
+
+    private void Highlight()
+    {
+        var current = ContentFrame.CurrentSourcePageType;
+        Paint(NavArchive, current == typeof(ArchivePage));
+        Paint(NavRestore, current == typeof(RestorePage));
+        Paint(NavSettings, current == typeof(SettingsPage));
+    }
+
+    private void Paint(Button button, bool active)
+    {
+        if (active)
+        {
+            button.Background = (Brush)Application.Current.Resources["GlassRowBrush"];
+            button.Foreground = (Brush)Application.Current.Resources["TextBrush"];
+        }
+        else
+        {
+            button.Background = new SolidColorBrush(Colors.Transparent);
+            button.Foreground = (Brush)Application.Current.Resources["MutedBrush"];
+        }
+    }
+
+    private void NavArchive_Click(object sender, RoutedEventArgs e) => Go(typeof(ArchivePage));
+
+    private void NavRestore_Click(object sender, RoutedEventArgs e) => Go(typeof(RestorePage));
+
+    private void NavSettings_Click(object sender, RoutedEventArgs e) => Go(typeof(SettingsPage));
+
+    private void NavLanguage_Click(object sender, RoutedEventArgs e)
+    {
+        Words.Lang = Words.Rtl ? "en" : "ar";
+        Words.Save();
+
+        Words.Style(ContentFrame);
+        ApplyWords();
+
+        // The page is rebuilt so every word in it is the new language's, not half of each.
+        var current = ContentFrame.CurrentSourcePageType;
+        ContentFrame.Navigate(current, null, new Microsoft.UI.Xaml.Media.Animation.SuppressNavigationTransitionInfo());
+    }
+}
