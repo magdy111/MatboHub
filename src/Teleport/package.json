@@ -6,7 +6,7 @@
   "main": "main.js",
   "license": "MIT",
   "scripts": {
-    "test": "node test/engine.js && node test/classify.js && node test/applog.js && node test/pastehook.js && node test/i18n.js && node test/bilingual.js && node scripts/build-instructions.mjs --out build/HOW-TO-AR-EN.txt",
+    "test": "node test/engine.js && node test/classify.js && node test/source-offline.js && node test/applog.js && node test/pastehook.js && node test/i18n.js && node test/bilingual.js && node scripts/build-instructions.mjs --out build/HOW-TO-AR-EN.txt",
     "build:native": "node-gyp rebuild -C native/winpaste",
     "tokens": "node scripts/sync-tokens.mjs"
   },

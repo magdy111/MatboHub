@@ -371,8 +371,15 @@ class Transfer {
       this.log.info(`file copied${this.verify ? ' and verified' : ''}`);
     } catch (e) {
       if (e.code === 'PAUSED') { f.state = 'pending'; this.save(true); return; }
-      const cause = C.causeAt(e, j.dest);
-      const prop = C.proposal(e, this.lang());
+      let cause = C.causeAt(e, j.dest);
+      // The drive the files are coming from can go away as easily as the one they are
+      // going to. That is not a file that went away: the destination is fine, and every
+      // file under that drive fails the same way, so it gets its own cause and its own
+      // wait, and the files from any other drive keep copying meanwhile.
+      if (cause === 'source-gone' || cause === 'drive-offline' || cause === 'io') {
+        if (await this.sourceIsGone(e, j.dest)) cause = 'source-offline';
+      }
+      const prop = C.proposal({ cause }, this.lang());
       f.tries = (f.tries || 0) + 1;
       f.cause = cause;
       this.log.error(`file failed: ${C.summaryOf(e)} at try ${f.tries}`);
@@ -505,6 +512,80 @@ class Transfer {
     try { await fsp.mkdir(dest, { recursive: true }); await fsp.access(dest); return true; } catch { return false; }
   }
 
+  // Is the file's own side of the copy the thing that is gone? A file deleted while its
+  // folder is still there stays "gone from the source" and is never mistaken for a drive
+  // that went away; a path whose drive letter or folder no longer answers is the drive.
+  async sourceIsGone(e, dest) {
+    try {
+      if (!e || !e.path) return false;
+      const p = path.resolve(e.path);
+      if (dest && p.startsWith(path.resolve(dest) + path.sep)) return false;
+      const root = path.parse(p).root;
+      if (root && root !== path.sep && !(await exists(root))) return true;
+      return !(await exists(path.dirname(p)));
+    } catch { return false; }
+  }
+
+  // What to watch for a file that could not be read: the drive itself when the drive is
+  // gone, and otherwise the folder that held it, which is as far up as the path can be
+  // watched without waiting for a drive that was never the problem.
+  async sourceWatchRoot(f) {
+    const p = path.resolve(f.src), root = path.parse(p).root;
+    if (root && root !== path.sep && !(await exists(root))) return root;
+    return path.dirname(p);
+  }
+
+  // Every file the same wait covers: under the drive, or in the folder, whichever it is.
+  static underRoot(file, root) {
+    const p = path.resolve(file.src), base = root.endsWith(path.sep) ? root : root + path.sep;
+    return p === root || p.startsWith(base);
+  }
+
+  // The source card says "I will wait for the drive, then carry on from where it
+  // stopped", so this is that wait, on the side that went away: the drive is tried every
+  // few seconds, and the files it was holding go back into the queue when it answers.
+  // Nothing else is held: files from another drive copy while this one waits.
+  async waitForSource(j, files, root) {
+    if (this.sourceWait) return;
+    this.sourceWait = true;
+    j.waitingForDrive = true;
+    this.save(true); this.push(true);
+    let gaveUp = false;
+    try {
+      const every = this.driveWaitMs || 5000, tries = Math.ceil((this.driveWaitTotalMs || 3600000) / every); // an hour
+      for (let i = 0; i < tries; i++) {
+        await new Promise(r => setTimeout(r, every));
+        if (this.state.job !== j || j.state === 'cancelled' || this.stopped) return;
+        if (!(await exists(root))) continue;
+        for (const f of j.files) {
+          if (f.state !== 'pending' && !(f.state === 'blocked' && f.cause === 'source-offline')) continue;
+          if (!Transfer.underRoot(f, root)) continue;
+          f.state = 'pending'; f.tries = 0; f.cause = null;
+        }
+        for (const p of j.problems) if (!p.closed && p.cause === 'source-offline') p.closed = true;
+        j.waitingForDrive = false;
+        if (j.state === 'waiting') j.state = 'running';
+        this.log.info('the source drive is back, carrying on');
+        this.save(true); this.push(true);
+        this.pump();
+        return;
+      }
+      this.log.warn('the source drive did not come back within the hour');
+      gaveUp = true;
+    } finally {
+      this.sourceWait = false;
+      j.waitingForDrive = false;
+      // The card that started this wait was closed when he approved it, so without this
+      // the job sits in "waiting" with nothing to answer and Resume does nothing.
+      if (gaveUp) {
+        const closed = (j.problems || []).find(p => p.closed && p.cause === 'source-offline' &&
+          (p.files || []).some(id => files.some(f => f.id === id)));
+        if (closed) { closed.closed = false; this.log.info('the source wait is over: the card is back'); }
+        this.save(true); this.push(true);
+      }
+    }
+  }
+
   // The user's click. Every one of these says what it will do before it does it.
   async approve(problemId, action) {
     const j = this.state.job; if (!j) return;
@@ -519,6 +600,15 @@ class Transfer {
     if (p.cause === 'drive-offline' && p.action === 'retry') {
       this.save(true); this.push(true);
       this.waitForDrive(j, targets).catch(e => this.log.error('drive wait: ' + (e && e.message)));
+      return;
+    }
+    // The same for a source that went away: the wait is on the drive the files came from,
+    // not on the destination, which was never the problem.
+    if (p.cause === 'source-offline' && p.action === 'wait-source') {
+      this.save(true); this.push(true);
+      this.sourceWatchRoot(targets[0])
+        .then(root => this.waitForSource(j, targets, root))
+        .catch(e => this.log.error('source wait: ' + (e && e.message)));
       return;
     }
     for (const f of targets) {

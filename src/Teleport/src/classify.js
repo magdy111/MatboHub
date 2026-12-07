@@ -15,6 +15,13 @@ const CAUSES = {
     ar: { cause: 'القرص غير متصل', what: 'سأنتظر عودة القرص ثم أكمل من حيث توقفت.', approve: 'موافق، انتظر القرص' },
     en: { cause: 'Drive not connected', what: 'I will wait for the drive, then carry on from where it stopped.', approve: 'Wait for the drive' }
   },
+  'source-offline': {
+    transient: false, action: 'wait-source',
+    ar: { cause: 'قرص المصدر غير متصل', what: 'سأنتظر عودة القرص ثم أكمل من حيث توقفت، وباقي الطابور يكمل في الوقت نفسه.', approve: 'موافق، انتظر القرص',
+          many: { cause: 'قرص المصدر غير متصل', what: 'سأنتظر عودة القرص ثم أكمل هذه الملفات من حيث توقفت، وباقي الطابور يكمل في الوقت نفسه.' } },
+    en: { cause: 'Source drive not connected', what: 'I will wait for the drive, then carry on from where it stopped; the rest of the queue keeps going meanwhile.', approve: 'Wait for the drive',
+          many: { cause: 'Source drive not connected', what: 'I will wait for the drive, then carry on with these files from where they stopped; the rest of the queue keeps going meanwhile.' } }
+  },
   permission: {
     transient: false, action: 'retry', thenSkip: true,
     ar: { cause: 'صلاحية مرفوضة', what: 'سأعيد المحاولة مرة واحدة، وإن رُفضت مرة أخرى سأتخطى هذا الملف وأكمل.', approve: 'موافق، أعد المحاولة' },
