@@ -115,6 +115,39 @@ public sealed class HeroCarousel : Grid
         _timer.Stop();
     }
 
+    /// <summary>
+    /// The capture pass only: stop the clock and show one slide, so two pictures of Home taken a
+    /// minute apart can be compared on the same slide instead of on whichever one the timer
+    /// happened to reach. Nothing calls this outside a capture run.
+    /// </summary>
+    internal void Pin(int index)
+    {
+        _timer.Stop();
+        if (_slides.Count == 0) return;
+
+        Show(Math.Clamp(index, 0, _slides.Count - 1));
+    }
+
+    /// <summary>Pins the first billboard found under this root, for the same reason.</summary>
+    public static void CapturePin(DependencyObject root, int index)
+    {
+        var queue = new Queue<DependencyObject>();
+        queue.Enqueue(root);
+
+        while (queue.Count > 0)
+        {
+            var node = queue.Dequeue();
+            if (node is HeroCarousel carousel)
+            {
+                carousel.Pin(index);
+                return;
+            }
+
+            var children = VisualTreeHelper.GetChildrenCount(node);
+            for (var i = 0; i < children; i++) queue.Enqueue(VisualTreeHelper.GetChild(node, i));
+        }
+    }
+
     private void Advance()
     {
         // Nothing moves under the pointer, and nothing runs for a window nobody is looking at.

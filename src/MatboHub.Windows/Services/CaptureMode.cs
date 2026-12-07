@@ -47,6 +47,18 @@ public static class CaptureMode
         return index >= 0 && args.Length > index + 1 ? args[index + 1].Trim('"') : "";
     }
 
+    /// <summary>
+    /// The type sample: Home in one font at two widths, and nothing else, so a family can be
+    /// judged on a heading, body text and card names instead of on a tour of the app.
+    /// </summary>
+    private static string? FontsFolderFrom(string[] args)
+    {
+        var index = Array.FindIndex(args, a => a.Equals("--capture-fonts", StringComparison.OrdinalIgnoreCase));
+        if (index < 0 || args.Length < index + 2) return null;
+        var folder = args[index + 1].Trim('"');
+        return string.IsNullOrWhiteSpace(folder) ? null : folder;
+    }
+
     /// <summary>Only the pages a state can be judged on, for a second pass through the same code.</summary>
     private static bool QuickFrom(string[] args) =>
         args.Any(a => a.Equals("--capture-quick", StringComparison.OrdinalIgnoreCase));
@@ -56,6 +68,13 @@ public static class CaptureMode
         var args = Environment.GetCommandLineArgs();
         _prefix = PrefixFrom(args);
         var quick = QuickFrom(args);
+
+        if (FontsFolderFrom(args) is { } fontsFolder)
+        {
+            var typeFailures = await FontsAsync(window, fontsFolder);
+            Environment.Exit(typeFailures == 0 ? 0 : 2);
+        }
+
         var failed = 0;
         try
         {
@@ -442,6 +461,89 @@ public static class CaptureMode
 
             var bitmap = new RenderTargetBitmap();
             await bitmap.RenderAsync(window.CaptureRoot, width, height);
+            var buffer = await bitmap.GetPixelsAsync();
+
+            var pixels = new byte[(int)buffer.Length];
+            using (var reader = DataReader.FromBuffer(buffer))
+            {
+                reader.ReadBytes(pixels);
+            }
+
+            var target = await StorageFolder.GetFolderFromPathAsync(folder);
+            var file = await target.CreateFileAsync(_prefix + name + ".png", CreationCollisionOption.ReplaceExisting);
+            using (var stream = await file.OpenAsync(FileAccessMode.ReadWrite))
+            {
+                var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
+                encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
+                    (uint)bitmap.PixelWidth, (uint)bitmap.PixelHeight, 96, 96, pixels);
+                await encoder.FlushAsync();
+            }
+
+            Log.Info($"Capture: {_prefix}{name}.png {bitmap.PixelWidth}x{bitmap.PixelHeight}");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Capture: {name} could not be written ({ex.Message})");
+            return 1;
+        }
+    }
+
+    /// <summary>
+    /// Home in one font per pass, at a desktop width and at a narrow one, with the billboard
+    /// pinned to its first slide: two pictures of the same page can only be compared on the same
+    /// slide, and the clock would otherwise move it between them. The system font is shot the
+    /// same way, so the other side of the comparison comes out of the same code path.
+    /// </summary>
+    private static async Task<int> FontsAsync(MainWindow window, string folder)
+    {
+        Directory.CreateDirectory(folder);
+        var failed = 0;
+
+        foreach (var width in new[] { 1440, 760 })
+        {
+            window.CaptureSize(width, width == 1440 ? 960 : 900);
+            await SettleAsync(1200);
+
+            foreach (var family in new[] { "Segoe", "Inter", "Manrope", "Figtree" })
+            {
+                var sample = family == "Segoe" ? null : SampleFont.Load(family);
+                if (family != "Segoe" && sample is null)
+                {
+                    Log.Warn($"Capture: {family} is not in this build");
+                    failed++;
+                    continue;
+                }
+
+                failed += await FontShotAsync(window, folder, $"font-{family.ToLowerInvariant()}-{width}", sample);
+            }
+        }
+
+        return failed;
+    }
+
+    /// <summary>One picture of Home, in one font, on the first billboard slide.</summary>
+    private static async Task<int> FontShotAsync(MainWindow window, string folder, string name, SampleFont? sample)
+    {
+        try
+        {
+            // The page is rebuilt through another page, the same way every other picture is
+            // taken, so what is photographed is the page as it opens and not a patched one.
+            window.CaptureNavigate("apps");
+            window.CaptureNavigate("home");
+            await SettleAsync(2600);
+
+            Pages.HeroCarousel.CapturePin(window.CaptureRoot, 0);
+            await SettleAsync(700);
+
+            if (sample is not null)
+            {
+                sample.Apply(window.CaptureRoot);
+                await SettleAsync(400);
+            }
+
+            var bitmap = new RenderTargetBitmap();
+            await bitmap.RenderAsync(window.CaptureRoot);
             var buffer = await bitmap.GetPixelsAsync();
 
             var pixels = new byte[(int)buffer.Length];

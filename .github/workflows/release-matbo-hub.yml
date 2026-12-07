@@ -371,6 +371,26 @@ jobs:
           }
           Write-Host "capture: $($png.Count) page(s) rendered"
 
+      - name: Capture the type sample
+        shell: pwsh
+        run: |
+          # A font is judged on one page, not on a tour: Home in the system font and in each
+          # candidate, at a desktop width and at a narrow one, with the billboard pinned so the
+          # two halves show the same slide. These land in the same folder, so they travel in the
+          # same artifact as the page renders.
+          $out = Join-Path $env:RUNNER_TEMP 'capture'
+          $exe = Join-Path (Get-Location) 'publish/MatboHub.exe'
+          if (-not (Test-Path $exe)) { Write-Host 'no exe to run'; exit 1 }
+          Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+          $p = Start-Process -FilePath $exe -ArgumentList '--capture-fonts', $out -PassThru
+          if (-not $p.WaitForExit(240000)) {
+            Write-Host 'the type pass did not finish in four minutes, stopping it'
+            $p | Stop-Process -Force
+          }
+          Write-Host "type pass exited $($p.ExitCode)"
+          Get-ChildItem $out -Filter 'font-*.png' -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  $($_.Name)  $($_.Length) bytes" }
+
       - name: Upload the page renders
         if: always()
         uses: actions/upload-artifact@v4
