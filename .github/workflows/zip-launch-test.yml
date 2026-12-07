@@ -1,0 +1,57 @@
+name: zip-launch-test
+
+# The other half of the question: does the self-contained zip open, and does it stay open,
+# on a machine that has no runtime and no install? Nothing is installed here.
+
+on:
+  push:
+    branches:
+      - 'test/setup-migration'
+    paths:
+      - '.github/workflows/zip-launch-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: windows-latest
+
+    steps:
+      - name: Get the zip and unpack it
+        shell: pwsh
+        run: |
+          $u = 'https://github.com/magdy111/MatboHub/releases/download/hub-selfcontained-f2e27de/MatboHub-win-x64-f2e27de.zip'
+          curl.exe -fsSL -o hub.zip $u
+          Expand-Archive -Path hub.zip -DestinationPath C:\hub -Force
+          Write-Host ("zip {0:N0} bytes, unpacked to C:\hub\MatboHub" -f (Get-Item hub.zip).Length)
+          Get-ChildItem C:\hub\MatboHub -Filter MatboHub.exe | Select-Object FullName, Length
+
+      - name: Confirm the runtime is not installed here
+        shell: pwsh
+        run: |
+          $rt = @(Get-AppxPackage -Name 'Microsoft.WindowsAppRuntime.2*')
+          Write-Host "windows app runtime packages: $($rt.Count)"
+          $rt | ForEach-Object { Write-Host "$($_.Name) $($_.Version) $($_.Status)" }
+
+      - name: Run it and watch it
+        shell: pwsh
+        run: |
+          $exe = 'C:\hub\MatboHub\MatboHub.exe'
+          $p = Start-Process -FilePath $exe -PassThru
+          foreach ($t in 10, 20, 30, 60, 90) {
+            Start-Sleep -Seconds $t
+            $p.Refresh()
+            $alive = -not $p.HasExited
+            $title = if ($alive) { $p.MainWindowTitle } else { '' }
+            Write-Host "after $t more seconds: alive=$alive title='$title'"
+            if (-not $alive) { Write-Host "exit code: $($p.ExitCode)"; break }
+          }
+          $data = Join-Path $env:LOCALAPPDATA 'MatboHub'
+          if (Test-Path "$data\logs\hub.log") {
+            Write-Host "=== hub.log ==="
+            Get-Content "$data\logs\hub.log"
+          } else { Write-Host 'no hub.log' }
+          if (Test-Path "$data\startup-error.txt") { Write-Host '=== startup-error.txt ==='; Get-Content "$data\startup-error.txt" }
+          Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force

@@ -8,6 +8,8 @@ on:
   push:
     branches:
       - 'test/setup-migration'
+    paths:
+      - '.github/workflows/migration-test.yml'
   workflow_dispatch:
 
 permissions:
