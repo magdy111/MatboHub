@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-07T05:41:10.246Z",
+  "generated": "2026-12-07T05:59:14.742Z",
   "apps": [
     {
       "id": "appshub",
@@ -41,31 +41,31 @@
     },
     {
       "id": "matbo-hub",
-      "version": "0.1.56",
-      "tag": "matbo-hub-v0.1.56",
+      "version": "0.1.57",
+      "tag": "matbo-hub-v0.1.57",
       "platforms": [
         "windows-x64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.1.56.zip",
-          "size": 12392554,
-          "sha256": "256035937e799203dbc88ab76695ebabfaf1515a68bb7bb7ad48835902f42366",
-          "setup": "MatboHub-Setup-0.1.56.exe",
-          "setupSize": 9505111,
-          "setupSha256": "df54b15ba42531c87ee9d0e7057428fca233a61df2b5fb6ce6dc54aab3d8a5f7"
+          "asset": "matbohub-win-x64-0.1.57.zip",
+          "size": 12393432,
+          "sha256": "982a7beaacefe47091a41a5c474b1bb912ef47999298db4df75c7f4a4099e95b",
+          "setup": "MatboHub-Setup-0.1.57.exe",
+          "setupSize": 9492940,
+          "setupSha256": "93d4e635e3280b8469f7a5f091178c3af957d430816111e2f0e46a5259098549"
         }
       },
-      "asset": "matbohub-win-x64-0.1.56.zip",
-      "size": 12392554,
-      "sha256": "256035937e799203dbc88ab76695ebabfaf1515a68bb7bb7ad48835902f42366",
+      "asset": "matbohub-win-x64-0.1.57.zip",
+      "size": 12393432,
+      "sha256": "982a7beaacefe47091a41a5c474b1bb912ef47999298db4df75c7f4a4099e95b",
       "publicAsset": "",
       "publicSize": 0,
       "publicSha256": "",
       "prerelease": false,
-      "published": "2026-12-07T05:41:07Z",
-      "notes": "- The billboard on Home is taller, with an arrow on each side that steps back or forward and wraps at both ends.\n- The dots are back, centred under the billboard. Each dot jumps to its slide, the current slide's dot is brighter and wider, and a screen reader says which slide a dot leads to and which one is showing.\n- The dots and the arrows follow the language: in Arabic the panel mirrors and the arrow glyphs swap sides with it.",
-      "notesAr": "- صار البانر في الرئيسية أطول، وعلى كل جانب سهم ينتقل للخلف أو للأمام ويلتف عند الطرفين.\n- عادت النقاط، في وسط أسفل البانر. كل نقطة تنقلك إلى شريحتها، ونقطة الشريحة الحالية أفتح وأعرض، وقارئ الشاشة يقول إلى أي شريحة تنقل النقطة وأيها معروضة.\n- تتبع النقاط والأسهم اتجاه اللغة: في العربية ينعكس اللوح وتتبادل الأسهم مواضعها معه.",
+      "published": "2026-12-07T05:59:11Z",
+      "notes": "- The app intro plays every time an app is opened from the Hub, not only now and then. If Windows has its animation effects turned off, the app's mark and name are still shown for a moment, without movement, so opening an app still says which app it is.\n- When a newer build is installed than the one the window is running, a line under the title bar says so and says how to finish the update: quit the Hub from its icon beside the clock and open it again.\n- When Windows itself is turning animation off, the Animation switch in Settings says so and names the Windows setting to turn back on.\n- App cards grow a little more under the pointer, from 5 to 8 percent, with the same rise and the same easing.",
+      "notesAr": "- تُعرض مقدمة التطبيق في كل مرة يُفتح فيها تطبيق من الهب، لا مرة بين حين وآخر. وإذا كانت تأثيرات الحركة في ويندوز متوقفة، تظهر أيقونة التطبيق واسمه للحظة بلا حركة، فيبقى الافتتاح مخبرًا عن التطبيق الذي يُفتح.\n- إذا كان هناك إصدار أحدث مثبّت من الإصدار الذي يعمل عليه الإطار، يظهر سطر تحت شريط العنوان يقول ذلك ويقول كيف يُتمّ التحديث: أغلق الهب من أيقونته بجانب الساعة ثم افتحه من جديد.\n- إذا كان ويندوز هو الذي يوقف الحركة، يقول مفتاح الحركة في الإعدادات ذلك ويسمّي إعداد ويندوز الذي يجب تشغيله.\n- تكبر بطاقات التطبيقات قليلًا أكثر تحت المؤشر، من ٥ إلى ٨ بالمئة، بالارتفاع نفسه والتسارع نفسه.",
       "screenshots": [],
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png",
       "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-card.png",
