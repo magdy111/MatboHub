@@ -115,25 +115,16 @@ public static class Log
     }
 
     /// <summary>
-    /// The log is the thing that failed, so this cannot go in the log. It goes to the Windows
-    /// event log when this app has a source there, and always to a small file in the temp
-    /// folder, which needs no permission to write. Nothing in here may throw.
+    /// The log is the thing that failed, so this cannot go in the log. It goes to the trace
+    /// listener - which is what a debugger and a crash report pick up - and always to a small
+    /// file in the temp folder, which needs no permission to write. Nothing in here may throw.
+    /// Windows has no per-user system log a program can write to without an extra dependency,
+    /// so those two are the equivalent of the Mac's os_log line.
     /// </summary>
     private static void Complain(string what, Exception ex)
     {
         var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} MatboHub log: {what}: {Describe(ex)}";
-        try
-        {
-            if (EventLog.SourceExists("MatboHub"))
-            {
-                EventLog.WriteEntry("MatboHub", line, EventLogEntryType.Warning);
-            }
-        }
-        catch
-        {
-            // no event log access, the file below still carries it
-        }
-
+        try { Trace.WriteLine(line, "MatboHub"); } catch { }
         try
         {
             File.AppendAllText(Path.Combine(Path.GetTempPath(), "MatboHub-log-failures.txt"), line + Environment.NewLine);
