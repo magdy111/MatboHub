@@ -378,10 +378,13 @@ jobs:
           # A page that cannot be opened is caught by the capture pass and written to the Hub's
           # own log, not to this one, so the tail is printed here to be readable from the run.
           $log = Join-Path $env:LOCALAPPDATA 'MatboHub\logs'
+          $out = Join-Path $env:RUNNER_TEMP 'capture'
+          New-Item -ItemType Directory -Force $out | Out-Null
           if (Test-Path $log) {
             Get-ChildItem $log -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object {
               Write-Host "== $($_.Name)"
               Get-Content $_.FullName -Tail 150
+              Copy-Item $_.FullName (Join-Path $out ('hub-' + $_.Name)) -Force
             }
           } else { Write-Host 'no Hub log folder on this runner' }
 
@@ -393,6 +396,7 @@ jobs:
           path: |
             ${{ runner.temp }}/capture/*.png
             ${{ runner.temp }}/capture/*.txt
+            ${{ runner.temp }}/capture/hub-*.log
           if-no-files-found: warn
           retention-days: 14
 

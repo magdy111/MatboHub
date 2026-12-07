@@ -131,22 +131,14 @@ public static class CaptureMode
                 Environment.Exit(failed == 0 ? 0 : 2);
             }
 
-            // The three card treatments, on the real Home page. Each one rebuilds the page,
-            // because a treatment is chosen when the card is built.
-            foreach (var (style, name) in new[]
-                     {
-                         (Pages.CardStyle.Plate, "01a-home-plate"),
-                         (Pages.CardStyle.Window, "01b-home-window"),
-                         (Pages.CardStyle.Shelf, "01c-home-shelf")
-                     })
+            // One card picture, not three: the shelf treatment is the one the Hub ships, so the
+            // plate and window photographs were the same page twice more with nothing to choose.
+            Pages.CardStyles.Current = Pages.CardStyle.Shelf;
+            failed += await ShotAsync(window, folder, "01a-home-cards", () =>
             {
-                Pages.CardStyles.Current = style;
-                failed += await ShotAsync(window, folder, name, () =>
-                {
-                    window.CaptureNavigate("apps");
-                    window.CaptureNavigate("home");
-                });
-            }
+                window.CaptureNavigate("apps");
+                window.CaptureNavigate("home");
+            });
 
             Pages.CardStyles.Current = Pages.CardStyle.Shelf;
             failed += await ShotAsync(window, folder, "02-apps", () => window.CaptureNavigate("apps"));
