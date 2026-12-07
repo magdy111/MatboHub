@@ -51,17 +51,6 @@ public static class CaptureMode
     private static bool QuickFrom(string[] args) =>
         args.Any(a => a.Equals("--capture-quick", StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>
-    /// A theme to render the pages in, or null for the one the Hub is set to. This is the same
-    /// switch the page itself uses, not a colour laid over the picture, so a light pass shows the
-    /// pages wearing the real palette - and a palette that cannot be worn shows up here.
-    /// </summary>
-    private static string ThemeFrom(string[] args)
-    {
-        var index = Array.FindIndex(args, a => a.Equals("--capture-theme", StringComparison.OrdinalIgnoreCase));
-        return index >= 0 && args.Length > index + 1 ? args[index + 1].Trim('"') : "";
-    }
-
     public static async Task RunAsync(MainWindow window, string folder)
     {
         var args = Environment.GetCommandLineArgs();
@@ -72,17 +61,6 @@ public static class CaptureMode
         {
             Directory.CreateDirectory(folder);
             Log.Info($"Capture: writing the pages to {folder}");
-
-            // A pass in another theme: the choice is made the way the page makes it, and every
-            // page after this one is rebuilt against it.
-            var theme = ThemeFrom(args);
-            if (!string.IsNullOrWhiteSpace(theme))
-            {
-                var spec = ThemeStore.Choose(SettingsStore.Load(), theme, "", "");
-                window.ApplyTheme(spec);
-                Log.Info($"Capture: rendering in the {spec.Id} theme");
-                await SettleAsync(900);
-            }
 
             // The size a window opens at on a desktop, then a narrow one where the columns drop.
             window.CaptureSize(1440, 960);
@@ -293,6 +271,30 @@ public static class CaptureMode
                 () => window.CaptureOpenApp("project-archiver"), 2800);
 
             Localization.Set(HubLanguage.English);
+            window.CaptureSize(1440, 960);
+            await SettleAsync(600);
+
+            // The same pages in the light palette. The theme is chosen the way the page chooses
+            // it, so these are the real pages wearing the real colours, at a desktop width and at
+            // a narrow one: a name that fits in one palette and not the other shows up here.
+            var light = ThemeStore.Choose(SettingsStore.Load(), ThemeStore.Light, "", "");
+            window.ApplyTheme(light);
+            await SettleAsync(900);
+
+            failed += await ShotAsync(window, folder, "32-light-home", () => window.CaptureNavigate("home"));
+            failed += await ShotAsync(window, folder, "33-light-app",
+                () => window.CaptureOpenApp("project-archiver"), 2800);
+            failed += await ShotAsync(window, folder, "34-light-apps", () => window.CaptureNavigate("apps"));
+            failed += await ShotAsync(window, folder, "35-light-updates", () => window.CaptureNavigate("updates"));
+            failed += await ShotAsync(window, folder, "36-light-whatsnew", () => window.CaptureNavigate("whatsnew"));
+
+            window.CaptureSize(760, 900);
+            await SettleAsync(900);
+            failed += await ShotAsync(window, folder, "37-light-home-narrow", () => window.CaptureNavigate("home"));
+            failed += await ShotAsync(window, folder, "38-light-app-narrow",
+                () => window.CaptureOpenApp("project-archiver"), 2800);
+
+            window.ApplyTheme(ThemeStore.Choose(SettingsStore.Load(), ThemeStore.Dark, "", ""));
             window.CaptureSize(1440, 960);
             await SettleAsync(600);
 

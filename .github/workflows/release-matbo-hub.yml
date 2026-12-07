@@ -308,7 +308,7 @@ jobs:
 
       - name: Capture the pages
         id: capture
-        timeout-minutes: 8
+        timeout-minutes: 14
         shell: pwsh
         run: |
           # The Hub renders its own pages and exits. A green build says nothing about whether a
