@@ -61,7 +61,22 @@ public static class SharedUi
 
         try
         {
-            await web.EnsureCoreWebView2Async();
+            // A window that is never shown is treated as occluded by the browser engine, and an
+            // occluded window stops producing frames after its first one. That is how nine
+            // pictures of an empty shell were taken while the app reported it had drawn every
+            // page: the shell was the first frame, and nothing after it was ever drawn. In
+            // capture mode the engine is told to keep drawing whether or not it is visible.
+            if (CaptureMode.FolderFrom(Environment.GetCommandLineArgs()) is not null)
+            {
+                var options = new CoreWebView2EnvironmentOptions(
+                    "--disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows");
+                var environment = await CoreWebView2Environment.CreateWithOptionsAsync(null, null, options);
+                await web.EnsureCoreWebView2Async(environment);
+            }
+            else
+            {
+                await web.EnsureCoreWebView2Async();
+            }
 
             var core = web.CoreWebView2;
             core.Settings.AreDefaultContextMenusEnabled = false;

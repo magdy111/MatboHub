@@ -93,6 +93,19 @@ function paint() {
   // The shell takes a picture of this page for a release, and it needs to know when the page has
   // drawn rather than guess with a timer. One word, after the content is in place.
   notify('ui:painted', { route: state.route });
+
+  // Nothing may depend on the animation running to be visible. A window that is hidden, a
+  // reduced-motion setting, a machine with no compositor: the arrival simply lands.
+  clearTimeout(paint.watchdog);
+  paint.watchdog = setTimeout(landed, 4000);
+}
+
+/* Everything that was waiting on its arrival is simply there. */
+function landed() {
+  for (const el of document.querySelectorAll('#page .reveal')) {
+    el.style.removeProperty('--d');
+    el.classList.add('reveal-done');
+  }
 }
 
 /* Numbers what arrives, in the order it is read: each block, and each card inside a row.
