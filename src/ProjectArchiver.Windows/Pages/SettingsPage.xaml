@@ -24,7 +24,10 @@
                          each says exactly what was tried and what was never opened. -->
                     <TextBlock x:Name="FormatsHeading" Style="{StaticResource CardHeadingText}"
                                Margin="0,10,0,0" />
-                    <TextBlock x:Name="FormatsText" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                    <!-- One paragraph per format rather than one long run of text: each claim is
+                         its own block, so a narrow window breaks between formats and never inside
+                         the middle of a mixed Arabic and Latin sentence. -->
+                    <StackPanel x:Name="FormatsList" Spacing="6" />
                     <TextBlock x:Name="VersionText" Style="{StaticResource CaptionText}" />
                     <TextBlock x:Name="WhereText" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                 </StackPanel>

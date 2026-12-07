@@ -91,7 +91,13 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            AppWindow.Resize(new SizeInt32(1100, 760));
+            // Tall enough for the whole archive page, and never taller or wider than the screen it
+            // opens on: a window bigger than the display hides its own footer.
+            var area = Microsoft.UI.Windowing.DisplayArea
+                .GetFromWindowId(AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Primary).WorkArea;
+            var width = Math.Min(1180, area.Width - 40);
+            var height = Math.Min(880, area.Height - 40);
+            AppWindow.Resize(new SizeInt32(width, height));
         }
         catch (Exception ex)
         {
@@ -200,16 +206,30 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            RootGrid.Width = width;
-            RootGrid.Height = height;
-            RootGrid.UpdateLayout();
+            // The window and the tree get the same size, clamped to the screen. Laying the tree out
+            // wider than the window photographs a layout nobody can see: the picture then shows the
+            // left of a page whose right edge is off screen, and a clipped heading looks like a
+            // layout fault that is not there.
+            var area = Microsoft.UI.Windowing.DisplayArea
+                .GetFromWindowId(AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Primary).WorkArea;
+            width = Math.Min(width, area.Width);
+            height = Math.Min(height, area.Height);
+
+            AppWindow.Resize(new SizeInt32(width, height));
+
+            // The client size is read after the resize; if the window has not been shown yet it can
+            // still be zero, and a tree sized to zero would photograph as an empty page.
+            var client = AppWindow.ClientSize;
+            if (client.Width > 0 && client.Height > 0)
+            {
+                RootGrid.Width = client.Width;
+                RootGrid.Height = client.Height;
+                RootGrid.UpdateLayout();
+            }
         }
         catch (Exception ex)
         {
-            AppLog.Warn("capture: the tree could not be sized (" + ex.Message + ")");
+            AppLog.Warn("capture: the window could not be sized (" + ex.Message + ")");
         }
-
-        try { AppWindow.Resize(new SizeInt32(width, height)); }
-        catch (Exception ex) { AppLog.Warn("capture: the window could not be sized (" + ex.Message + ")"); }
     }
 }

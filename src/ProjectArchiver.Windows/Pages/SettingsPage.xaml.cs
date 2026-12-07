@@ -30,13 +30,17 @@ public sealed partial class SettingsPage : Page
         AboutHeading.Text = Words.T("about");
         AboutText.Text = Words.T("aboutBlurb");
         FormatsHeading.Text = Words.T("aboutFormats");
-        FormatsText.Text = string.Join("\n\n", new[]
+
+        FormatsList.Children.Clear();
+        foreach (var key in new[] { "vPrproj", "vAep", "vAepx", "vDrp" })
         {
-            Words.T("vPrproj"),
-            Words.T("vAep"),
-            Words.T("vAepx"),
-            Words.T("vDrp"),
-        });
+            FormatsList.Children.Add(new TextBlock
+            {
+                Text = Words.T(key),
+                Style = (Style)Application.Current.Resources["CaptionText"],
+                TextWrapping = TextWrapping.Wrap,
+            });
+        }
         VersionText.Text = Words.T("version") + " " + App.Version;
         WhereText.Text = AppLog.DataDirectory;
     }

@@ -61,6 +61,14 @@ public sealed partial class RestorePage : Page
             .Take(8)
             .ToList();
 
+        // The archive that is chosen right now is in the list even when it has never been restored:
+        // a card that says there are no archives above a chosen archive is two stories at once.
+        if (_archive != null && File.Exists(_archive) &&
+            !files.Any(f => string.Equals(f, _archive, StringComparison.OrdinalIgnoreCase)))
+        {
+            files.Insert(0, _archive);
+        }
+
         if (files.Count == 0)
         {
             ArchiveList.Children.Add(new TextBlock
@@ -96,6 +104,7 @@ public sealed partial class RestorePage : Page
         _password = null;
         ArchiveValue.Text = path;
         OpenButton.Visibility = Visibility.Collapsed;
+        LoadRecent();
         await LoadArchiveInfoAsync(path);
     }
 
@@ -117,8 +126,16 @@ public sealed partial class RestorePage : Page
 
             var manifest = await Task.Run(() => ArchiveEngine.ReadManifestAsync(path));
             var bytes = manifest.Media.Sum(m => m.Size);
-            ArchiveInfo.Text = Path.GetFileNameWithoutExtension(manifest.Project) + "  ·  " +
-                               Words.T("files") + " " + manifest.Media.Count + "  ·  " + Bytes(bytes);
+            var name = Path.GetFileNameWithoutExtension(manifest.Project);
+            var count = manifest.Media.Count + " " + Words.T("files");
+            var size = Bytes(bytes);
+
+            // Each part is isolated and the line is marked right-to-left, so Arabic keeps the order
+            // it is meant to be read in. Without that the line is laid out left-to-right because it
+            // starts with a Latin project name, and the numbers and the Arabic word interleave.
+            ArchiveInfo.Text = Words.Rtl
+                ? "\u200F" + Isolate(name) + "  ·  " + Isolate(count) + "  ·  " + Isolate(size)
+                : name + "  ·  " + count + "  ·  " + size;
             ArchiveInfo.Visibility = Visibility.Visible;
         }
         catch (Exception ex)
@@ -128,6 +145,9 @@ public sealed partial class RestorePage : Page
             AppLog.Warn("restore: the archive could not be read for its summary (" + ex.Message + ")");
         }
     }
+
+    /// <summary>Wraps one part of a mixed line so the layout keeps it together as a unit.</summary>
+    private static string Isolate(string text) => "\u2068" + text + "\u2069";
 
     private static string Bytes(long bytes)
     {

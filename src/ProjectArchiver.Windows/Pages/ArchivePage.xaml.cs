@@ -252,6 +252,7 @@ public sealed partial class ArchivePage : Page
         ScanNotes.Visibility = notes.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         FillFileList(scan);
+        FileListScroll.Visibility = scan.Files.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>
@@ -327,6 +328,7 @@ public sealed partial class ArchivePage : Page
         EstimateValue.Text = "—";
         FileList.Children.Clear();
         FoundHeading.Visibility = Visibility.Collapsed;
+        FileListScroll.Visibility = Visibility.Collapsed;
         ScanNotes.Visibility = Visibility.Collapsed;
     }
 
