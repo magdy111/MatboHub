@@ -148,10 +148,10 @@ public static class SharedUi
             // would time out on a page that had already drawn, and five pages of every release
             // came out as copies of the first one.
             var hashAt = relative.IndexOf('#');
-            var path = hashAt < 0 ? relative : relative[..hashAt];
+            var address = hashAt < 0 ? relative : relative[..hashAt];
             var hash = hashAt < 0 ? "" : relative[hashAt..];
-            var separator = path.Contains('?') ? '&' : '?';
-            core.Navigate($"https://{Host}/{path}{separator}n={++_captures}{hash}");
+            var separator = address.Contains('?') ? '&' : '?';
+            core.Navigate($"https://{Host}/{address}{separator}n={++_captures}{hash}");
             await Task.WhenAny(landed.Task, Task.Delay(15000));
             if (!landed.Task.IsCompletedSuccessfully || !landed.Task.Result)
             {
