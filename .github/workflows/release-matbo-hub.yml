@@ -16,6 +16,11 @@ on:
         description: 'Version to publish, without the tag (for example 0.1.32)'
         required: true
         type: string
+      full_release:
+        description: 'Promote this tag to a full release and publish it to the catalog'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -89,6 +94,19 @@ jobs:
           "version=$version" >> $env:GITHUB_OUTPUT
           "tag=matbo-hub-v$version" >> $env:GITHUB_OUTPUT
           Write-Host "Publishing $version"
+
+      - name: The report key
+        shell: pwsh
+        env:
+          REPORT_KEY: ${{ secrets.REPORT_KEY }}
+        run: |
+          # The key is a credential, so it is not in the repository. It is written into the
+          # build here, from the Actions secret, and it never reaches a log or an artifact.
+          if (-not $env:REPORT_KEY) { Write-Error 'The REPORT_KEY secret is not set'; exit 1 }
+          $file = 'src/MatboHub.Windows/Services/ReportKey.g.cs'
+          $text = "namespace MatboHub.Services;`n`ninternal static class ReportKeyStore`n{`n    public const string Key = `"$($env:REPORT_KEY)`";`n}`n"
+          Set-Content -Path $file -Value $text -Encoding utf8
+          Write-Host "report key written for this build ($($env:REPORT_KEY.Length) characters)"
 
       - name: Restore
         shell: pwsh
@@ -419,10 +437,29 @@ jobs:
           $head = if ($notes) { Get-Content $notes -Raw -Encoding utf8 } else { "# MatboHub ${{ steps.v.outputs.version }}`n" }
           $instr = Get-Content 'docs/INSTRUCTIONS.md' -Raw -Encoding utf8
           Set-Content -Path $body -Value ($head.TrimEnd() + "`n`n---`n`n" + $instr) -Encoding utf8
-          gh release create $tag @files --title "MatboHub ${{ steps.v.outputs.version }}" --notes-file $body
+
+          # A build is published as a prerelease unless this run was asked for the real thing.
+          # A prerelease is never offered as an update and never reaches the catalog below, so
+          # a build that is only half way there cannot reach anyone but him.
+          $full = '${{ inputs.full_release }}' -eq 'true'
+          if ($full) {
+            $existing = gh release view $tag --json isPrerelease --jq '.isPrerelease' 2>$null
+            if ($LASTEXITCODE -eq 0) {
+              gh release edit $tag --prerelease=false --title "MatboHub ${{ steps.v.outputs.version }}" --notes-file $body
+              Write-Host "promoted $tag to a full release"
+            } else {
+              gh release create $tag @files --title "MatboHub ${{ steps.v.outputs.version }}" --notes-file $body
+              Write-Host "created $tag as a full release"
+            }
+          } else {
+            gh release create $tag @files --title "MatboHub ${{ steps.v.outputs.version }}" --notes-file $body --prerelease
+            Write-Host "created $tag as a prerelease: it is not offered as an update and does not reach the catalog"
+          }
 
       - name: Publish the catalog
-        if: startsWith(github.ref, 'refs/tags/')
+        # Only a full release: catalog.json and the README are what every installed Hub reads,
+        # so a prerelease written there would be offered to him as an update.
+        if: startsWith(github.ref, 'refs/tags/') && inputs.full_release == true
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
