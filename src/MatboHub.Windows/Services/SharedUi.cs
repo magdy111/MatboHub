@@ -190,11 +190,18 @@ public static class SharedUi
             // The page's own work: fonts, the art, the rows and cards. A picture taken before
             // that is a picture of the shell. The page says when it has drawn; if the word never
             // comes the picture is a failure, not a blank file that reports success.
-            await Task.WhenAny(painted.Task, Task.Delay(12000));
+            var said = false;
+            await Task.WhenAny(painted.Task, Task.Delay(9000));
             if (!painted.Task.IsCompletedSuccessfully)
             {
-                Log.Warn($"Capture: {relative} never said it had drawn");
-                return false;
+                // The picture is still taken: without it the only thing anyone has is a warning
+                // and a guess. It counts as a failure either way, so a page that never drew
+                // cannot pass quietly.
+                Log.Warn($"Capture: {relative} never said it had drawn; taking the picture anyway");
+            }
+            else
+            {
+                said = true;
             }
 
             // The word is said when the content is in the DOM; this lets the compositor put it
@@ -211,7 +218,7 @@ public static class SharedUi
 
             File.WriteAllBytes(path, bytes);
             Log.Info($"Capture: {Path.GetFileName(path)} {bytes.Length} bytes");
-            return bytes.Length > 0;
+            return said && bytes.Length > 0;
         }
         catch (Exception ex)
         {

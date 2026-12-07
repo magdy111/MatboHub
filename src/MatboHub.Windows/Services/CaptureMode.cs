@@ -75,6 +75,9 @@ public static class CaptureMode
             {
                 failed += await SharedUiPassAsync(window, folder);
                 Log.Info($"Capture: shared UI pass done, {failed} page(s) failed");
+                // The count has to reach the runner: this path used to return without an exit
+                // code, so nine failed pages were reported as a green step.
+                Environment.Exit(failed == 0 ? 0 : 2);
                 return;
             }
 
