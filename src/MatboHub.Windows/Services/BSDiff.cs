@@ -369,7 +369,7 @@ public static class BSDiff
                 {
                     if (length != 0) suffixes[i - length] = -length;
                     length = ranks[suffixes[i]] + 1 - i;
-                    Split(suffixes, ranks, i, length, h);
+                    Split(suffixes, ranks, i, length, h, size);
                     i += length;
                     length = 0;
                 }
@@ -380,22 +380,36 @@ public static class BSDiff
         for (var i = 0; i < size + 1; i++) suffixes[ranks[i]] = i;
     }
 
-    private static void Split(int[] suffixes, int[] ranks, int start, int length, int h)
+    /// <summary>
+    /// The rank of the suffix h bytes along, or the rank of the empty suffix when the suffix is
+    /// shorter than that. The empty suffix is the smallest thing in the array, which is what the
+    /// sort expects to find at the end of a suffix that runs out.
+    /// </summary>
+    private static int Rank(int[] ranks, int suffix, int h, int size)
+    {
+        var index = suffix + h;
+        return index >= 0 && index <= size ? ranks[index] : ranks[size];
+    }
+
+    private static void Split(int[] suffixes, int[] ranks, int start, int length, int h, int size)
     {
         if (length < 16)
         {
-            for (var k = start; k < start + length; k += 1)
+            // The step is the size of the group just sorted, not one: the elements inside a
+            // group are already in order and sorting them again would only cost time.
+            var j = 1;
+            for (var k = start; k < start + length; k += j)
             {
-                var j = 1;
-                var x = ranks[suffixes[k] + h];
+                j = 1;
+                var x = Rank(ranks, suffixes[k], h, size);
                 for (var i = 1; k + i < start + length; i++)
                 {
-                    if (ranks[suffixes[k + i] + h] < x)
+                    if (Rank(ranks, suffixes[k + i], h, size) < x)
                     {
-                        x = ranks[suffixes[k + i] + h];
+                        x = Rank(ranks, suffixes[k + i], h, size);
                         j = 0;
                     }
-                    if (ranks[suffixes[k + i] + h] == x)
+                    if (Rank(ranks, suffixes[k + i], h, size) == x)
                     {
                         var tmp = suffixes[k + j];
                         suffixes[k + j] = suffixes[k + i];
@@ -409,12 +423,12 @@ public static class BSDiff
             return;
         }
 
-        var pivot = ranks[suffixes[start + length / 2] + h];
+        var pivot = Rank(ranks, suffixes[start + length / 2], h, size);
         int jj = 0, kk = 0;
         for (var i = start; i < start + length; i++)
         {
-            if (ranks[suffixes[i] + h] < pivot) jj++;
-            if (ranks[suffixes[i] + h] == pivot) kk++;
+            if (Rank(ranks, suffixes[i], h, size) < pivot) jj++;
+            if (Rank(ranks, suffixes[i], h, size) == pivot) kk++;
         }
         jj += start;
         kk += jj;
@@ -424,11 +438,11 @@ public static class BSDiff
         var kkk = 0;
         while (ii < jj)
         {
-            if (ranks[suffixes[ii] + h] < pivot)
+            if (Rank(ranks, suffixes[ii], h, size) < pivot)
             {
                 ii++;
             }
-            else if (ranks[suffixes[ii] + h] == pivot)
+            else if (Rank(ranks, suffixes[ii], h, size) == pivot)
             {
                 var tmp = suffixes[ii];
                 suffixes[ii] = suffixes[jj + jjj];
@@ -446,7 +460,7 @@ public static class BSDiff
 
         while (jj + jjj < kk)
         {
-            if (ranks[suffixes[jj + jjj] + h] == pivot)
+            if (Rank(ranks, suffixes[jj + jjj], h, size) == pivot)
             {
                 jjj++;
             }
@@ -459,11 +473,11 @@ public static class BSDiff
             }
         }
 
-        if (jj > start) Split(suffixes, ranks, start, jj - start, h);
+        if (jj > start) Split(suffixes, ranks, start, jj - start, h, size);
 
         for (var i = 0; i < kk - jj; i++) ranks[suffixes[jj + i]] = kk - 1;
         if (jj == kk - 1) suffixes[jj] = -1;
 
-        if (start + length > kk) Split(suffixes, ranks, kk, start + length - kk, h);
+        if (start + length > kk) Split(suffixes, ranks, kk, start + length - kk, h, size);
     }
 }
