@@ -244,7 +244,7 @@ public sealed partial class RestorePage : Page
     private async Task<RestoreResult> RunAsync(string policy)
     {
         var trace = new RunTrace();
-        var progress = new Progress<ProgressEvent>(p =>
+        IProgress<ProgressEvent> progress = new Progress<ProgressEvent>(p =>
         {
             if (p.Total > 0) Bar.Value = p.Index * 100.0 / p.Total;
             StatusText.Text = p.Index + " / " + p.Total;
