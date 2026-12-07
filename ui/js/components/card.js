@@ -3,7 +3,7 @@ import { icon } from '../icons.js';
 
 /* One card, exactly as the mockup draws it: artwork on top, the app's own strip under it,
    and one pill that says what pressing it does. */
-export function card(a) {
+export function card(a, index = 0) {
   const act = a.update
     ? `<span class="pill up" data-install="${a.id}">${t('update')}</span>`
     : `<span class="pill op" data-open="${a.id}">${icon('arrowUpRight', 12)} ${t('open')}</span>`;
@@ -12,7 +12,7 @@ export function card(a) {
     ? `<span class="ltr">${a.installed} \u2192 ${a.version}</span>`
     : `<span class="ltr">${a.version}</span><span>· ${t('uptodate')}</span>`;
 
-  return `<div class="card" data-app="${a.id}">
+  return `<div class="card reveal" style="--i:${index}" data-app="${a.id}">
     <div class="art" style="background-image:url(${a.card})"><div class="veil"></div>
       <div class="cprog" data-prog="${a.id}" hidden><div class="cbar"><div class="cin"></div></div><div class="ctxt"></div></div>
     </div>
@@ -24,7 +24,7 @@ export function card(a) {
 }
 
 export function grid(list) {
-  return `<div class="grid2">${list.map(card).join('')}</div>`;
+  return `<div class="grid2">${list.map((a, i) => card(a, i)).join('')}</div>`;
 }
 
 /* A running transfer, drawn from the same numbers on the card and nowhere else. */

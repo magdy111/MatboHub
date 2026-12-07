@@ -77,7 +77,9 @@ function paint() {
   paintToolbar();
 
   const view = PAGES[state.route] ?? home;
-  page.innerHTML = view.render(state);
+  // The content is wrapped so the arrival animation has something of its own to move: the
+  // scroll box stays where it is and only what is inside it comes in.
+  page.innerHTML = `<div class="page-inner">${view.render(state)}</div>`;
   page.scrollTop = 0;
 }
 
@@ -151,6 +153,7 @@ on('transfer:progress', (transfer) => paintTransfer(transfer.id, transfer));
   // A preview can ask for a language or a palette in the URL, which is how a render of the
   // Arabic page or the light palette is taken without a shell to change the setting.
   const asked = new URLSearchParams(location.search);
+  if (asked.get('motion') === 'off') document.documentElement.classList.add('no-motion');
   if (asked.get('lang')) state.settings.lang = asked.get('lang');
   if (asked.get('palette')) state.settings.palette = asked.get('palette');
 

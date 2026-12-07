@@ -505,17 +505,20 @@ public static class CaptureMode
     /// </summary>
     private static async Task<int> SharedUiPassAsync(MainWindow window, string folder)
     {
+        // motion=off: a picture is of the page, not of its first frame. A web view that is not
+        // in front can have its animation frames held back, and a page caught at the start of
+        // its arrival is a blank picture of a page that works.
         var pages = new (string Name, string Url)[]
         {
-            ("01-home", "index.html#home"),
-            ("02-apps", "index.html#apps"),
-            ("03-app", "index.html#detail/transfer"),
-            ("04-updates", "index.html#updates"),
-            ("05-themes", "index.html#themes"),
-            ("06-settings", "index.html#settings"),
-            ("07-home-ar", "index.html?lang=ar#home"),
-            ("08-home-paper", "index.html?palette=paper#home"),
-            ("09-apps-ar", "index.html?lang=ar#apps")
+            ("01-home", "index.html?motion=off#home"),
+            ("02-apps", "index.html?motion=off#apps"),
+            ("03-app", "index.html?motion=off#detail/transfer"),
+            ("04-updates", "index.html?motion=off#updates"),
+            ("05-themes", "index.html?motion=off#themes"),
+            ("06-settings", "index.html?motion=off#settings"),
+            ("07-home-ar", "index.html?motion=off&lang=ar#home"),
+            ("08-home-paper", "index.html?motion=off&palette=paper#home"),
+            ("09-apps-ar", "index.html?motion=off&lang=ar#apps")
         };
 
         var failed = 0;

@@ -20,6 +20,10 @@
   --ghost-scale-end: .9;
 }
 
+/* A picture has to be of the page, not of its first frame: a render can ask for the pages
+   without motion, and every arrival then lands instantly. */
+.no-motion .page-inner, .no-motion .reveal, .no-motion .intro { animation: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-hover: 1ms;
@@ -42,7 +46,9 @@
   100% { filter: blur(0); transform: scale(1); opacity: 1; }
 }
 
-.page { animation: page-in-ghost var(--motion-page) var(--ease) both; }
+/* The page's content, not its scroll box: the box has to keep its geometry while the
+   content arrives, or the scrollbar moves with the animation. */
+.page-inner { animation: page-in-ghost var(--motion-page) var(--ease) both; }
 
 /* Anything that appears lands the same way, one after another down a list. */
 @keyframes reveal {
