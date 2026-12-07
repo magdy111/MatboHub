@@ -2,29 +2,55 @@
 
 <div dir="rtl">
 
-**MatboHub** تطبيقات تساعد صانعي الفيديو على ويندوز، في مكان واحد.
+**MatboHub** تطبيق واحد يجمع أدوات صانعي الفيديو في مكان واحد، على ويندوز وعلى الماك: يعرض التطبيقات، ويثبّتها، ويحدّثها.
+
+ثبّته مرة واحدة، وافتحه، وهو ينزّل بقية التطبيقات.
 
 </div>
 
-**MatboHub** is a set of Windows apps that help video makers, all in one place.
+**MatboHub** is one app that brings the video maker's tools together, on Windows and on the Mac: it shows them, installs them, and keeps them updated.
+
+Install it once, open it, and it brings the rest of the apps.
+
+## الشكل | What it looks like
+
+<img src="assets/screenshots/hub-1-home.png" width="880" alt="MatboHub: Home, with the featured app and the apps you have">
+
+<img src="assets/screenshots/hub-2-apps.png" width="880" alt="MatboHub: Apps, with updates first and the installed apps under them">
+
+<img src="assets/screenshots/hub-3-app.png" width="880" alt="MatboHub: an app page, with what's new, screenshots and version history">
+
+<div dir="rtl">
+
+الرئيسية، والتطبيقات، وصفحة التطبيق. هذه هي صفحات MatboHub نفسها على ويندوز وعلى الماك، والعربية منها تنساب من اليمين إلى اليسار.
+
+</div>
+
+Home, Apps, and an app page. These are the same pages on Windows and on the Mac, and the Arabic ones read right to left.
 
 ## التثبيت | Install
 
 <div dir="rtl">
 
-يعمل MatboHub على ويندوز، وهو البرنامج الذي ينزّل بقية التطبيقات.
+يعمل MatboHub على ويندوز وعلى الماك، وهو البرنامج الذي ينزّل بقية التطبيقات.
 
-1. افتح [صفحة الإصدار 0.2.0](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.2.0) ونزّل الملف `MatboHub-Setup-0.2.0.exe`.
+**ويندوز:**
+
+1. نزّل الملف `MatboHub-Setup-0.2.0.exe` من [صفحة الإصدار 0.2.0](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.2.0).
 2. شغّل الملف بنقرتين.
 3. إذا ظهرت نافذة زرقاء بعنوان **Windows protected your PC**، فاضغط **More info** ثم **Run anyway**. تظهر لأن البرنامج غير موقَّع رقميًا، وفي المرة الأولى فقط.
 4. إذا سألك ويندوز هل تسمح للتطبيق بإجراء تغييرات (UAC)، فاضغط **Yes**. هذا لازم لأن البرنامج يُثبَّت داخل مجلد Program Files.
 5. أكمل خطوات التثبيت، ثم افتح **MatboHub** من قائمة ابدأ.
 
+**الماك:** نزّل ملف الـ dmg من صفحة الإصدار نفسها، واسحب **MatboHub** إلى مجلد Applications. أول مرة، افتحه بالزر الأيمن ثم **Open**، لأن البرنامج غير موقَّع من Apple.
+
 إذا كانت عندك نسخة قديمة باسم Apps Hub، فشغّل ملف التثبيت الجديد مرة واحدة وسيحل محلها.
 
 </div>
 
-MatboHub runs on Windows. It downloads the other apps.
+MatboHub runs on Windows and on the Mac, and it is the app that downloads the other apps.
+
+**Windows:**
 
 1. Open the [0.2.0 release page](https://github.com/magdy111/MatboHub/releases/tag/matbo-hub-v0.2.0) and download `MatboHub-Setup-0.2.0.exe`.
 2. Double-click the file.
@@ -32,7 +58,23 @@ MatboHub runs on Windows. It downloads the other apps.
 4. If Windows asks whether to allow the app to make changes (UAC), click **Yes**. This is needed because the app installs into the Program Files folder.
 5. Finish the setup, then open **MatboHub** from the Start menu.
 
+**Mac:** download the dmg from the same release page and drag **MatboHub** to Applications. The first time, open it with the right-click menu, then **Open**, because the app is not signed by Apple.
+
 If you have an older copy called Apps Hub, run the new setup once and it replaces it.
+
+## التحديثات | Updates
+
+<div dir="rtl">
+
+يفحص MatboHub صفحة الإصدارات على GitHub من نفسه في الخلفية. وعندما يُنشر إصدار أحدث لتطبيق مثبَّت عندك، يظهر ذلك على كارت التطبيق وفي صفحة التحديثات. والضغط على **تحديث** ينزّل الملف ويتحقق منه ويثبّته، ويحتفظ بالنسخة السابقة حتى تستطيع الرجوع إليها من صفحة التطبيق.
+
+ولا يحتاج MatboHub إلى حساب ولا إلى تسجيل دخول.
+
+</div>
+
+MatboHub checks this repository's Releases by itself, in the background. When a newer version of an app you have is published, its card and the Updates page say so. Pressing **Update** downloads the file, checks it, installs it, and keeps the previous version so you can go back to it from the app's page.
+
+MatboHub needs no account and no sign-in.
 
 ## كل التطبيقات | All apps
 
