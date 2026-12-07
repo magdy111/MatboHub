@@ -91,38 +91,45 @@ public static class BSDiff
         var controls = new long[controlCount * 3];
         for (var i = 0; i < controls.Length; i++) controls[i] = ReadLong(payload, ref at, length);
 
+        // The diff bytes all come before the extra bytes, so each stream has its own cursor.
+        // Reading them as one stream produces a file of the right size and the wrong contents,
+        // which is exactly what the hashes on both sides are there to catch.
+        var diffAt = at;
+        var extraAt = at;
+        for (var c = 0; c < controlCount; c++) extraAt += (int)controls[c * 3];
+
         var result = new byte[newSize];
         var newPos = 0L;
         var oldPos = 0L;
 
         for (var c = 0; c < controlCount; c++)
         {
-            var addLength = controls[c * 3];
-            var copyLength = controls[c * 3 + 1];
+            var diffLength = controls[c * 3];
+            var extraLength = controls[c * 3 + 1];
             var seekLength = controls[c * 3 + 2];
 
-            if (addLength < 0 || copyLength < 0 || seekLength < 0) throw new InvalidDataException("The patch has a negative length");
-            if (newPos + copyLength > newSize) throw new InvalidDataException("The patch writes past the end of the file");
-            if (at + copyLength > length) throw new InvalidDataException("The patch's diff stream ends early");
+            if (diffLength < 0 || extraLength < 0 || seekLength < 0) throw new InvalidDataException("The patch has a negative length");
+            if (newPos + diffLength > newSize) throw new InvalidDataException("The patch writes past the end of the file");
+            if (diffAt + diffLength > length) throw new InvalidDataException("The patch's diff stream ends early");
 
-            for (var i = 0L; i < copyLength; i++)
+            for (var i = 0L; i < diffLength; i++)
             {
                 var source = oldPos + i;
                 var value = source >= 0 && source < oldData.Length ? oldData[source] : 0;
-                result[newPos + i] = (byte)(value + payload[at + i]);
+                result[newPos + i] = (byte)(value + payload[diffAt + i]);
             }
 
-            at += (int)copyLength;
-            newPos += copyLength;
-            oldPos += copyLength;
+            diffAt += (int)diffLength;
+            newPos += diffLength;
+            oldPos += diffLength;
 
-            if (at + seekLength > length) throw new InvalidDataException("The patch's extra stream ends early");
-            if (newPos + seekLength > newSize) throw new InvalidDataException("The patch writes past the end of the file");
+            if (extraAt + extraLength > length) throw new InvalidDataException("The patch's extra stream ends early");
+            if (newPos + extraLength > newSize) throw new InvalidDataException("The patch writes past the end of the file");
 
-            Buffer.BlockCopy(payload, at, result, (int)newPos, (int)seekLength);
-            at += (int)seekLength;
-            newPos += seekLength;
-            oldPos += addLength;
+            Buffer.BlockCopy(payload, extraAt, result, (int)newPos, (int)extraLength);
+            extraAt += (int)extraLength;
+            newPos += extraLength;
+            oldPos += seekLength;
         }
 
         if (newPos != newSize) throw new InvalidDataException("The patch did not produce the size it promised");
@@ -273,9 +280,11 @@ public static class BSDiff
             var extraLength = (scan - lengthBackward) - (lastScan + lengthForward);
             if (extraLength < 0) extraLength = 0;
 
-            control.Add((position - lengthBackward) - (lastPosition + lengthForward));
+            // The order the applier reads: the bytes added from the diff stream, then the bytes
+            // copied straight through, then how far to move in the old file.
             control.Add(lengthForward);
             control.Add(extraLength);
+            control.Add((position - lengthBackward) - (lastPosition + lengthForward));
 
             for (var i = 0L; i < lengthForward; i++)
             {
