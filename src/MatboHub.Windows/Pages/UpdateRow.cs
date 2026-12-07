@@ -141,6 +141,7 @@ internal static class UpdateRow
         };
 
         Motion.Lift(host, 1.004, 1);
+        Motion.Glide(host);
         return host;
     }
 

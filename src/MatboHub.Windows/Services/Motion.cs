@@ -409,6 +409,90 @@ public static class Motion
     }
 
     /// <summary>
+    /// Nothing in the Hub snaps into a new geometry. This gives an element's offset, its size and
+    /// its scale the compositor's own interpolation, so when a window is resized, a row reflows or
+    /// a card changes place, the element travels from where it was to where it now is instead of
+    /// appearing there. The final value is the one layout already worked out; the animation only
+    /// covers the distance.
+    /// </summary>
+    public static void Glide(FrameworkElement element)
+    {
+        if (!Enabled) return;
+
+        try
+        {
+            var visual = ElementCompositionPreview.GetElementVisual(element);
+            var compositor = visual.Compositor;
+            if (visual.ImplicitAnimations is not null) return;
+
+            var ease = ClipEase(compositor);
+            var length = TimeSpan.FromMilliseconds(Normal);
+            var implicitAnimations = compositor.CreateImplicitAnimationCollection();
+
+            var offset = compositor.CreateVector3KeyFrameAnimation();
+            offset.InsertExpressionKeyFrame(1f, "this.FinalValue", ease);
+            offset.Duration = length;
+            offset.Target = "Offset";
+            implicitAnimations["Offset"] = offset;
+
+            var size = compositor.CreateVector2KeyFrameAnimation();
+            size.InsertExpressionKeyFrame(1f, "this.FinalValue", ease);
+            size.Duration = length;
+            size.Target = "Size";
+            implicitAnimations["Size"] = size;
+
+            var scale = compositor.CreateVector3KeyFrameAnimation();
+            scale.InsertExpressionKeyFrame(1f, "this.FinalValue", ease);
+            scale.Duration = length;
+            scale.Target = "Scale";
+            implicitAnimations["Scale"] = scale;
+
+            visual.ImplicitAnimations = implicitAnimations;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Motion: the glide could not be attached ({ex.Message})");
+        }
+    }
+
+    /// <summary>
+    /// The card leaves its place and becomes the page: the card's own tile is handed to the frame
+    /// as the thing that travels, and the page it opens picks it up on its hero. One continuous
+    /// move, so the square visibly becomes the rectangle instead of one being cut for the other.
+    /// </summary>
+    public static void MorphToPage(FrameworkElement source, string key = "card-to-page")
+    {
+        if (!Enabled) return;
+
+        try
+        {
+            var service = ConnectedAnimationService.GetForCurrentView();
+            service.DefaultDuration = TimeSpan.FromMilliseconds(Normal);
+            var animation = service.PrepareToAnimate(key, source);
+            if (animation is not null) animation.Configuration = new BasicConnectedAnimationConfiguration();
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Motion: the card could not be handed to the page ({ex.Message})");
+        }
+    }
+
+    /// <summary>The page takes the card that was handed over and lands it on its own hero.</summary>
+    public static void MorphInto(FrameworkElement target, string key = "card-to-page")
+    {
+        if (!Enabled) return;
+
+        try
+        {
+            ConnectedAnimationService.GetForCurrentView().GetAnimation(key)?.TryStart(target);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Motion: the page could not take the card ({ex.Message})");
+        }
+    }
+
+    /// <summary>
     /// The one page transition in the Hub, in the clip's style: forward arrives from the right,
     /// back from the left, with a soft fade. Only the content region moves.
     /// </summary>

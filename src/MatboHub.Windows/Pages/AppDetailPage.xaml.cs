@@ -48,6 +48,9 @@ public sealed partial class AppDetailPage : Page
         Unloaded += (_, _) => TransferService.Changed -= OnTransferChanged;
         Loaded += (_, _) =>
         {
+            // The card that was pressed is handed over by the frame; the page's hero is where it
+            // lands, so the square becomes the rectangle in one move.
+            Motion.MorphInto(HeroPanel);
             Localization.Apply(this);
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(BackButton, Localization.T("detail.back.name"));
             Motion.Lift(InstallButton, 1.01, 1);

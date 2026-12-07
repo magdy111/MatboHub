@@ -368,6 +368,9 @@ internal static class AppCard
         border.Click += (_, args) =>
         {
             if (CameFromButton(args.OriginalSource, border)) return;
+            // The card is the thing that becomes the page: it is handed over here, before the
+            // page is built, and the page's own hero picks it up.
+            Motion.MorphToPage(border);
             open(row);
         };
 
@@ -375,6 +378,9 @@ internal static class AppCard
         // a touch stronger than the other surfaces so the whole card answers. Nothing waits on
         // it: the click opens the app first.
         Motion.Lift(border, 1.08, 4, Motion.Fast, above: true);
+        // When the window changes width the rows reflow: a card travels to its new place and
+        // grows or shrinks into its new size rather than jumping there.
+        Motion.Glide(border);
 
         // The three states, all of them short and none of them moving the card's own box: hover
         // lifts the card (the transform above) and brightens the art a little, press pushes it
