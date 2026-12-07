@@ -12,7 +12,7 @@ export function render(state) {
   return `
   <div class="back" data-nav="apps">${icon('chevL', 13, 'mirror')} ${t('back')}</div>
   <div class="dhead">
-    <img src="${a.icon}" alt="" />
+    <img src="${a.icon}" alt="" style="view-transition-name:art-${a.id}" />
     <div><h1>${a.title}</h1><div class="sub">${a.subtitle ?? ''} · magdy111/MatboHub</div></div>
     <div class="acts">
       <span class="btn" data-action="check">${icon('refresh', 13)} ${t('check_again')}</span>

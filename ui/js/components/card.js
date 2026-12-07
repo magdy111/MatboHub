@@ -16,7 +16,7 @@ export function card(a, index = 0) {
     <div class="art" style="background-image:url(${a.card})"><div class="veil"></div>
       <div class="cprog" data-prog="${a.id}" hidden><div class="cbar"><div class="cin"></div></div><div class="ctxt"></div></div>
     </div>
-    <div class="strip"><img src="${a.icon}" alt="" />
+    <div class="strip"><img src="${a.icon}" alt="" style="view-transition-name:art-${a.id}" />
       <div><div class="nm">${a.title}</div><div class="ver">${ver}</div></div>
       <div class="act">${act}</div>
     </div>

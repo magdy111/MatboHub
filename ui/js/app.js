@@ -83,17 +83,31 @@ function paint() {
   page.scrollTop = 0;
 }
 
+/* A repaint that the browser is allowed to animate: the card art travels into the page,
+   the rest crossfades. A picture taken for a release asks for no motion, and then this is
+   just the repaint. */
+function transition(run) {
+  const root = document.documentElement;
+  if (root.classList.contains('no-motion') || typeof document.startViewTransition !== 'function') {
+    run();
+    return;
+  }
+  document.startViewTransition(run);
+}
+
 function go(route, appId = null) {
   state.route = route;
   state.app = appId;
   history.replaceState(null, '', appId ? `#${route}/${appId}` : `#${route}`);
-  paint();
+  transition(paint);
 }
 
 async function save(patch) {
   state.settings = { ...state.settings, ...patch };
   try { await invoke('settings:set', patch); } catch { /* no shell */ }
-  paint();
+  // A palette or a language changes the whole page, so the change is a crossfade rather
+  // than a flash of the new colours.
+  transition(paint);
 }
 
 document.addEventListener('click', async (event) => {
