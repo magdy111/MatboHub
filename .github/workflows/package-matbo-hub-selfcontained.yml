@@ -43,9 +43,14 @@ jobs:
       - name: Publish (win-x64, self-contained, Windows App Runtime inside)
         shell: pwsh
         run: |
+          # WindowsAppSDKSelfContained copies the runtime next to the exe. The project also sets
+          # WindowsAppSdkBootstrapInitialize=true, which compiles in a startup step that looks for
+          # an installed runtime and stops with "This application could not be started" when there
+          # is none. Both have to be flipped, or the folder is complete and still will not start.
           dotnet publish src/MatboHub.Windows/MatboHub.Windows.csproj -c Release -r win-x64 `
             --self-contained true `
             -p:WindowsAppSDKSelfContained=true `
+            -p:WindowsAppSdkBootstrapInitialize=false `
             -p:PublishSingleFile=false `
             -p:PublishTrimmed=false `
             -o publish
@@ -81,6 +86,67 @@ jobs:
         with:
           name: matbo-hub-selfcontained
           path: ${{ steps.zip.outputs.name }}
+
+  # A second, clean machine with no Windows App Runtime on it, because that is the machine this
+  # build exists for. The zip is unpacked and run exactly as a person would, and the job fails if
+  # the process is gone before a minute and a half or if the log shows a fatal error.
+  launch:
+    needs: package
+    runs-on: windows-latest
+
+    steps:
+      - name: Get the zip this run built
+        uses: actions/download-artifact@v4
+        with:
+          name: matbo-hub-selfcontained
+
+      - name: Unpack it
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem -Filter *.zip | Select-Object -First 1
+          Write-Host ("$($zip.Name) {0:N0} bytes" -f $zip.Length)
+          Expand-Archive -Path $zip.FullName -DestinationPath C:\hub -Force
+          Get-ChildItem C:\hub\MatboHub -Filter MatboHub.exe | Select-Object FullName, Length
+
+      - name: Confirm there is no runtime here to fall back on
+        shell: pwsh
+        run: |
+          $rt = @(Get-AppxPackage -Name 'Microsoft.WindowsAppRuntime.2*')
+          Write-Host "windows app runtime packages installed: $($rt.Count)"
+          if ($rt.Count -gt 0) { Write-Host '::warning::a runtime is installed on this machine, so this does not prove much' }
+
+      - name: Run it and watch it
+        shell: pwsh
+        run: |
+          $exe = 'C:\hub\MatboHub\MatboHub.exe'
+          $p = Start-Process -FilePath $exe -PassThru
+          $ok = $true
+          foreach ($t in 10, 20, 30, 30) {
+            Start-Sleep -Seconds $t
+            $p.Refresh()
+            $alive = -not $p.HasExited
+            $title = if ($alive) { $p.MainWindowTitle } else { '' }
+            Write-Host "after $t more seconds: alive=$alive title='$title'"
+            if (-not $alive) { Write-Host "exit code: $($p.ExitCode)"; $ok = $false; break }
+          }
+
+          $data = Join-Path $env:LOCALAPPDATA 'MatboHub'
+          if (Test-Path "$data\logs\hub.log") {
+            Write-Host '=== hub.log ==='
+            Get-Content "$data\logs\hub.log"
+          } else { Write-Host 'no hub.log was written' }
+
+          $text = if (Test-Path "$data\logs\hub.log") { Get-Content "$data\logs\hub.log" -Raw } else { '' }
+          $fatal = $text -match 'FATAL'
+          $opened = $text -match 'OnLaunched: window created'
+          Write-Host "opened a window: $opened"
+          Write-Host "fatal in the log: $fatal"
+          Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
+
+          if (-not $ok -or -not $opened -or $fatal) {
+            Write-Host '::error::the self-contained build did not open and stay open on a machine with no runtime'
+            exit 1
+          }
 
       - name: Keep the build log if anything failed
         if: failure()
