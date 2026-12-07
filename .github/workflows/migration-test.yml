@@ -89,8 +89,16 @@ jobs:
           }
           Check 'new shortcut exists and points at the new exe' ($target -eq $newExe.FullName) "target=$target"
 
-          $old = Join-Path $env:LOCALAPPDATA 'AppsHub'
-          Check 'old data folder still on disk' (Test-Path "$old\settings.json") "$old"
+          # The old folder is expected to be gone: the first start of the new Hub moves it to
+          # %LOCALAPPDATA%\MatboHub and removes the old one. What matters is that the state arrived.
+          $data = Join-Path $env:LOCALAPPDATA 'MatboHub'
+          $settings = if (Test-Path "$data\settings.json") { Get-Content "$data\settings.json" -Raw } else { '' }
+          Check 'settings carried across' ($settings -match 'KEEPME') $settings
+          $installed = if (Test-Path "$data\installed.json") { Get-Content "$data\installed.json" -Raw } else { '' }
+          Check 'other app record kept' ($installed -match 'video-assets') 'video-assets record'
+          Check 'dead old hub record dropped' ($installed -notmatch 'appshub') 'no appshub key'
+          Check 'old hub pointer dropped' (-not (Test-Path "$data\pointers\appshub.txt")) 'pointers\appshub.txt'
+          Check 'other app pointer kept' (Test-Path "$data\pointers\video-assets.txt") 'pointers\video-assets.txt'
 
           $runtime = @(Get-AppxPackage -Name 'Microsoft.WindowsAppRuntime.2*' | Where-Object { [version]$_.Version -ge [version]'2.7.0.0' -and $_.Status -eq 'Ok' })
           Check 'windows app runtime 2.7 present' ($runtime.Count -ge 1) (($runtime | ForEach-Object { "$($_.Name) $($_.Version)" }) -join '; ')
@@ -99,11 +107,18 @@ jobs:
           "NEW_EXE=$newExePath" | Out-File -Append $env:GITHUB_ENV
           Write-Host "checks failed: $fail"
           "MIGRATE_FAIL=$fail" | Out-File -Append $env:GITHUB_ENV
+          $global:LASTEXITCODE = 0
 
       - name: Open it and see what it does
+        if: always()
         shell: pwsh
         run: |
           $exe = $env:NEW_EXE
+          if (-not $exe -or -not (Test-Path $exe)) { Write-Host 'no exe to open'; exit 0 }
+          # The setup leaves its own elevated helper running, and that helper holds the single
+          # instance lock. End it first, or the copy I start here exits on purpose.
+          Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
           $p = Start-Process -FilePath $exe -PassThru
           Start-Sleep -Seconds 45
           $alive = -not $p.HasExited
@@ -125,6 +140,15 @@ jobs:
             Write-Host "FATAL lines: $($fatal.Count)"
           } else { Write-Host "no hub.log written" }
 
+          $log = "$data\logs\hub.log"
+          $text = if (Test-Path $log) { Get-Content $log -Raw } else { '' }
+          Write-Host "log has OnLaunched: $($text -match 'OnLaunched')"
+          Write-Host "log has a window line: $($text -match 'creating the window')"
+          Write-Host "log has FATAL: $($text -match 'FATAL')"
+          Write-Host "log says the shared UI attached: $($text -match 'shared UI')"
+          $catalog = Select-String -Path $log -Pattern 'listed by the catalog' -SimpleMatch -ErrorAction SilentlyContinue
+          Write-Host "catalog-only rows offered: $($catalog.Count)"
+          if ($catalog) { $catalog | ForEach-Object { Write-Host $_.Line } }
           "ALIVE=$alive" | Out-File -Append $env:GITHUB_ENV
           "TITLE=$title" | Out-File -Append $env:GITHUB_ENV
           if ($alive) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
@@ -135,8 +159,12 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path out | Out-Null
           Copy-Item C:\setup.log out\setup.log -ErrorAction SilentlyContinue
-          Copy-Item "$env:LOCALAPPDATA\MatboHub" out\MatboHub -Recurse -ErrorAction SilentlyContinue
-          Copy-Item "$env:LOCALAPPDATA\AppsHub" out\AppsHub -Recurse -ErrorAction SilentlyContinue
+          $data = Join-Path $env:LOCALAPPDATA 'MatboHub'
+          New-Item -ItemType Directory -Force -Path out\MatboHub,out\MatboHub\logs,out\MatboHub\pointers | Out-Null
+          Copy-Item "$data\settings.json" out\MatboHub\ -ErrorAction SilentlyContinue
+          Copy-Item "$data\installed.json" out\MatboHub\ -ErrorAction SilentlyContinue
+          Copy-Item "$data\pointers\*" out\MatboHub\pointers\ -ErrorAction SilentlyContinue
+          Copy-Item "$data\logs\*" out\MatboHub\logs\ -ErrorAction SilentlyContinue
           Get-ChildItem 'C:\Program Files\AppsHub' -Recurse -ErrorAction SilentlyContinue | Select-Object FullName | Out-File out\program-files-appshub.txt
           Get-ChildItem 'C:\Program Files\MatboHub' -Recurse -ErrorAction SilentlyContinue | Select-Object FullName | Out-File out\program-files-matbohub.txt
 
