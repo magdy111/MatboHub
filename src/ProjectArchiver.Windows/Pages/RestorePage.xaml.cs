@@ -65,8 +65,9 @@ public sealed partial class RestorePage : Page
         {
             ArchiveList.Children.Add(new TextBlock
             {
-                Text = Words.T("notChosen"),
+                Text = Words.T("archNone"),
                 Style = (Style)Application.Current.Resources["CaptionText"],
+                TextWrapping = TextWrapping.Wrap,
             });
             return;
         }
@@ -80,14 +81,60 @@ public sealed partial class RestorePage : Page
                 HorizontalContentAlignment = HorizontalAlignment.Left,
                 Content = Path.GetFileName(path) + "   ·   " + Path.GetDirectoryName(path),
             };
-            button.Click += (_, _) =>
-            {
-                _archive = path;
-                _password = null;
-                ArchiveValue.Text = path;
-            };
+            button.Click += async (_, _) => await SelectArchiveAsync(path);
             ArchiveList.Children.Add(button);
         }
+    }
+
+    /// <summary>
+    /// One place that an archive gets chosen, from the list or from the picker, so the summary
+    /// line is read every time and never goes stale beside a new archive.
+    /// </summary>
+    private async Task SelectArchiveAsync(string path)
+    {
+        _archive = path;
+        _password = null;
+        ArchiveValue.Text = path;
+        OpenButton.Visibility = Visibility.Collapsed;
+        await LoadArchiveInfoAsync(path);
+    }
+
+    /// <summary>
+    /// What is inside the archive, in the same line the old window showed: the project it
+    /// carries, how many files, and how big. An encrypted archive is not opened to find that out;
+    /// it says so instead, because the password is asked for at restore time and nowhere else.
+    /// </summary>
+    private async Task LoadArchiveInfoAsync(string path)
+    {
+        try
+        {
+            if (EncryptedArchive.IsEncrypted(path))
+            {
+                ArchiveInfo.Text = Words.T("encryptedNote");
+                ArchiveInfo.Visibility = Visibility.Visible;
+                return;
+            }
+
+            var manifest = await Task.Run(() => ArchiveEngine.ReadManifestAsync(path));
+            var bytes = manifest.Media.Sum(m => m.Size);
+            ArchiveInfo.Text = Path.GetFileNameWithoutExtension(manifest.Project) + "  ·  " +
+                               Words.T("files") + " " + manifest.Media.Count + "  ·  " + Bytes(bytes);
+            ArchiveInfo.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex)
+        {
+            ArchiveInfo.Text = Words.T("archiveBad");
+            ArchiveInfo.Visibility = Visibility.Visible;
+            AppLog.Warn("restore: the archive could not be read for its summary (" + ex.Message + ")");
+        }
+    }
+
+    private static string Bytes(long bytes)
+    {
+        if (bytes >= 1_000_000_000) return (bytes / 1_000_000_000.0).ToString("0.0") + " GB";
+        if (bytes >= 1_000_000) return (bytes / 1_000_000.0).ToString("0.0") + " MB";
+        if (bytes >= 1_000) return (bytes / 1_000.0).ToString("0") + " KB";
+        return bytes + " B";
     }
 
     private async void ChooseArchive_Click(object sender, RoutedEventArgs e)
@@ -102,9 +149,7 @@ public sealed partial class RestorePage : Page
             var file = await picker.PickSingleFileAsync();
             if (file == null) return;
 
-            _archive = file.Path;
-            _password = null;
-            ArchiveValue.Text = file.Path;
+            await SelectArchiveAsync(file.Path);
         }
         catch (Exception ex)
         {
@@ -208,6 +253,18 @@ public sealed partial class RestorePage : Page
                 result.Written, result.MediaFolder);
             Remember();
             Notify.Restored(result.Written, result.MediaFolder ?? "");
+
+            // Files the engine could not follow are named as a count, the way the old window
+            // named them, instead of vanishing into the report.
+            if (result.NotFollowed.Count > 0)
+            {
+                NotFollowedNote.Text = Words.T("notFollowedNote", result.NotFollowed.Count);
+                NotFollowedNote.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                NotFollowedNote.Visibility = Visibility.Collapsed;
+            }
 
             // The restored project is the thing he actually wants to open next.
             _restored = result.Project;
@@ -369,5 +426,17 @@ public sealed partial class RestorePage : Page
         {
             AppLog.Warn("restore: could not save the archive list (" + ex.Message + ")");
         }
+    }
+
+    /// <summary>
+    /// Puts the page in the state a real restore would leave it in, for the capture pass only:
+    /// an archive chosen and a folder beside it, so the picture shows the summary line and the
+    /// buttons in their working state rather than the empty one.
+    /// </summary>
+    public async Task CaptureLoadAsync(string archivePath, string folderPath)
+    {
+        await SelectArchiveAsync(archivePath);
+        _folder = folderPath;
+        FolderValue.Text = folderPath;
     }
 }

@@ -28,9 +28,15 @@ public sealed partial class SettingsPage : Page
         LogToggle.Header = Words.T("log");
         ReportToggle.Header = Words.T("autoReport");
         AboutHeading.Text = Words.T("about");
-        AboutText.Text = Words.Rtl
-            ? "أرشيف المشاريع يأخذ المشروع مع الوسائط التي يستخدمها فقط، ويعيده إلى مجلد جديد عند الحاجة، دون أن يمسّ الأصل."
-            : "Project Archiver takes a project with the media it uses, and puts it back together in a new folder when it is needed, without touching the original.";
+        AboutText.Text = Words.T("aboutBlurb");
+        FormatsHeading.Text = Words.T("aboutFormats");
+        FormatsText.Text = string.Join("\n\n", new[]
+        {
+            Words.T("vPrproj"),
+            Words.T("vAep"),
+            Words.T("vAepx"),
+            Words.T("vDrp"),
+        });
         VersionText.Text = Words.T("version") + " " + App.Version;
         WhereText.Text = AppLog.DataDirectory;
     }

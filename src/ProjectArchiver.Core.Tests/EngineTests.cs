@@ -136,4 +136,45 @@ public class EngineTests
             : Array.Empty<string>();
         Assert.Empty(leftovers);
     }
+
+    /// <summary>
+    /// The window offers three compression steps, so all three have to be real: each one is
+    /// archived, verified, restored, and its media compared with the source.
+    /// </summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(6)]
+    [InlineData(9)]
+    public async Task Every_compression_step_round_trips_the_same_files(int level)
+    {
+        var root = Fixtures.NewFolder();
+        var sample = SampleProject.Make(Path.Combine(root, "src"), clips: 6, unused: 1, missing: 1);
+
+        var zip = Path.Combine(root, $"out-{level}.zip");
+        var archive = await ArchiveEngine.ArchiveAsync(sample.Project, zip, level);
+        Assert.Equal(level, archive.Level);
+        Assert.Equal(6, archive.Files);
+        Assert.True(archive.Verified!.Ok);
+
+        var dest = Path.Combine(root, $"restored-{level}");
+        var restore = await ArchiveEngine.RestoreAsync(zip, dest);
+        Assert.Equal("done", restore.Status);
+        Assert.Equal(6, restore.Written);
+
+        var restored = Directory.GetFiles(dest, "*", SearchOption.AllDirectories)
+            .Where(f => !f.EndsWith(".prproj", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var media = restored.Where(f => Path.GetFileName(f) != "Media-map.txt").ToList();
+        Assert.Equal(6, media.Count);
+        foreach (var path in sample.Used)
+        {
+            var name = Path.GetFileName(path);
+            var match = media.FirstOrDefault(f => Path.GetFileName(f) == name);
+            Assert.True(match != null, name + " was not restored");
+            Assert.Equal(new FileInfo(path).Length, new FileInfo(match!).Length);
+        }
+
+        // The report that names what was missing travels with the archive at every level.
+        Assert.Contains(restored, f => Path.GetFileName(f) == "Media-map.txt");
+    }
 }

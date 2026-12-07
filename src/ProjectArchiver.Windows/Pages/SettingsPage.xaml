@@ -20,6 +20,11 @@
                 <StackPanel Spacing="6">
                     <TextBlock x:Name="AboutHeading" Style="{StaticResource CardHeadingText}" />
                     <TextBlock x:Name="AboutText" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                    <!-- The per-format statements the old window showed. They are the honest ones:
+                         each says exactly what was tried and what was never opened. -->
+                    <TextBlock x:Name="FormatsHeading" Style="{StaticResource CardHeadingText}"
+                               Margin="0,10,0,0" />
+                    <TextBlock x:Name="FormatsText" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                     <TextBlock x:Name="VersionText" Style="{StaticResource CaptionText}" />
                     <TextBlock x:Name="WhereText" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                 </StackPanel>

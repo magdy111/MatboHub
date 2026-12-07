@@ -1,0 +1,189 @@
+name: package-project-archiver-windows
+
+# Builds the Windows app into something that can be run, and photographs its own pages.
+#
+# No tag, no release, no installer: this produces a folder with ProjectArchiver.exe that he can
+# open on his own machine, plus a picture of every page so the layout is checked before anyone
+# looks at it. The app is framework-dependent on the Windows App Runtime, the same one the Hub's
+# installer already puts on his machine, so nothing extra is bundled.
+
+on:
+  push:
+    branches:
+      - 'project-archiver-windows'
+    paths:
+      - 'src/ProjectArchiver.Core/**'
+      - 'src/ProjectArchiver.Windows/**'
+      - '.github/workflows/package-project-archiver-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Restore
+        shell: pwsh
+        run: |
+          dotnet restore src/ProjectArchiver.Core.Tests/ProjectArchiver.Core.Tests.csproj
+          dotnet restore src/ProjectArchiver.Windows/ProjectArchiver.Windows.csproj
+
+      # The key the log worker checks is a credential and is not in the repository. It is written
+      # into the build here, from the Actions secret, and it never reaches a log or an artifact.
+      # A build nobody gave a key to would send nothing and say "no_key" in the log, so this step
+      # fails loudly instead.
+      - name: The report key
+        shell: pwsh
+        env:
+          REPORT_KEY: ${{ secrets.REPORT_KEY }}
+        run: |
+          if (-not $env:REPORT_KEY) {
+            Write-Error 'The REPORT_KEY secret is not set, so this build would silently send no reports. Set it before packaging.'
+            exit 1
+          }
+
+          $body = @'
+namespace ProjectArchiver.Core;
+
+/// <summary>
+/// The key the log worker checks on a report. Written by the packaging workflow from the
+/// REPORT_KEY secret before the build; never in the repository.
+/// </summary>
+internal static class ReportKeyValue
+{
+    internal const string Key = "__KEY__";
+}
+'@ -replace '__KEY__', $env:REPORT_KEY
+
+          Set-Content -Path 'src/ProjectArchiver.Core/Diagnostics/ReportKey.g.cs' -Value $body -Encoding utf8
+          Write-Host "report key written for this build ($($env:REPORT_KEY.Length) characters)"
+
+      - name: Build the window
+        shell: pwsh
+        run: dotnet build src/ProjectArchiver.Windows/ProjectArchiver.Windows.csproj -c Release --no-restore 2>&1 | Tee-Object -FilePath window-build.log
+
+      - name: Test the engine
+        shell: pwsh
+        run: dotnet test src/ProjectArchiver.Core.Tests/ProjectArchiver.Core.Tests.csproj -c Release --no-restore --logger "console;verbosity=normal"
+
+      - name: Publish (win-x64, framework-dependent)
+        shell: pwsh
+        run: |
+          dotnet publish src/ProjectArchiver.Windows/ProjectArchiver.Windows.csproj -c Release -o publish 2>&1 | Tee-Object -FilePath publish.log
+
+      # The bootstrap is what lets an unpackaged app find the runtime, so it has to be in the
+      # folder. Microsoft.WindowsAppRuntime.dll in it would mean the runtime was bundled, which
+      # is the 120 MB this build is not supposed to carry.
+      - name: Check the output is complete
+        shell: pwsh
+        run: |
+          $missing = @()
+          if (-not (Test-Path 'publish/ProjectArchiver.exe')) { $missing += 'ProjectArchiver.exe' }
+          if (-not (Get-ChildItem publish -Filter 'Microsoft.WindowsAppRuntime.Bootstrap*')) { $missing += 'Microsoft.WindowsAppRuntime.Bootstrap*' }
+          if (-not (Test-Path 'publish/ProjectArchiver.Core.dll')) { $missing += 'ProjectArchiver.Core.dll' }
+          if (Test-Path 'publish/Microsoft.WindowsAppRuntime.dll') {
+            Write-Error 'Microsoft.WindowsAppRuntime.dll is in the output, so this is a self-contained build and not the framework-dependent one this is meant to be'
+          }
+          if ($missing.Count -gt 0) {
+            Write-Error "The published folder is incomplete: $($missing -join ', ')"
+          }
+          Write-Host "publish: $((Get-ChildItem publish -Recurse -File).Count) files, $([math]::Round((Get-ChildItem publish -Recurse -File | Measure-Object Length -Sum).Sum / 1MB, 1)) MB"
+
+      # The app is framework-dependent, so the runner has to have the same runtime his machine
+      # gets from the Hub's installer before anything can be opened.
+      - name: Install the Windows App Runtime
+        shell: pwsh
+        run: |
+          $war = Join-Path $env:RUNNER_TEMP 'WindowsAppRuntimeInstall-x64.exe'
+          Invoke-WebRequest -Uri 'https://aka.ms/windowsappsdk/2.7/2.7.0/windowsappruntimeinstall-x64.exe' -OutFile $war -UseBasicParsing -TimeoutSec 300
+          $p = Start-Process $war -ArgumentList '--quiet' -Wait -PassThru
+          Write-Host "windows app runtime installer exited $($p.ExitCode)"
+
+      # A green build says the XAML compiles. It says nothing about whether a page looks right,
+      # so the app photographs its own three pages in both languages and exits with the number
+      # of pages it could not draw.
+      - name: Capture the pages
+        shell: pwsh
+        timeout-minutes: 12
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'capture'
+          New-Item -ItemType Directory -Force $out | Out-Null
+
+          Get-Process ProjectArchiver -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+
+          $exe = Join-Path $PWD 'publish/ProjectArchiver.exe'
+          if (-not (Test-Path $exe)) { Write-Error 'publish/ProjectArchiver.exe is missing, so nothing can be rendered'; exit 1 }
+
+          Write-Host "capture: commit $(git rev-parse --short HEAD)"
+          $p = Start-Process -FilePath $exe -ArgumentList '--capture', $out -PassThru
+          if (-not $p.WaitForExit(300000)) {
+            Write-Host 'capture did not finish in five minutes, stopping it'
+            try { $p.Kill() } catch { }
+          }
+          Write-Host "capture exited $($p.ExitCode)"
+
+          $log = Join-Path $env:LOCALAPPDATA 'ProjectArchiver\logs\archiver.log'
+          if (Test-Path $log) { Copy-Item $log (Join-Path $out 'archiver.log') -Force }
+
+          Get-ChildItem $out -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  $($_.Name)  $($_.Length) bytes" }
+
+          $png = @(Get-ChildItem $out -Filter *.png -ErrorAction SilentlyContinue)
+          if ($png.Count -eq 0) {
+            if (Test-Path $log) { Get-Content $log -Tail 60 }
+            Write-Error 'The app rendered no page, so there is nothing to look at'
+            exit 1
+          }
+          if ($p.ExitCode -ne 0) {
+            Write-Error "The capture pass failed: $($p.ExitCode) page(s) were not drawn"
+            exit 1
+          }
+          Write-Host "capture: $($png.Count) picture(s) rendered"
+
+      - name: Zip the app
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path 'src/ProjectArchiver.Windows/ProjectArchiver.Windows.csproj' -Pattern '<Version>([^<]+)</Version>').Matches[0].Groups[1].Value
+          $sha = (git rev-parse --short HEAD)
+          $name = "ProjectArchiver-$version-win-x64-$sha.zip"
+          Compress-Archive -Path 'publish/*' -DestinationPath $name -Force
+          "zip=$name" >> $env:GITHUB_OUTPUT
+          Write-Host "zip: $name ($([math]::Round((Get-Item $name).Length / 1MB, 1)) MB)"
+        id: zip
+
+      - name: Upload the app
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-archiver-win-x64
+          path: ${{ steps.zip.outputs.zip }}
+          if-no-files-found: error
+
+      - name: Upload the page pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-archiver-pages
+          path: ${{ runner.temp }}/capture
+          if-no-files-found: warn
+
+      - name: Keep the build logs if anything failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-archiver-build-logs
+          path: |
+            window-build.log
+            publish.log

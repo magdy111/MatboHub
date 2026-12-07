@@ -36,6 +36,10 @@
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
                         <TextBlock x:Name="ArchiveLabel" Style="{StaticResource CaptionText}" />
                         <TextBlock x:Name="ArchiveValue" Style="{StaticResource BodyText}" TextTrimming="CharacterEllipsis" />
+                        <!-- What is inside it, the way the old window said so as soon as an archive
+                             was chosen: the project it carries, how many files, and how big. -->
+                        <TextBlock x:Name="ArchiveInfo" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                   Foreground="{StaticResource MutedBrush}" Visibility="Collapsed" />
                     </StackPanel>
                 </Grid>
             </Border>
@@ -61,6 +65,8 @@
 
             <ProgressBar x:Name="Bar" Minimum="0" Maximum="100" Visibility="Collapsed" />
             <TextBlock x:Name="StatusText" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+            <TextBlock x:Name="NotFollowedNote" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                       Foreground="{StaticResource TapeBrush}" Visibility="Collapsed" />
 
             <StackPanel Orientation="Horizontal" Spacing="10">
                 <Button x:Name="StartButton" Style="{StaticResource PrimaryButtonStyle}" Click="Start_Click" />

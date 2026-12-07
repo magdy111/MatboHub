@@ -45,15 +45,25 @@ public partial class App : Application
 
         AppLog.Init(Version);
         AppLog.Info("app started");
-        Notify.Register();
 
-        // The tray icon is optional: if Windows refuses it the app still runs and X still ends it.
-        TrayIcon.Start();
+        // A capture run is the app photographing itself for the build, not a person using it:
+        // no tray icon and no notification registration, because neither belongs on a build
+        // machine and both would outlive the run.
+        CaptureMode.Parse(Environment.GetCommandLineArgs());
+        if (!CaptureMode.Requested)
+        {
+            Notify.Register();
+
+            // The tray icon is optional: if Windows refuses it the app still runs and X still ends it.
+            TrayIcon.Start();
+        }
 
         Words.Lang = AppLog.CurrentSettings().Lang == "en" ? "en" : "ar";
 
         Shell = new MainWindow();
         Shell.Activate();
+
+        if (CaptureMode.Requested) _ = CaptureMode.RunAsync(Shell);
     }
 
     public static void Quit()

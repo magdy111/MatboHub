@@ -18,6 +18,45 @@
                 </StackPanel>
             </StackPanel>
 
+            <!-- The drop target the old window had. It is also a button: the same rectangle takes a
+                 dragged file or opens the picker, so a person who does not know they can drag is not
+                 stopped by a rectangle that only looks like a target. -->
+            <Border x:Name="DropZone" AllowDrop="True" Background="{StaticResource GlassRowBrush}"
+                    BorderBrush="{StaticResource HairlineStrongBrush}" BorderThickness="1" CornerRadius="12"
+                    Padding="18,16" DragEnter="DropZone_DragOver" DragOver="DropZone_DragOver"
+                    DragLeave="DropZone_DragLeave" Drop="DropZone_Drop" Tapped="DropZone_Tapped">
+                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+                    <FontIcon Glyph="&#xE896;" FontSize="16" Foreground="{StaticResource MutedBrush}" />
+                    <TextBlock x:Name="DropText" Style="{StaticResource BodyText}" TextWrapping="Wrap"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource RowStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="ChooseProjectButton" Grid.Column="0" Style="{StaticResource SecondaryButtonStyle}"
+                            Click="ChooseProject_Click" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                        <TextBlock x:Name="ProjectLabel" Style="{StaticResource CaptionText}" />
+                        <TextBlock x:Name="ProjectValue" Style="{StaticResource BodyText}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <Border x:Name="BetaBadge" Grid.Column="2" VerticalAlignment="Center" CornerRadius="6"
+                            Background="{StaticResource AccentSoftBrush}" BorderBrush="{StaticResource HairlineBrush}"
+                            BorderThickness="1" Padding="7,2" Visibility="Collapsed">
+                        <TextBlock x:Name="BetaText" Style="{StaticResource CaptionText}"
+                                   Foreground="{StaticResource TextBrush}" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <TextBlock x:Name="BetaLine" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                       Foreground="{StaticResource TapeBrush}" Visibility="Collapsed" />
+
             <Border Style="{StaticResource CardStyle}">
                 <StackPanel Spacing="12">
                     <TextBlock x:Name="BeforeHeading" Style="{StaticResource CardHeadingText}" />
@@ -52,23 +91,39 @@
                             <TextBlock x:Name="EstimateValue" Style="{StaticResource BodyText}" Text="—" />
                         </StackPanel>
                     </Grid>
+
+                    <TextBlock x:Name="FoundHeading" Style="{StaticResource CardHeadingText}" Visibility="Collapsed" />
+                    <StackPanel x:Name="FileList" Spacing="2" />
+                    <TextBlock x:Name="ScanNotes" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                               Visibility="Collapsed" />
+
+                    <CheckBox x:Name="VerifyCheck" IsChecked="True" Click="Verify_Click" />
+                    <TextBlock x:Name="KeepMissNote" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource RowStyle}">
-                <Grid ColumnSpacing="12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Button x:Name="ChooseProjectButton" Grid.Column="0" Style="{StaticResource SecondaryButtonStyle}"
-                            Click="ChooseProject_Click" />
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                        <TextBlock x:Name="ProjectLabel" Style="{StaticResource CaptionText}" />
-                        <TextBlock x:Name="ProjectValue" Style="{StaticResource BodyText}" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                </Grid>
+            <!-- The three compression steps the old window offered. The engine takes a level, so
+                 this is the same choice carried to the same place it always went. -->
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="8">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="CompLabel" Grid.Column="0" Style="{StaticResource BodyText}"
+                                   VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                            <ToggleButton x:Name="LevelStore" Tag="0" Click="Level_Click" CornerRadius="8"
+                                          Padding="14,6" />
+                            <ToggleButton x:Name="LevelBalanced" Tag="6" Click="Level_Click" CornerRadius="8"
+                                          Padding="14,6" />
+                            <ToggleButton x:Name="LevelSmallest" Tag="9" Click="Level_Click" CornerRadius="8"
+                                          Padding="14,6" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock x:Name="CompNote" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                </StackPanel>
             </Border>
 
             <Border Style="{StaticResource RowStyle}">

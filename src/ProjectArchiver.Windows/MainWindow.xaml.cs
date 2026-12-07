@@ -172,4 +172,44 @@ public sealed partial class MainWindow : Window
         var current = ContentFrame.CurrentSourcePageType;
         ContentFrame.Navigate(current, null, new Microsoft.UI.Xaml.Media.Animation.SuppressNavigationTransitionInfo());
     }
+
+    // ---------- the capture pass ----------
+
+    /// <summary>The page that is showing, so the capture pass can put it into a real state.</summary>
+    public object? CurrentPage => ContentFrame.Content;
+
+    public void CaptureGo(Type page) => Go(page);
+
+    public void CaptureLanguage(string lang)
+    {
+        Words.Lang = lang;
+        Words.Style(ContentFrame);
+        ApplyWords();
+
+        var current = ContentFrame.CurrentSourcePageType;
+        if (current != null)
+            ContentFrame.Navigate(current, null, new Microsoft.UI.Xaml.Media.Animation.SuppressNavigationTransitionInfo());
+    }
+
+    /// <summary>
+    /// Lays the tree out at the size the pages are designed for. A build machine's desktop is
+    /// small, so the window itself may refuse the size; the tree still gets it, and the picture
+    /// is taken from the tree.
+    /// </summary>
+    public void CaptureSize(int width, int height)
+    {
+        try
+        {
+            RootGrid.Width = width;
+            RootGrid.Height = height;
+            RootGrid.UpdateLayout();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("capture: the tree could not be sized (" + ex.Message + ")");
+        }
+
+        try { AppWindow.Resize(new SizeInt32(width, height)); }
+        catch (Exception ex) { AppLog.Warn("capture: the window could not be sized (" + ex.Message + ")"); }
+    }
 }
