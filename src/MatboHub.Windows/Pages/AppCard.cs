@@ -149,9 +149,7 @@ internal static class AppCard
             TextWrapping = TextWrapping.NoWrap,
             TextTrimming = TextTrimming.CharacterEllipsis,
             MaxLines = 1,
-            Foreground = shelf
-                ? (Brush)new SolidColorBrush(Palette.TextSoft)
-                : null
+            Foreground = new SolidColorBrush(Palette.TextSoft)
         });
         text.Children.Add(new TextBlock
         {
@@ -165,9 +163,7 @@ internal static class AppCard
             TextWrapping = TextWrapping.NoWrap,
             TextTrimming = TextTrimming.CharacterEllipsis,
             MaxLines = 1,
-            Foreground = shelf
-                ? (Brush)new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xD8, 0xD4, 0xCE))
-                : null
+            Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xD8, 0xD4, 0xCE))
         });
         Grid.SetColumn(text, 1);
         grid.Children.Add(text);
