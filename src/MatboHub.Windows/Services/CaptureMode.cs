@@ -62,6 +62,16 @@ public static class CaptureMode
             Directory.CreateDirectory(folder);
             Log.Info($"Capture: writing the pages to {folder}");
 
+            // With the shared UI the pages live in the web view, so the pass photographs the
+            // web view instead of the XAML tree. A page that cannot be drawn fails the run
+            // here rather than shipping a build nobody has looked at.
+            if (SharedUi.IsUp)
+            {
+                failed += await SharedUiPassAsync(window, folder);
+                Log.Info($"Capture: shared UI pass done, {failed} page(s) failed");
+                return;
+            }
+
             // The size a window opens at on a desktop, then a narrow one where the columns drop.
             window.CaptureSize(1440, 960);
             await SettleAsync(3200);
@@ -487,6 +497,35 @@ public static class CaptureMode
             Log.Warn($"Capture: {name} could not be written ({ex.Message})");
             return 1;
         }
+    }
+
+    /// <summary>
+    /// The shared UI's own pages, in the two languages and on a light palette. Same names the
+    /// XAML pass uses, so a release's pictures are read the same way whatever drew them.
+    /// </summary>
+    private static async Task<int> SharedUiPassAsync(MainWindow window, string folder)
+    {
+        var pages = new (string Name, string Url)[]
+        {
+            ("01-home", "index.html#home"),
+            ("02-apps", "index.html#apps"),
+            ("03-app", "index.html#detail/transfer"),
+            ("04-updates", "index.html#updates"),
+            ("05-themes", "index.html#themes"),
+            ("06-settings", "index.html#settings"),
+            ("07-home-ar", "index.html?lang=ar#home"),
+            ("08-home-paper", "index.html?palette=paper#home"),
+            ("09-apps-ar", "index.html?lang=ar#apps")
+        };
+
+        var failed = 0;
+        foreach (var page in pages)
+        {
+            var path = Path.Combine(folder, _prefix + page.Name + ".png");
+            if (!await SharedUi.CaptureAsync(page.Url, path)) failed++;
+        }
+
+        return failed;
     }
 
     private static async Task<int> ShotAsync(MainWindow window, string folder, string name, Action go, int settle = 2200)

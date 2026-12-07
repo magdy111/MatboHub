@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Web.WebView2.Core;
+using Windows.Storage.Streams;
 
 namespace MatboHub.Services;
 
@@ -100,6 +101,60 @@ public static class SharedUi
             Log.Error("Could not start the shared UI", ex);
             _web = null;
             return false;
+        }
+    }
+
+    /// <summary>True once the web view has loaded the shared UI and is drawing it.</summary>
+    public static bool IsUp => _ready && _web?.CoreWebView2 is not null;
+
+    /// <summary>
+    /// A picture of one page of the shared UI, taken from the web view itself. This is what the
+    /// capture pass uses, so the pictures in a release are the UI that ships rather than the
+    /// XAML Hub behind it, and a run that cannot draw a page fails there instead of shipping.
+    /// </summary>
+    public static async Task<bool> CaptureAsync(string relative, string path)
+    {
+        var core = _web?.CoreWebView2;
+        if (core is null) return false;
+
+        var landed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnDone(object? sender, CoreWebView2NavigationCompletedEventArgs args) => landed.TrySetResult(args.IsSuccess);
+
+        core.NavigationCompleted += OnDone;
+        try
+        {
+            core.Navigate($"https://{Host}/{relative}");
+            await Task.WhenAny(landed.Task, Task.Delay(15000));
+            if (!landed.Task.IsCompletedSuccessfully || !landed.Task.Result)
+            {
+                Log.Warn($"Capture: the shared UI did not reach {relative}");
+                return false;
+            }
+
+            // The page's own work: fonts, the art, the reveal. A picture taken mid-reveal would
+            // be a picture of an animation.
+            await Task.Delay(1400);
+
+            using var buffer = new InMemoryRandomAccessStream();
+            await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, buffer);
+
+            var bytes = new byte[buffer.Size];
+            using var reader = new DataReader(buffer.GetInputStreamAt(0));
+            await reader.LoadAsync((uint)buffer.Size);
+            reader.ReadBytes(bytes);
+
+            File.WriteAllBytes(path, bytes);
+            Log.Info($"Capture: {Path.GetFileName(path)} {bytes.Length} bytes");
+            return bytes.Length > 0;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Capture: {relative} could not be written ({ex.Message})");
+            return false;
+        }
+        finally
+        {
+            core.NavigationCompleted -= OnDone;
         }
     }
 
