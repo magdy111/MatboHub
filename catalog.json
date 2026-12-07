@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-07T13:59:53.798Z",
+  "generated": "2026-12-07T14:19:29.0668212Z",
   "apps": [
     {
       "id": "appshub",
@@ -180,49 +180,20 @@
     },
     {
       "id": "video-assets",
-      "version": "0.1.7",
-      "tag": "video-assets-v0.1.7",
-      "asset": "videoassets-win-x64-0.1.7.zip",
+      "version": "0.1.8",
+      "tag": "video-assets-v0.1.8",
+      "asset": "videoassets-win-x64-0.1.8.zip",
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/video-assets-256.png",
       "screenshots": [
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/video-assets-1-scene.png",
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/video-assets-2-empty.png",
         "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/video-assets-3-notes.png"
       ],
-      "size": 11974167,
-      "sha256": "cb88188ba28dac1aab90300b5ee11938f10692533e2c98ae6c6bf734ecdd42ff",
+      "size": 11978771,
+      "sha256": "e14044c4199dca3a15b6ef2b519a7fbb2b37979666a639cd6bf7ebb0a5a6be5a",
       "prerelease": false,
-      "published": "2026-12-07T13:56:50.2528027Z",
-      "notes": "# 0.1.7\r\n\r\n## English\r\n- Files can be dropped into the app. Drag a picture or a clip from Explorer onto a tile and it is copied into that scene's folder, indexed at once, and the scene's count and grid change in front of you.\r\n- Dropping onto the empty space around the tiles makes a new scene out of what was dropped. A dropped folder gives its own pictures to the scene instead of putting a folder inside a scene.\r\n- Nothing is ever written over. When a name is already in that scene the new file lands beside it as \"name (2)\", and dropping the same file a second time changes nothing at all. The status line says how many arrived, how many were already there, and how many were left out because they are not a picture or a clip.\r\n- A long clip does not hold the window while it copies, and a copy that was cut short never leaves a half file sitting in the scene looking finished.\r\n- A project whose folder was renamed or moved outside the app now says so, names the path it was last read at, and offers to point the app at the folder again. The notes, scripts and favourites stay, because they live with the project and not with the path.\r\n- Removing a project from the list asks first, with Keep it as the answer the Enter key gives.\r\n- A file that was out of sight for one scan, because its folder was renamed away or a drive was asleep, comes back with its favourite and its used mark instead of losing them.\r\n- A clip whose picture could not be made once is tried again later instead of showing no picture until the app is restarted.\r\n- A second copy of a shot counts as the same shot: \"shot copy 2\", or the same name in a different case, is a variant of the shot and not a new one.\r\n- The name offered for an exported list is cleaned, so the save dialog cannot offer a name Windows refuses.\r\n- Reading a very large folder no longer copies the whole list every 200 files, so the grid stays responsive while it works.\r\n\r\n## العربية\r\n- يمكن إفلات الملفات داخل التطبيق. اسحب صورةً أو مقطعًا من مستكشف الملفات وأفلته على بطاقة، فيُنسخ إلى مجلد ذلك المشهد ويُفهرس فورًا، ويتغيّر عدد المشهد وشبكته أمامك.\r\n- الإفلات على المساحة الفارغة حول البطاقات يُنشئ مشهدًا جديدًا مما أفلته. والمجلد الذي تُفلته يعطي صوره للمشهد بدل أن يضع مجلدًا داخل مشهد.\r\n- لا يُكتب فوق شيء أبدًا. إذا كان الاسم موجودًا في المشهد نزل الملف الجديد بجانبه باسم «name (2)»، وإفلات الملف نفسه مرة ثانية لا يغيّر شيئًا. ويقول سطر الحالة كم ملفًا وصل، وكم كان موجودًا، وكم استُبعد لأنه ليس صورة ولا مقطعًا.\r\n- المقطع الطويل لا يُجمّد النافذة أثناء النسخ، والنسخة التي انقطعت لا تترك ملفًا نصف مكتمل في المشهد يبدو منتهيًا.\r\n- المشروع الذي غيّر مجلده اسمه أو نُقل خارج التطبيق يقول ذلك الآن، ويسمّي المسار الذي قُرئ منه آخر مرة، ويعرض توجيه التطبيق إلى المجلد من جديد. تبقى الملاحظات والنصوص والمفضلة، لأنها محفوظة مع المشروع لا مع المسار.\r\n- إزالة مشروع من القائمة تسأل أولًا، و«إبقاؤه» هو الجواب الذي يعطيه مفتاح Enter.\r\n- الملف الذي غاب عن قراءة واحدة، لأن مجلده غيّر اسمه أو لأن قرصًا كان نائمًا، يعود ومعه تفضيله وعلامة استخدامه بدل أن يفقدها.\r\n- المقطع الذي تعذّر إنشاء صورته مرة يُعاد بعد قليل بدل أن يبقى بلا صورة حتى يُعاد تشغيل التطبيق.\r\n- النسخة الثانية من اللقطة تُعدّ اللقطة نفسها: «shot copy 2»، أو الاسم نفسه بحروف مختلفة، نسخة من اللقطة لا لقطة جديدة.\r\n- اسم القائمة المصدَّرة يُنظَّف، فلا تعرض نافذة الحفظ اسمًا يرفضه ويندوز.\r\n- قراءة مجلد ضخم لم تعد تنسخ القائمة كلها كل 200 ملف، فتبقى الشبكة سريعة الاستجابة أثناء العمل.\r\n",
-      "descriptionAr": "لكل مشهد صوره ونصه",
-      "descriptionLongAr": "يفتح مجلد المشروع ويعرض كل مشهد وملفاته بجانب النص والملاحظة، ويحفظ المفضلة، ولا يغيّر شيئًا في مجلدك.",
-      "platforms": [
-        "windows-x64"
-      ],
-      "downloads": {
-        "windows-x64": {
-          "asset": "videoassets-win-x64-0.1.7.zip",
-          "size": 11974167,
-          "sha256": "cb88188ba28dac1aab90300b5ee11938f10692533e2c98ae6c6bf734ecdd42ff",
-          "version": "0.1.7",
-          "tag": "video-assets-v0.1.7",
-          "published": "2026-12-07T13:56:47Z",
-          "notes": "- Files can be dropped into the app. Drag a picture or a clip from Explorer onto a tile and it is copied into that scene's folder, indexed at once, and the scene's count and grid change in front of you.\n- Dropping onto the empty space around the tiles makes a new scene out of what was dropped. A dropped folder gives its own pictures to the scene instead of putting a folder inside a scene.\n- Nothing is ever written over. When a name is already in that scene the new file lands beside it as \"name (2)\", and dropping the same file a second time changes nothing at all. The status line says how many arrived, how many were already there, and how many were left out because they are not a picture or a clip.\n- A long clip does not hold the window while it copies, and a copy that was cut short never leaves a half file sitting in the scene looking finished.\n- A project whose folder was renamed or moved outside the app now says so, names the path it was last read at, and offers to point the app at the folder again. The notes, scripts and favourites stay, because they live with the project and not with the path.\n- Removing a project from the list asks first, with Keep it as the answer the Enter key gives.\n- A file that was out of sight for one scan, because its folder was renamed away or a drive was asleep, comes back with its favourite and its used mark instead of losing them.\n- A clip whose picture could not be made once is tried again later instead of showing no picture until the app is restarted.\n- A second copy of a shot counts as the same shot: \"shot copy 2\", or the same name in a different case, is a variant of the shot and not a new one.\n- The name offered for an exported list is cleaned, so the save dialog cannot offer a name Windows refuses.\n- Reading a very large folder no longer copies the whole list every 200 files, so the grid stays responsive while it works.",
-          "notesAr": "- يمكن إفلات الملفات داخل التطبيق. اسحب صورةً أو مقطعًا من مستكشف الملفات وأفلته على بطاقة، فيُنسخ إلى مجلد ذلك المشهد ويُفهرس فورًا، ويتغيّر عدد المشهد وشبكته أمامك.\n- الإفلات على المساحة الفارغة حول البطاقات يُنشئ مشهدًا جديدًا مما أفلته. والمجلد الذي تُفلته يعطي صوره للمشهد بدل أن يضع مجلدًا داخل مشهد.\n- لا يُكتب فوق شيء أبدًا. إذا كان الاسم موجودًا في المشهد نزل الملف الجديد بجانبه باسم «name (2)»، وإفلات الملف نفسه مرة ثانية لا يغيّر شيئًا. ويقول سطر الحالة كم ملفًا وصل، وكم كان موجودًا، وكم استُبعد لأنه ليس صورة ولا مقطعًا.\n- المقطع الطويل لا يُجمّد النافذة أثناء النسخ، والنسخة التي انقطعت لا تترك ملفًا نصف مكتمل في المشهد يبدو منتهيًا.\n- المشروع الذي غيّر مجلده اسمه أو نُقل خارج التطبيق يقول ذلك الآن، ويسمّي المسار الذي قُرئ منه آخر مرة، ويعرض توجيه التطبيق إلى المجلد من جديد. تبقى الملاحظات والنصوص والمفضلة، لأنها محفوظة مع المشروع لا مع المسار.\n- إزالة مشروع من القائمة تسأل أولًا، و«إبقاؤه» هو الجواب الذي يعطيه مفتاح Enter.\n- الملف الذي غاب عن قراءة واحدة، لأن مجلده غيّر اسمه أو لأن قرصًا كان نائمًا، يعود ومعه تفضيله وعلامة استخدامه بدل أن يفقدها.\n- المقطع الذي تعذّر إنشاء صورته مرة يُعاد بعد قليل بدل أن يبقى بلا صورة حتى يُعاد تشغيل التطبيق.\n- النسخة الثانية من اللقطة تُعدّ اللقطة نفسها: «shot copy 2»، أو الاسم نفسه بحروف مختلفة، نسخة من اللقطة لا لقطة جديدة.\n- اسم القائمة المصدَّرة يُنظَّف، فلا تعرض نافذة الحفظ اسمًا يرفضه ويندوز.\n- قراءة مجلد ضخم لم تعد تنسخ القائمة كلها كل 200 ملف، فتبقى الشبكة سريعة الاستجابة أثناء العمل."
-        }
-      },
-      "publicAsset": "",
-      "publicSize": 0,
-      "publicSha256": "",
-      "notesAr": "- يمكن إفلات الملفات داخل التطبيق. اسحب صورةً أو مقطعًا من مستكشف الملفات وأفلته على بطاقة، فيُنسخ إلى مجلد ذلك المشهد ويُفهرس فورًا، ويتغيّر عدد المشهد وشبكته أمامك.\n- الإفلات على المساحة الفارغة حول البطاقات يُنشئ مشهدًا جديدًا مما أفلته. والمجلد الذي تُفلته يعطي صوره للمشهد بدل أن يضع مجلدًا داخل مشهد.\n- لا يُكتب فوق شيء أبدًا. إذا كان الاسم موجودًا في المشهد نزل الملف الجديد بجانبه باسم «name (2)»، وإفلات الملف نفسه مرة ثانية لا يغيّر شيئًا. ويقول سطر الحالة كم ملفًا وصل، وكم كان موجودًا، وكم استُبعد لأنه ليس صورة ولا مقطعًا.\n- المقطع الطويل لا يُجمّد النافذة أثناء النسخ، والنسخة التي انقطعت لا تترك ملفًا نصف مكتمل في المشهد يبدو منتهيًا.\n- المشروع الذي غيّر مجلده اسمه أو نُقل خارج التطبيق يقول ذلك الآن، ويسمّي المسار الذي قُرئ منه آخر مرة، ويعرض توجيه التطبيق إلى المجلد من جديد. تبقى الملاحظات والنصوص والمفضلة، لأنها محفوظة مع المشروع لا مع المسار.\n- إزالة مشروع من القائمة تسأل أولًا، و«إبقاؤه» هو الجواب الذي يعطيه مفتاح Enter.\n- الملف الذي غاب عن قراءة واحدة، لأن مجلده غيّر اسمه أو لأن قرصًا كان نائمًا، يعود ومعه تفضيله وعلامة استخدامه بدل أن يفقدها.\n- المقطع الذي تعذّر إنشاء صورته مرة يُعاد بعد قليل بدل أن يبقى بلا صورة حتى يُعاد تشغيل التطبيق.\n- النسخة الثانية من اللقطة تُعدّ اللقطة نفسها: «shot copy 2»، أو الاسم نفسه بحروف مختلفة، نسخة من اللقطة لا لقطة جديدة.\n- اسم القائمة المصدَّرة يُنظَّف، فلا تعرض نافذة الحفظ اسمًا يرفضه ويندوز.\n- قراءة مجلد ضخم لم تعد تنسخ القائمة كلها كل 200 ملف، فتبقى الشبكة سريعة الاستجابة أثناء العمل.",
-      "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/video-assets-card.png",
-      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/video-assets-hero.png",
-      "name": "Video Assets",
-      "description": "Scenes, notes, media",
-      "category": "Video",
-      "categoryAr": "فيديو",
-      "glyph": "\\uE714",
-      "dataFolder": "VideoAssets"
+      "published": "2026-12-07T14:19:29.0623133Z",
+      "notes": "# 0.1.8\r\n\r\n## English\r\n- A card now opens big over the page: a picture at its own size with zoom, a clip playing with its transport, the arrows walking the cards of the scene you were looking at, and one button to open the file in its own folder.\r\n\r\n## العربية\r\n- البطاقة تُفتح الآن كبيرة فوق الصفحة: الصورة بحجمها مع التكبير، والمقطع يعمل مع أدواته، والأسهم تنقلك بين بطاقات المشهد الذي كنت تشاهده، وزر واحد يفتح الملف في مجلده.\r\n"
     }
   ]
 }
