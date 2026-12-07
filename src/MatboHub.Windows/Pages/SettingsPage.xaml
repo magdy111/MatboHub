@@ -106,6 +106,16 @@
             </StackPanel>
 
             <StackPanel Spacing="{StaticResource SpaceS}">
+                <TextBlock Tag="loc:log.title" Text="The log" Style="{StaticResource TextTitleStyle}" />
+                <TextBlock x:Name="LogFolderText" Style="{StaticResource TextCaptionStyle}" Opacity="0.75"
+                           TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                <TextBlock Tag="loc:log.hint" TextWrapping="Wrap" Style="{StaticResource TextCaptionStyle}" Opacity="0.75"
+                           Text="Every app writes its own log in that folder while it runs, from its first line to its last. This button puts them all in one file there, for when something goes wrong." />
+                <Button x:Name="SaveLogButton" Tag="loc:log.save" Content="Save one log file" Click="SaveLog_Click" />
+                <InfoBar x:Name="LogBar" IsOpen="False" IsClosable="True" Severity="Informational" />
+            </StackPanel>
+
+            <StackPanel Spacing="{StaticResource SpaceS}">
                 <TextBlock Tag="loc:report.title" Text="Send a report" Style="{StaticResource TextTitleStyle}" />
                 <TextBlock Tag="loc:report.hint" TextWrapping="Wrap" Style="{StaticResource TextCaptionStyle}" Opacity="0.75"
                            Text="Gathers the log of every app, the facts about this machine and the build, and the crash file, into one report. Nothing is sent until you have seen what is inside and pressed Send." />

@@ -264,12 +264,14 @@ public sealed partial class ThemesPage : Page
 
     private void Choose(string id, ThemeSpec spec)
     {
+        Log.Info("Theme: chose " + id);
         ThemeStore.Choose(SettingsStore.Load(), id, "", "");
         App.Main?.ApplyTheme(spec);
     }
 
     private void ChooseAccent(string hex)
     {
+        Log.Info("Theme: accent " + hex);
         var spec = Palette.Spec.Clone();
         var chosen = PaletteMath.AccentAndInk(
             PaletteMath.Parse(hex),
@@ -284,6 +286,7 @@ public sealed partial class ThemesPage : Page
 
     private void ChooseTint(string appId, string seed)
     {
+        Log.Info("Theme: colour of " + appId);
         var id = ThemeStore.TintId(appId, false);
         var spec = ThemeStore.Choose(SettingsStore.Load(), id, seed, appId);
         App.Main?.ApplyTheme(spec);

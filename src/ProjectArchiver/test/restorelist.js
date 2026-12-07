@@ -7,7 +7,7 @@ if(!fs.existsSync(CHROME)){console.log('SKIP: no Chrome at '+CHROME);process.exi
 const {start}=require('../src/server'),mk=require('./make-sample');
 const out=process.env.SHOTS||'';
 (async()=>{
-const t=fs.mkdtempSync(path.join(os.tmpdir(),'pal-'));process.env.LOCALAPPDATA=t;
+const t=fs.mkdtempSync(path.join(os.tmpdir(),'pal-'));process.env.LOCALAPPDATA=t;process.env.PA_LOG_DIR=path.join(t,'Instinct Logs');
 const Log=require('../src/applog');
 const s=mk(path.join(t,'Documentary'),60,77,2);
 for(const p of s.used.slice(0,60))fs.truncateSync(p,(3+Math.floor(Math.random()*7))*1e6);
@@ -52,7 +52,7 @@ await pg.click('#rgo');await new Promise(r=>setTimeout(r,800));
 console.log('after UI press:',await pg.$eval('#rhint',e=>e.textContent),'| rgo disabled:',await pg.$eval('#rgo',e=>e.disabled));
 ok(!(await pg.$eval('#rgo',e=>e.disabled)),'button not left disabled');
 Log.flush();
-const log=fs.readFileSync(path.join(Log.dataDir(),'logs','archiver.log'),'utf8');
+const log=fs.readFileSync(Log.logFile(),'utf8');
 ok(/restore press: no archive chosen|neither archive/.test(log),'rejected press is in the log');
 ok(/refused: restore is already running/.test(log),'server refusal is in the log');
 await b.close();srv.close();process.exit(process.exitCode||0)})().catch(e=>{console.error(e);process.exit(1)});

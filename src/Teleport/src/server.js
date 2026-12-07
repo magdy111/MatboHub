@@ -44,23 +44,26 @@ function start(opts = {}) {
         Log.info(`add: ${(b.paths || []).length} source(s)`);
         return send(res, 200, { id, snapshot: engine.snapshot() });
       }
-      if (u === '/api/dest') { const b = await body(req); engine.setDest(b.dest); return send(res, 200, engine.snapshot()); }
-      if (u === '/api/start') { await engine.start(); return send(res, 200, engine.snapshot()); }
-      if (u === '/api/pause') { engine.pause(); return send(res, 200, engine.snapshot()); }
-      if (u === '/api/resume') { engine.resume(); return send(res, 200, engine.snapshot()); }
-      if (u === '/api/cancel') { await engine.cancel(); return send(res, 200, engine.snapshot()); }
-      if (u === '/api/clear') { const ok = await engine.clear(); return send(res, 200, { ok, snapshot: engine.snapshot() }); }
-      if (u === '/api/retry') { engine.retryFailed(); return send(res, 200, engine.snapshot()); }
-      if (u === '/api/approve') { const b = await body(req); await engine.approve(b.id, b.action); return send(res, 200, engine.snapshot()); }
+      // Every press is written down as it arrives, before the work it asks for starts: a log
+      // that only has the engine's side cannot say what the person asked for.
+      if (u === '/api/dest') { const b = await body(req); Log.info('destination chosen'); engine.setDest(b.dest); return send(res, 200, engine.snapshot()); }
+      if (u === '/api/start') { Log.info('start pressed'); await engine.start(); return send(res, 200, engine.snapshot()); }
+      if (u === '/api/pause') { Log.info('pause pressed'); engine.pause(); return send(res, 200, engine.snapshot()); }
+      if (u === '/api/resume') { Log.info('resume pressed'); engine.resume(); return send(res, 200, engine.snapshot()); }
+      if (u === '/api/cancel') { Log.info('cancel pressed'); await engine.cancel(); return send(res, 200, engine.snapshot()); }
+      if (u === '/api/clear') { Log.info('new job pressed'); const ok = await engine.clear(); return send(res, 200, { ok, snapshot: engine.snapshot() }); }
+      if (u === '/api/retry') { Log.info('retry failed pressed'); engine.retryFailed(); return send(res, 200, engine.snapshot()); }
+      if (u === '/api/approve') { const b = await body(req); Log.info('decision: ' + String(b.action || 'none')); await engine.approve(b.id, b.action); return send(res, 200, engine.snapshot()); }
       if (u === '/api/settings') {
         const b = await body(req);
         const s = b.set ? Log.setSettings(b.set) : Log.settings();
         engine.parallel = s.parallel; engine.verify = s.verify;
         if (b.set && 'pasteHook' in b.set && opts.pasteHook) opts.pasteHook.setEnabled(!!b.set.pasteHook);
+        if (b.set) Log.info('settings changed: ' + Object.keys(b.set).join(', '));
         if (b.set && 'lang' in b.set && opts.onSettings) { try { opts.onSettings(); } catch {} }
         const hookState = opts.pasteHook ? opts.pasteHook.status() : { installed: false };
         const pasteState = !s.pasteHook ? 'off' : (hookState.installed ? 'on' : 'unavailable');
-        return send(res, 200, Object.assign(s, { pasteState, logFile: path.join(Log.dataDir(), 'logs', 'transfer.log'), dataDir: Log.dataDir() }));
+        return send(res, 200, Object.assign(s, { pasteState, logFile: Log.logFile(), dataDir: Log.dataDir() }));
       }
       if (u === '/api/reveal') { const b = await body(req); if (opts.reveal) opts.reveal(b.path); return send(res, 200, { ok: true }); }
       if (u === '/api/menu') { const b = await body(req); const r = opts.menu ? await opts.menu(!!b.on) : { ok: false }; return send(res, 200, r); }

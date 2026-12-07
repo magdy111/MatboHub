@@ -2,7 +2,7 @@
 
 Contract: `hub.silent.v1`. One line per path that could fail while nothing was written anywhere.
 Each line names the behaviour, not a file, so a shell with a different layout can be measured
-against it. `Writes` is what the Mac shell now writes to `~/Library/Logs/MatboHub/hub.log`
+against it. `Writes` is what the Mac shell now writes to `~/Documents/Instinct Logs/hub.log`
 (`yyyy-MM-dd HH:mm:ss [LEVEL] message`), or where it goes when the log itself is the thing that
 failed.
 

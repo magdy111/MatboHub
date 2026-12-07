@@ -227,15 +227,38 @@ public static class FullReport
         }
     }
 
-    /// <summary>Every app's own log, in the place that app writes it.</summary>
+    /// <summary>
+    /// Every app's own log, from the folder they all write to (Documents\Instinct Logs). A build
+    /// that still writes in the app's own folder is read from there when that file is the newer
+    /// one, so a report carries the log whichever version wrote it.
+    /// </summary>
     private static IEnumerable<(string Label, string Path, int Lines)> Sources()
     {
+        var shared = Log.SharedDirectory;
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
         yield return ("Hub log", Log.LogFile, HubLines);
-        yield return ("Transfer log", Path.Combine(local, "Teleport", "logs", "transfer.log"), AppLines);
-        yield return ("Project Archiver log", Path.Combine(local, "ProjectArchiver", "logs", "archiver.log"), AppLines);
-        yield return ("Video Assets log", Path.Combine(local, "VideoAssets", "logs", "video-assets.log"), AppLines);
+        yield return ("Transfer log", Newest(Path.Combine(shared, "transfer.log"), Path.Combine(local, "Teleport", "logs", "transfer.log")), AppLines);
+        yield return ("Project Archiver log", Newest(Path.Combine(shared, "archiver.log"), Path.Combine(local, "ProjectArchiver", "logs", "archiver.log")), AppLines);
+        yield return ("Video Assets log", Newest(Path.Combine(shared, "video-assets.log"), Path.Combine(local, "VideoAssets", "logs", "video-assets.log")), AppLines);
+    }
+
+    /// <summary>The shared folder's copy, unless the app's own folder holds a newer one.</summary>
+    private static string Newest(string shared, string own)
+    {
+        try
+        {
+            if (File.Exists(shared) && File.Exists(own))
+            {
+                return File.GetLastWriteTimeUtc(shared) >= File.GetLastWriteTimeUtc(own) ? shared : own;
+            }
+        }
+        catch (Exception)
+        {
+            // whichever exists
+        }
+
+        return File.Exists(shared) ? shared : own;
     }
 
     /// <summary>The last lines of a file, already cleaned. A missing file is not a failure.</summary>

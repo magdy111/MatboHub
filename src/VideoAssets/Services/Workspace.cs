@@ -154,6 +154,7 @@ public static class Workspace
 
         Settings.CurrentId = id;
         Save();
+        Log.Info("Workspace: a project was opened, " + existing.Name);
 
         var index = IndexService.Load(id) ?? new ProjectIndex
         {
@@ -201,6 +202,7 @@ public static class Workspace
         if (project is null) return;
 
         _scan?.Cancel(); // the walk belongs to the project leaving the screen
+        Log.Info("Workspace: switched to " + project.Name);
         Settings.CurrentId = id;
         Current = IndexService.Load(id) ?? new ProjectIndex { Id = id, Name = project.Name, Folder = project.Folder };
         Save();
@@ -229,6 +231,7 @@ public static class Workspace
     public static void Remove(string id)
     {
         var leaving = Current is not null && Current.Id == id ? Current : null;
+        Log.Info("Workspace: a project was taken off the list");
         Settings.Projects.RemoveAll(p => p.Id == id);
 
         if (Settings.CurrentId == id)
@@ -262,6 +265,7 @@ public static class Workspace
             Busy = true;
         }
         SetStatus("Reading the folder\u2026");
+        Log.Info("Index: reading the folder again");
 
         _scan?.Cancel();
         _scan = new CancellationTokenSource();

@@ -561,6 +561,9 @@ public sealed partial class MainWindow : Window
     {
         if (sender is FrameworkElement element && element.Tag is string tag)
         {
+            // The log says where the person went, so a page that fails to open can be told
+            // apart from one that was never asked for.
+            Log.Info("Page: " + tag);
             Navigate(tag);
         }
     }
@@ -1160,6 +1163,7 @@ public sealed partial class MainWindow : Window
     /// </summary>
     private void OnLanguageChanged()
     {
+        Log.Info("Language: switched to " + (Localization.IsArabic ? "Arabic" : "English"));
         ApplyLanguage();
 
         if (ContentFrame.CurrentSourcePageType == typeof(AppDetailPage) && !string.IsNullOrEmpty(App.LastDetailId))

@@ -1,9 +1,9 @@
 import Foundation
 
 /// The one log, as `docs/log-contract.md` (hub.log.v1) fixes it: one line per event,
-/// `yyyy-MM-dd HH:mm:ss [LEVEL] message`, at `~/Library/Logs/MatboHub/hub.log`, rotated by
-/// size and never cut mid-line. This is the file a report is built from, and the same file
-/// the Windows shell writes on its side.
+/// `yyyy-MM-dd HH:mm:ss [LEVEL] message`, at `~/Documents/Instinct Logs/hub.log`, rotated by
+/// size and never cut mid-line. This is the file a report is built from, and the same folder
+/// the Windows shell writes its own log in, so one folder holds the whole family's logs.
 enum Log {
     /// Rotate at half a megabyte. A report carries the last 24000 characters, so the current
     /// file always holds far more than one report can use.
@@ -18,10 +18,19 @@ enum Log {
         return f
     }()
 
-    static var folder: URL {
-        FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Logs/MatboHub", isDirectory: true)
-    }
+    /// Documents/Instinct Logs, the one folder every app in the family writes its log to, worked
+    /// out once. macOS asks the person for permission to write in Documents the first time; if
+    /// that is refused, or the folder cannot be written, the app's own log folder under
+    /// Library/Logs is used instead, so a log is never lost to a permission problem.
+    static let folder: URL = {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let shared = home.appendingPathComponent("Documents/Instinct Logs", isDirectory: true)
+        if (try? FileManager.default.createDirectory(at: shared, withIntermediateDirectories: true)) != nil,
+           FileManager.default.isWritableFile(atPath: shared.path) {
+            return shared
+        }
+        return home.appendingPathComponent("Library/Logs/MatboHub", isDirectory: true)
+    }()
 
     static var file: URL { folder.appendingPathComponent("hub.log") }
 

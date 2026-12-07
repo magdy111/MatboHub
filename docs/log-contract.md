@@ -14,8 +14,16 @@ yyyy-MM-dd HH:mm:ss [LEVEL] message
 `LEVEL` is one of `INFO`, `WARN`, `ERROR`, `FATAL`. The message is one sentence, in English,
 naming what happened and what it means; a failure adds ` :: ` and the exception's own text.
 
-- Windows: `%LOCALAPPDATA%\MatboHub\logs\hub.log`
-- macOS: `~/Library/Logs/MatboHub/hub.log`
+Every app in the family writes its own log in one folder, so the button in the Hub can put them
+all in one file there and nobody has to be told a path:
+
+- Windows: `%USERPROFILE%\Documents\Instinct Logs\hub.log`, and beside it `transfer.log`,
+  `archiver.log` and `video-assets.log` from the apps. The elevated instance keeps its log beside
+  its own state instead, in the profile of the person who asked for the install.
+- macOS: `~/Documents/Instinct Logs/hub.log`
+
+A folder that cannot be written to (a locked profile, a redirected Documents folder, permission
+refused) falls back to the app's own folder, so a log is never lost to a permission problem.
 
 The file is rotated by size, never truncated mid-line. A report carries the last 24000
 characters of it, not the whole file.

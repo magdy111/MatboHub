@@ -21,7 +21,49 @@ public static class Log
         DataDirectoryOverride ??
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MatboHub");
 
-    public static string LogDirectory => Path.Combine(DataDirectory, "logs");
+    /// <summary>
+    /// One folder for the whole family: Documents\Instinct Logs. Every app in the Hub writes its
+    /// own log there, and the button in Settings puts them all in one file in the same place, so
+    /// a log can be found without anyone being told a path. The Hub's own state stays in
+    /// DataDirectory; only the log moves. The elevated instance keeps its log beside its own
+    /// state instead, because Documents there belongs to whichever administrator Windows ran it
+    /// as, which is not the person the log is about.
+    /// </summary>
+    public static string LogDirectory => _logDirectory ??=
+        DataDirectoryOverride is not null ? Path.Combine(DataDirectoryOverride, "logs") : SharedDirectory;
+
+    private static string? _logDirectory;
+    private static string? _shared;
+
+    /// <summary>
+    /// Documents\Instinct Logs, made on first use. If that folder cannot be written to - a locked
+    /// profile, a redirected Documents folder - the app's own folder is used instead, so a log is
+    /// never lost to a permission problem.
+    /// </summary>
+    public static string SharedDirectory
+    {
+        get
+        {
+            if (_shared is not null) return _shared;
+
+            try
+            {
+                var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                if (!string.IsNullOrEmpty(documents))
+                {
+                    var shared = Path.Combine(documents, "Instinct Logs");
+                    Directory.CreateDirectory(shared);
+                    return _shared = shared;
+                }
+            }
+            catch (Exception ex)
+            {
+                Complain("the shared log folder could not be made", ex);
+            }
+
+            return _shared = Path.Combine(DataDirectory, "logs");
+        }
+    }
 
     public static string LogFile => Path.Combine(LogDirectory, "hub.log");
 

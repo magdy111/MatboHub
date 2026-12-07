@@ -30,7 +30,8 @@ public sealed partial class SettingsPage : Page, IPageRefresh
                 : $"{size / (1024.0 * 1024.0):0.0} MB of clip pictures in {ThumbService.CacheDirectory}";
 
             VersionText.Text = "Video Assets " + Version();
-            DataText.Text = "Everything it remembers lives in " + Log.DataDirectory;
+            DataText.Text = "Everything it remembers lives in " + Log.DataDirectory +
+                            ". Its log is written in " + Log.LogDirectory + ", the folder every app in the Hub shares.";
         }
         catch (Exception ex)
         {

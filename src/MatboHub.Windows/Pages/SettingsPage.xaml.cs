@@ -26,6 +26,36 @@ public sealed partial class SettingsPage : Page
         VersionText.Text = "MatboHub " + (typeof(SettingsPage).Assembly.GetName().Version?.ToString() ?? Localization.T("settings.version.unknown")) +
                            " · data folder: " + Log.DataDirectory;
         LoadHelperState();
+
+        // Where the log is, said on the page rather than left to be found: the same folder every
+        // app in the family writes to.
+        LogFolderText.Text = Log.SharedDirectory;
+    }
+
+    /// <summary>
+    /// The one log button: every app's own log, whole, into one file in the shared folder, and the
+    /// folder opens on it. Nothing is sent anywhere, so there is nothing to confirm first.
+    /// </summary>
+    private void SaveLog_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var result = LogBundle.Save();
+            LogBar.Severity = InfoBarSeverity.Success;
+            LogBar.Title = Localization.T("log.saved");
+            LogBar.Message = result.FilePath + " - " + result.Parts.Count + " " + Localization.T("log.parts") +
+                             " - " + (result.Bytes / 1024).ToString("N0") + " KB";
+            LogBar.IsOpen = true;
+            LogBundle.ShowInFolder(result.FilePath);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Log file: it could not be written", ex);
+            LogBar.Severity = InfoBarSeverity.Error;
+            LogBar.Title = Localization.T("log.failed");
+            LogBar.Message = ex.Message;
+            LogBar.IsOpen = true;
+        }
     }
 
     /// <summary>
@@ -213,6 +243,11 @@ public sealed partial class SettingsPage : Page
         settings.CheckIntervalMinutes = Intervals[Math.Clamp(IntervalBox.SelectedIndex, 0, Intervals.Length - 1)];
 
         SettingsStore.Save(settings);
+        Log.Info("Settings: saved, channel " + settings.Channel +
+                 ", auto report " + (settings.AutoReport ? "on" : "off") +
+                 ", automatic install " + (settings.AutoUpdate ? "on" : "off") +
+                 ", check every " + settings.CheckIntervalMinutes + " min" +
+                 ", animation " + (settings.HubAnimation ? "on" : "off"));
         App.Updates.Restart();
         SavedBar.Title = Localization.T("settings.saved");
         SavedBar.Message = Localization.T("settings.saved.body");

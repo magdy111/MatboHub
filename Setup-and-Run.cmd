@@ -102,7 +102,7 @@ if not "%APPCODE%"=="0" goto :fail_launch
 call :say "If you did not see the MatboHub window and its icon near the clock,"
 call :say "send me these two files:"
 call :say "  %LOG%"
-call :say "  %LOCALAPPDATA%\MatboHub\logs\hub.log"
+call :say "  %USERPROFILE%\Documents\Instinct Logs\hub.log"
 goto :end_ok
 
 :install
@@ -232,10 +232,10 @@ if exist "%LOCALAPPDATA%\MatboHub\startup-error.txt" (
   echo ------------------------------------------------------------
   call :say ""
 )
-if exist "%LOCALAPPDATA%\MatboHub\logs\hub.log" (
+if exist "%USERPROFILE%\Documents\Instinct Logs\hub.log" (
   call :say "Last lines of the app log:"
   echo ------------------------------------------------------------
-  powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%LOCALAPPDATA%\MatboHub\logs\hub.log' -Tail 25"
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%USERPROFILE%\Documents\Instinct Logs\hub.log' -Tail 25"
   echo ------------------------------------------------------------
 ) else (
   call :say "No app log exists, so MatboHub stopped before it could write anything."

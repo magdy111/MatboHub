@@ -1,5 +1,7 @@
 const fs=require('fs'),path=require('path'),os=require('os'),assert=require('assert');
 process.env.PA_DATA=fs.mkdtempSync(path.join(os.tmpdir(),'pad-'));process.env.PA_ENDPOINT='https://127.0.0.1:9';
+// the log lives in the folder the family shares; here it is that folder under the test's own root
+process.env.PA_LOG_DIR=path.join(process.env.PA_DATA,'Documents','Instinct Logs');
 const Log=require('../src/applog'),E=require('../src/engine');Log.init('9.9.9');
 (async()=>{
 const ctx={op:'archive',stage:'copy'};
@@ -19,8 +21,10 @@ const ok={op:'restore',stage:'done',kind:'aep',app:'After Effects',version:'head
 Log.report(ok);const q2=JSON.parse(fs.readFileSync(path.join(process.env.PA_DATA,'autoreport.json')));console.log('---');console.log(q2.pending[1].summary);
 // switch off
 Log.setSettings({autoReport:false});Log.report({op:'restore',stage:'done',kind:'drp',counts:{}});assert.equal(JSON.parse(fs.readFileSync(path.join(process.env.PA_DATA,'autoreport.json'))).pending.length,2);
-Log.setSettings({log:false});const before=Log.tail(1000);Log.info('should not appear');assert.equal(Log.tail(1000),before);
+// nothing switches the log off: an older build's switch in a settings file does not stop it
+Log.setSettings({log:false});const before=Log.tail(1000);Log.info('this is written anyway');assert(Log.tail(1000)!==before);
+assert.equal(Log.logFile(),path.join(process.env.PA_LOG_DIR,'archiver.log'),'the log goes to Documents/Instinct Logs');
 // cap: the log rotates above 1 MB
-Log.setSettings({log:true});for(let i=0;i<9000;i++)Log.info('x'.repeat(120));assert(fs.existsSync(path.join(process.env.PA_DATA,'logs/archiver.log.1')));
+Log.setSettings({log:true});for(let i=0;i<9000;i++)Log.info('x'.repeat(120));assert(fs.existsSync(path.join(Log.logDir(),'archiver.log.1')));
 console.log('APPLOG PASS');
 })().catch(e=>{console.error(e);process.exit(1)});

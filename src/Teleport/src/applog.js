@@ -8,11 +8,31 @@ const APP = 'transfer';
 const MAX_LOG = 1024 * 1024, MAX_FAIL_DAY = 3, MAX_OK_DAY = 3, MAX_DISTINCT = 40, MAX_PENDING = 3;
 const dataDir = () => process.env.TR_DATA || path.join(process.env.LOCALAPPDATA || process.env.APPDATA || path.join(os.homedir(), '.local', 'share'), 'Teleport');
 const f = n => path.join(dataDir(), n);
+
+// The one folder the apps in the family write their logs to: Documents/Instinct Logs, so the
+// button in the Hub can put every app's log in one file there. If it cannot be written to - a
+// locked profile, a redirected Documents folder - the app's own folder is used instead, so a
+// log is never lost to a permission problem.
+let logFolder = null;
+function logDir() {
+  if (logFolder) return logFolder;
+  const home = process.env.USERPROFILE || os.homedir();
+  const tries = [
+    process.env.TR_LOG_DIR,
+    path.join(home, 'Documents', 'Instinct Logs'),
+    path.join(process.env.OneDrive || path.join(home, 'OneDrive'), 'Documents', 'Instinct Logs')
+  ].filter(Boolean);
+  for (const dir of tries) {
+    try { fs.mkdirSync(dir, { recursive: true }); fs.accessSync(dir, fs.constants.W_OK); return (logFolder = dir); } catch {}
+  }
+  return (logFolder = path.join(dataDir(), 'logs'));
+}
+const logFile = () => path.join(logDir(), 'transfer.log');
 const rd = (file, d) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return d; } };
 const wr = (file, o) => { try { fs.mkdirSync(dataDir(), { recursive: true }); fs.writeFileSync(file, JSON.stringify(o, null, 1)); } catch {} };
 let version = '0';
 function init(v) { version = v; }
-function settings() { return Object.assign({ log: true, autoReport: true, parallel: 2, verify: true, contextMenu: false, pasteHook: true }, rd(f('settings.json'), {})); }
+function settings() { return Object.assign({ autoReport: true, parallel: 2, verify: true, contextMenu: false, pasteHook: true }, rd(f('settings.json'), {})); }
 function setSettings(p) { const s = Object.assign(settings(), p); wr(f('settings.json'), s); return s; }
 
 // Anything that looks like a path is cut down to its extension; the user's folder and machine name never leave.
@@ -28,17 +48,18 @@ function clean(s) {
     if (h && h.length > 2) s = s.split(h).join('<host>'); } catch {}
   return s;
 }
+// Every point of the app's work is written down, with nothing to switch off: a log that was
+// turned off is a log that is missing exactly when it is wanted.
 function write(level, msg) {
-  if (!settings().log) return;
   try {
-    fs.mkdirSync(path.join(dataDir(), 'logs'), { recursive: true });
-    const file = f('logs/transfer.log');
+    fs.mkdirSync(logDir(), { recursive: true });
+    const file = logFile();
     try { if (fs.statSync(file).size > MAX_LOG) fs.renameSync(file, file + '.1'); } catch {}
     fs.appendFileSync(file, `${new Date().toISOString()} [${level}] ${clean(msg)}\n`);
   } catch {}
 }
 const info = m => write('INFO', m), warn = m => write('WARN', m), error = m => write('ERROR', m);
-function tail(n = 80) { try { return fs.readFileSync(f('logs/transfer.log'), 'utf8').trimEnd().split('\n').slice(-n).join('\n'); } catch { return ''; } }
+function tail(n = 80) { try { return fs.readFileSync(logFile(), 'utf8').trimEnd().split('\n').slice(-n).join('\n'); } catch { return ''; } }
 
 const bucket = b => b < 1e8 ? '<100MB' : b < 1e9 ? '100MB-1GB' : b < 1e10 ? '1-10GB' : b < 1e11 ? '10-100GB' : '>100GB';
 function summary(ctx, err) {
@@ -108,4 +129,4 @@ function post(payload) {
     } catch (e) { res({ ok: false, error: e.message }); }
   });
 }
-module.exports = { APP, init, settings, setSettings, info, warn, error, clean, summary, report, flush, dataDir, tail };
+module.exports = { APP, init, settings, setSettings, info, warn, error, clean, summary, report, flush, dataDir, logDir, logFile, tail };

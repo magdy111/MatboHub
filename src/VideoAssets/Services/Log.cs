@@ -3,18 +3,47 @@ using System.IO;
 
 namespace VideoAssets.Services;
 
-/// <summary>One log file, in the app's own folder. Nothing here ever leaves the machine.</summary>
+/// <summary>
+/// One log file, in the folder the apps in the family share. Nothing here ever leaves the machine.
+/// </summary>
 public static class Log
 {
     private static readonly object Gate = new();
     private static string? _path;
+    private static string? _folder;
 
     public static string DataDirectory =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VideoAssets");
 
-    public static string LogDirectory => Path.Combine(DataDirectory, "logs");
+    /// <summary>
+    /// Documents\Instinct Logs, the one folder every app in the family writes its log to, so the
+    /// button in the Hub can put them all in one file there. The index, the notes and the
+    /// favourites stay in DataDirectory; only the log moves. If that folder cannot be written to,
+    /// the app's own folder is used instead, so a log is never lost to a permission problem.
+    /// </summary>
+    public static string LogDirectory => _folder ??= SharedDirectory();
 
     public static string LogFile => _path ??= Path.Combine(LogDirectory, "video-assets.log");
+
+    private static string SharedDirectory()
+    {
+        try
+        {
+            var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            if (!string.IsNullOrEmpty(documents))
+            {
+                var shared = Path.Combine(documents, "Instinct Logs");
+                Directory.CreateDirectory(shared);
+                return shared;
+            }
+        }
+        catch (Exception)
+        {
+            // a Documents folder that cannot be written to is not worth failing over
+        }
+
+        return Path.Combine(DataDirectory, "logs");
+    }
 
     public static void Info(string message) => Write("INFO", message, null);
 

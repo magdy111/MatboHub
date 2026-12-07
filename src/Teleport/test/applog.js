@@ -1,6 +1,7 @@
 const fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'trlog-'));
 process.env.TR_DATA = dir;
+process.env.TR_LOG_DIR = path.join(dir, 'Documents', 'Instinct Logs'); // the shared folder, under the test's own root
 process.env.TR_ENDPOINT = 'https://127.0.0.1:1/'; // nothing leaves this machine during a test
 const Log = require('../src/applog');
 Log.init('1.0.0');
@@ -13,15 +14,26 @@ assert(!/secret clip/.test(clean), 'the file name is stripped');
 assert(clean.includes('<path'), 'a path becomes a placeholder: ' + clean);
 assert.equal(Log.clean('nothing here'), 'nothing here');
 
-// the log writes, and the switch turns it off
+// the log is written in the one folder the family shares, and nothing switches it off
 Log.info('hello');
-const file = path.join(dir, 'logs', 'transfer.log');
+const file = path.join(dir, 'Documents', 'Instinct Logs', 'transfer.log');
+assert.equal(Log.logFile(), file, 'the log goes to Documents/Instinct Logs: ' + Log.logFile());
 assert(fs.existsSync(file), 'log file written');
 assert(fs.readFileSync(file, 'utf8').includes('hello'));
-Log.setSettings({ log: false });
-Log.info('while off');
-assert(!fs.readFileSync(file, 'utf8').includes('while off'), 'logging respects the switch');
+Log.setSettings({ log: false }); // an older build's switch, still sitting in a settings file
+Log.info('still written');
+assert(fs.readFileSync(file, 'utf8').includes('still written'), 'there is no switch that turns the log off');
 Log.setSettings({ log: true });
+
+// with nothing set, the path is the same folder under the person's own profile
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'trhome-'));
+const { execFileSync } = require('child_process');
+const printed = execFileSync(process.execPath, ['-e', "const L = require('./src/applog'); L.init('1'); L.info('hi'); process.stdout.write(L.logFile());"], {
+  cwd: path.join(__dirname, '..'),
+  env: Object.assign({}, process.env, { USERPROFILE: home, TR_DATA: path.join(home, 'data'), TR_LOG_DIR: '' })
+}).toString();
+assert.equal(printed, path.join(home, 'Documents', 'Instinct Logs', 'transfer.log'), 'the default is Documents/Instinct Logs: ' + printed);
+assert(fs.existsSync(printed), 'and the folder is made on the way');
 
 // reports are capped and deduplicated locally, and a failure to send keeps them queued
 const ctx = { op: 'copy', stage: 'finished', counts: { total: 3, copied: 2, failed: 1, bytes: 1e8, avgFile: 3e7, parallel: 2, verify: 'on', causes: { 'in-use': 1 } } };

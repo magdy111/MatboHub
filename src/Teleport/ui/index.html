@@ -136,7 +136,7 @@ html[data-font="cairo"]{--ff:"CairoArabic","Segoe UI",system-ui,sans-serif}
     <div class="hint" id="pasteState" style="margin-top:var(--space-s)"></div>
   </div>
   <div class="card">
-    <label class="chk"><input type="checkbox" id="cLog"><span data-k="setLog"></span></label>
+    <div class="hint" data-k="setLog"></div>
     <label class="chk" style="margin-top:8px"><input type="checkbox" id="cRep"><span data-k="setRep"></span></label>
     <div class="hint" style="margin-top:8px" data-k="setRepHint"></div>
     <div class="path" id="logPath" style="margin-top:6px"></div>
@@ -168,7 +168,7 @@ const T = {
   settings:'الإعدادات', done:'اكتمل النقل', paused:'متوقف مؤقتًا', waiting:'بانتظار قرارك', running:'جارٍ النقل', cancelled:'أُلغي',
   ready:'جاهز للبدء', 'needs-dest':'بانتظار مكان النقل',
   speed:'{s}/ث', eta:'متبقٍ {t}', of:'{d} من {t}', fileOf:'{i} من {n} ملفًا',
-  setTitle:'الإعدادات', setLog:'تسجيل ما يجري في التطبيق في ملف على جهازك',
+  setTitle:'الإعدادات', setLog:'يُكتب السجل في Documents/Instinct Logs أثناء عمل التطبيق، ويجمع زر في الهَب سجلَ كل التطبيقات في ملف واحد هناك',
   setRep:'إرسال تقرير تلقائي عند العطل، وتقرير قصير عند النجاح',
   setRepHint:'يُرسل نوع العطل والمرحلة والأعداد فقط. لا تُرسل أسماء ملفاتك ولا مساراتها ولا محتواها.',
   setVerify:'التحقق من كل ملف بعد نسخه (SHA-256)', setVerifyHint:'يقرأ كل ملف مرة أخرى بعد نسخه ويقارن البصمة. أبطأ، وأأمن.',
@@ -193,7 +193,7 @@ const T = {
   settings:'Settings', done:'Transfer complete', paused:'Paused', waiting:'Waiting for you', running:'Copying', cancelled:'Cancelled',
   ready:'Ready to start', 'needs-dest':'Needs a destination',
   speed:'{s}/s', eta:'{t} left', of:'{d} of {t}', fileOf:'{i} of {n} files',
-  setTitle:'Settings', setLog:'Write what the app does to a log file on this PC',
+  setTitle:'Settings', setLog:'The log is written to Documents/Instinct Logs as the app runs, and the Hub puts every app\'s log in one file there',
   setRep:'Send a report automatically on failure, and a short one on success',
   setRepHint:'Only the kind of failure, the stage and the counts are sent. No file names, no paths, no content.',
   setVerify:'Verify every file after copying (SHA-256)', setVerifyHint:'Reads each file again after copying and compares the hash. Slower, safer.',
@@ -371,14 +371,13 @@ async function openSheet(on) {
   if (!on) return;
   const s = await post('/api/settings', {});
   S.settings = s;
-  $('cLog').checked = !!s.log; $('cRep').checked = !!s.autoReport; $('cVerify').checked = !!s.verify;
+  $('cRep').checked = !!s.autoReport; $('cVerify').checked = !!s.verify;
   $('cPaste').checked = s.pasteHook !== false;
   pasteState = s.pasteState || (s.pasteHook === false ? 'off' : 'on');
   renderPasteState();
   $('cMenu').checked = !!s.contextMenu; $('rPar').value = s.parallel || 2; $('parVal').textContent = nf(s.parallel || 2);
   $('logPath').textContent = s.logFile || '';
 }
-$('cLog') && ($('cLog').onchange = () => post('/api/settings', { set: { log: $('cLog').checked } }));
 $('cRep') && ($('cRep').onchange = () => post('/api/settings', { set: { autoReport: $('cRep').checked } }));
 $('cVerify') && ($('cVerify').onchange = () => post('/api/settings', { set: { verify: $('cVerify').checked } }));
 $('rPar') && ($('rPar').oninput = () => { $('parVal').textContent = nf(+$('rPar').value); });
