@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 
 namespace MatboHub.Services;
@@ -86,18 +87,60 @@ public static class Log
 
     private static void Write(string level, string message)
     {
-        try
+        // Logging must never take the app down, and it must never fail without a word either:
+        // an empty log is what cost a day of guessing. Both ways the log itself can fail are
+        // named, and what failed is written where a crash report still carries it.
+        lock (Gate)
         {
-            lock (Gate)
+            try
             {
                 Directory.CreateDirectory(LogDirectory);
+            }
+            catch (Exception ex)
+            {
+                Complain("the log folder could not be made", ex);
+                return;
+            }
+
+            try
+            {
                 _file ??= LogFile;
                 File.AppendAllText(_file, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} [{level}] {message}{Environment.NewLine}");
+            }
+            catch (Exception ex)
+            {
+                Complain("a line could not be written", ex);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The log is the thing that failed, so this cannot go in the log. It goes to the Windows
+    /// event log when this app has a source there, and always to a small file in the temp
+    /// folder, which needs no permission to write. Nothing in here may throw.
+    /// </summary>
+    private static void Complain(string what, Exception ex)
+    {
+        var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} MatboHub log: {what}: {Describe(ex)}";
+        try
+        {
+            if (EventLog.SourceExists("MatboHub"))
+            {
+                EventLog.WriteEntry("MatboHub", line, EventLogEntryType.Warning);
             }
         }
         catch
         {
-            // logging must never take the app down
+            // no event log access, the file below still carries it
+        }
+
+        try
+        {
+            File.AppendAllText(Path.Combine(Path.GetTempPath(), "MatboHub-log-failures.txt"), line + Environment.NewLine);
+        }
+        catch
+        {
+            // nothing left to write to
         }
     }
 }

@@ -245,6 +245,6 @@ html,body{width:auto;height:100%;overflow:hidden;background:var(--content)}
 /* The two note blocks: each language under its own small label, the Arabic one set right to
    left on its own line. Shown only when both are there - one language alone needs no label. */
 .nblock + .nblock { margin-top: 12px; }
-.nlabel { font: 600 10px/1 var(--font, inherit); letter-spacing: .08em; text-transform: uppercase;
-  color: var(--dim, #8a8f98); margin: 0 0 7px; }
+.nlabel { font-size: 12px; font-weight: 600; line-height: 1.2; color: var(--dim, #8a8f98);
+  margin: 0 0 7px; }
 .nblock[dir="rtl"] .nlabel { text-align: right; }

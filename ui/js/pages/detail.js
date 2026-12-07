@@ -1,4 +1,4 @@
-import { t } from '../i18n.js';
+import { t, lang } from '../i18n.js';
 import { icon } from '../icons.js';
 
 /* The app page, in the order the approved walkthrough draws it: the head, the version card,
@@ -55,7 +55,11 @@ function notesHtml(text) {
     `<div class="nblock" dir="${rtl ? 'rtl' : 'ltr'}">` +
     (both ? `<div class="nlabel">${esc(label)}</div>` : '') +
     `<ul class="notes">${list.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>`;
-  return block(t('notes_en'), b.en, false) + block(t('notes_ar'), b.ar, true);
+  // The page's own language comes first: an Arabic page opens on the Arabic points, an English
+  // page on the English ones. The other language follows under its label, never dropped.
+  const en = block(t('notes_en'), b.en, false);
+  const ar = block(t('notes_ar'), b.ar, true);
+  return lang() === 'ar' ? ar + en : en + ar;
 }
 
 export function render(state) {

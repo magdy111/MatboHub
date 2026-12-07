@@ -249,8 +249,35 @@ public static class SharedUi
 
     private static void Post(JsonObject message)
     {
-        try { _web?.CoreWebView2?.PostWebMessageAsJson(message.ToJsonString()); }
-        catch (Exception ex) { Log.Error("Could not post to the shared UI", ex); }
+        // An answer that cannot be encoded, or a page that cannot take it, is a page left
+        // waiting. Both are named here, and an answer that will not encode is replaced by a
+        // small one carrying the same id, so the page gets an answer instead of silence.
+        string json;
+        try
+        {
+            json = message.ToJsonString();
+        }
+        catch (Exception ex)
+        {
+            var keys = string.Join(",", message.Select(kv => kv.Key));
+            Log.Error($"bridge: an answer could not be encoded ({keys})", ex);
+            if (message["id"] is JsonNode id)
+            {
+                try
+                {
+                    _web?.CoreWebView2?.PostWebMessageAsJson(new JsonObject
+                    {
+                        ["id"] = id.DeepClone(),
+                        ["error"] = "the answer could not be encoded"
+                    }.ToJsonString());
+                }
+                catch (Exception inner) { Log.Error("bridge: the page could not take an answer", inner); }
+            }
+            return;
+        }
+
+        try { _web?.CoreWebView2?.PostWebMessageAsJson(json); }
+        catch (Exception ex) { Log.Error("bridge: the page could not take an answer", ex); }
     }
 
     private static void OnTransferChanged()
@@ -307,11 +334,15 @@ public static class SharedUi
         try { message = JsonNode.Parse(args.WebMessageAsJson) as JsonObject; }
         catch (Exception ex)
         {
-            Log.Warn($"Capture: a message from the page could not be read ({ex.Message})");
+            Log.Error("bridge: a message arrived that is not a request", ex);
             return;
         }
 
-        if (message is null) return;
+        if (message is null)
+        {
+            Log.Error("bridge: a message arrived that is not a request");
+            return;
+        }
 
         // In a capture run the page's own words are the only evidence of how far it got: what it
         // asked for, and what it never got round to asking. Nothing else says whether the script
@@ -340,6 +371,15 @@ public static class SharedUi
         var parameters = message["params"] as JsonObject ?? message["args"] as JsonObject ?? new JsonObject();
 
         if (idNode is null) return;
+
+        if (string.IsNullOrEmpty(method))
+        {
+            // The page is waiting on this id. Answering it with an error is the difference
+            // between a page that shows what went wrong and one that never finishes loading.
+            Log.Warn("bridge: a request arrived with no method, answering it rather than leaving the page waiting");
+            Post(new JsonObject { ["id"] = idNode.DeepClone(), ["error"] = "no method" });
+            return;
+        }
 
         try
         {
