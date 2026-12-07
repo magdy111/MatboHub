@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The patch builder. It links the Hub's own BSDiff so the file that makes a patch and the
+       file that applies one are the same code, and a change to either is caught by the tests
+       on both sides. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>delta</AssemblyName>
+    <RootNamespace>DeltaTool</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\MatboHub.Windows\Services\BSDiff.cs" Link="BSDiff.cs" />
+  </ItemGroup>
+
+</Project>

@@ -44,6 +44,20 @@ const { pathToFileURL } = require("node:url");
   check("rebuilt entry keeps top-level fields", e.asset === "matbohub-win-x64-0.1.32.zip" && e.size === 7);
   check("rebuilt entry carries the windows-x64 download", e.downloads["windows-x64"].asset === e.asset && e.platforms[0] === "windows-x64");
 
+  // A patch update is published beside the full package and named for the version it starts
+  // from. It is recorded with the version it comes from, and nothing else in the entry moves.
+  const withDelta = mod.entryFromRelease({ tag_name: "matbo-hub-v0.1.32", assets: [
+    { name: "matbohub-win-x64-0.1.32.zip", size: 7, digest: "sha256:" + "ab".repeat(32) },
+    { name: "matbohub-win-x64-0.1.32-from-0.1.31.delta", size: 3, digest: "sha256:" + "cd".repeat(32) }
+  ] }, "o/r", "");
+  check("the delta is recorded with the version it starts from",
+    withDelta.downloads["windows-x64"].delta.from === "0.1.31" &&
+    withDelta.downloads["windows-x64"].delta.asset === "matbohub-win-x64-0.1.32-from-0.1.31.delta" &&
+    withDelta.downloads["windows-x64"].delta.sha256 === "cd".repeat(32));
+  check("a release with no delta carries none", e.downloads["windows-x64"].delta === undefined);
+  check("the full package is still the asset a machine installs",
+    withDelta.downloads["windows-x64"].asset === "matbohub-win-x64-0.1.32.zip");
+
   // The words that let the Hub list an app it has never heard of, taken from one small file
   // rather than from a Hub build.
   const wordsPath = path.join(d, "words.json");

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using MatboHub.Models;
 
@@ -38,24 +39,45 @@ public static class InstallFlow
         // In the profile rather than %TEMP%, so a download that stops can resume next time.
         var temp = Path.Combine(Log.DataDirectory, "downloads", $"{entry.Id}-{release.Version}");
 
-        var download = await TransferService.StartAsync(entry.Id, entry.Name, release.Version, release, asset, temp);
+        // A patch update first, when this version publishes one built from exactly the version
+        // that is installed. It rebuilds the package on the machine and hands that to the same
+        // installer; anything at all going wrong falls through to the full download below.
+        InstallResult install;
+        var delta = DeltaUpdate.Find(release, pointerBefore);
+        DeltaPackage? patched = null;
 
-        if (download.Cancelled)
+        if (delta is not null)
         {
-            TransferService.Mark(TransferStage.Cancelled, download.Message);
-            return new InstallOutcome { Cancelled = true, Message = download.Message, Code = download.Code };
+            TransferService.Mark(TransferStage.Downloading);
+            patched = await DeltaUpdate.BuildAsync(entry, release, delta, pointerBefore, CancellationToken.None);
         }
 
-        if (!download.Ok || string.IsNullOrEmpty(download.FilePath))
+        if (patched is not null)
         {
-            TransferService.Mark(TransferStage.Failed, download.Message);
-            AutoReport.Failure("install", entry.Id, $"Download failed: {download.Message}");
-            return new InstallOutcome { Message = download.Message, Code = download.Code };
+            TransferService.Mark(TransferStage.Installing);
+            install = await InstallService.RequestInstallAsync(entry.Id, release.Version, patched.Path, patched.Sha256);
+        }
+        else
+        {
+            var download = await TransferService.StartAsync(entry.Id, entry.Name, release.Version, release, asset, temp);
+
+            if (download.Cancelled)
+            {
+                TransferService.Mark(TransferStage.Cancelled, download.Message);
+                return new InstallOutcome { Cancelled = true, Message = download.Message, Code = download.Code };
+            }
+
+            if (!download.Ok || string.IsNullOrEmpty(download.FilePath))
+            {
+                TransferService.Mark(TransferStage.Failed, download.Message);
+                AutoReport.Failure("install", entry.Id, $"Download failed: {download.Message}");
+                return new InstallOutcome { Message = download.Message, Code = download.Code };
+            }
+
+            TransferService.Mark(TransferStage.Installing);
+            install = await InstallService.RequestInstallAsync(entry.Id, release.Version, download.FilePath!, download.Sha256);
         }
 
-        TransferService.Mark(TransferStage.Installing);
-
-        var install = await InstallService.RequestInstallAsync(entry.Id, release.Version, download.FilePath!, download.Sha256);
         TransferService.Mark(install.Ok ? TransferStage.Done : TransferStage.Failed, install.Message);
 
         if (install.Cancelled)

@@ -16,6 +16,7 @@ IdleReadTests.All();
 DownloadEngineTests.All();
 VersionUtilTests.All();
 PerfLineTests.All();
+BSDiffTests.All();
 RenameMigrationTests.All();
 PaletteTests.All();
 JourneyTests.All();

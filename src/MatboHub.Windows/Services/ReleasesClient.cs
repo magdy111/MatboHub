@@ -295,21 +295,45 @@ public static class ReleasesClient
                     HeroCardUrl = entry.HeroCardUrl ?? "",
                     Prerelease = entry.Prerelease,
                     PublishedAt = ParseDate(!string.IsNullOrEmpty(mine?.Published) ? mine!.Published : entry.Published),
-                    Assets = new List<ReleaseAsset>
-                    {
-                        new ReleaseAsset
-                        {
-                            Name = asset,
-                            DownloadUrl = AssetUrl(repo, tag, asset),
-                            Digest = string.IsNullOrWhiteSpace(assetSha) ? null : "sha256:" + assetSha,
-                            Size = assetSize
-                        }
-                    }
+                    Assets = BuildAssets(repo, tag, asset, assetSha, assetSize, entry.Delta)
                 }
             };
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// The files this version is offered as: the full package, and the patch update beside it
+    /// when the catalog names one. The patch is only ever used from the exact version it was
+    /// built against, so it is published with that version in its own record.
+    /// </summary>
+    private static List<ReleaseAsset> BuildAssets(
+        string repo, string tag, string asset, string assetSha, long assetSize, CatalogDelta? delta)
+    {
+        var assets = new List<ReleaseAsset>
+        {
+            new ReleaseAsset
+            {
+                Name = asset,
+                DownloadUrl = AssetUrl(repo, tag, asset),
+                Digest = string.IsNullOrWhiteSpace(assetSha) ? null : "sha256:" + assetSha,
+                Size = assetSize
+            }
+        };
+
+        if (delta is not null && !string.IsNullOrWhiteSpace(delta.Asset) && delta.Size > 0)
+        {
+            assets.Add(new ReleaseAsset
+            {
+                Name = delta.Asset,
+                DownloadUrl = AssetUrl(repo, tag, delta.Asset),
+                Digest = string.IsNullOrWhiteSpace(delta.Sha256) ? null : "sha256:" + delta.Sha256,
+                Size = delta.Size
+            });
+        }
+
+        return assets;
     }
 
     /// <summary>
@@ -640,6 +664,9 @@ public static class ReleasesClient
         public string NotesAr { get; set; } = "";
         public string Published { get; set; } = "";
         public string Asset { get; set; } = "";
+
+        /// <summary>The patch update for this platform, when the release published one.</summary>
+        public CatalogDelta? Delta { get; set; }
         public long Size { get; set; }
         public string Sha256 { get; set; } = "";
         public string Setup { get; set; } = "";
@@ -672,6 +699,13 @@ public static class ReleasesClient
 
         /// <summary>Per-platform packages. May be absent, and may lack this platform's key.</summary>
         public Dictionary<string, PlatformDownload>? Downloads { get; set; }
+
+        /// <summary>
+        /// The patch update published beside this version's package, when there is one. Absent on
+        /// every entry written before deltas existed, which is why every read of it has to cope
+        /// with null.
+        /// </summary>
+        public CatalogDelta? Delta { get; set; }
         public bool Prerelease { get; set; }
         public string Published { get; set; } = "";
         public string Notes { get; set; } = "";
