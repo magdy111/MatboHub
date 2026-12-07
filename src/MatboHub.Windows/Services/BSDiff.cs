@@ -357,7 +357,8 @@ public static class BSDiff
         for (var h = 1; suffixes[0] != -(size + 1); h += h)
         {
             var length = 0;
-            for (var i = 0; i < size + 1;)
+            var i = 0;
+            for (; i < size + 1;)
             {
                 if (suffixes[i] < 0)
                 {
