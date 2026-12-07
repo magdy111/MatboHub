@@ -15,7 +15,7 @@ public static class PerfLineTests
             var line = MatboHub.Services.PerfLine.Describe("scroll", frames, 60, 60);
 
             T.True(line.StartsWith("scroll: 0 over 16.7ms"), line);
-            T.True(line.Contains("(requested 60Hz, in effect 60Hz)"), line);
+            T.True(line.Contains("(60Hz)"), line);
             T.True(line.Contains("- locked;"), line);
             T.True(line.Contains("120 frames"), line);
             T.True(line.Contains("rates seen 60Hz x120"), line);
@@ -34,13 +34,13 @@ public static class PerfLineTests
 
         T.Run("perf: the budget follows the rate in effect, not the rate asked for", () =>
         {
-            // 240 asked, 144 taken: the budget has to be 6.9ms, because that is the rate the
-            // frames are drawn at.
+            // The system is set to 144Hz and the panel offers 240: the budget has to be 6.9ms,
+            // because 144 is the rate the frames are drawn at.
             var frames = Enumerable.Repeat(6.9, 50).ToList();
             var line = MatboHub.Services.PerfLine.Describe("navigation", frames, 240, 144);
 
             T.True(line.Contains("over 6.9ms"), line);
-            T.True(line.Contains("requested 240Hz, in effect 144Hz"), line);
+            T.True(line.Contains("(the system is set to 144Hz, the panel offers up to 240Hz)"), line);
             T.True(line.Contains("- locked;"), line);
         });
 
