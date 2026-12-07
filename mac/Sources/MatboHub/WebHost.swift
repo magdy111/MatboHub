@@ -14,7 +14,10 @@ final class WebHost: NSObject {
         self.bridge = bridge
         let uiRoot = Bundle.main.resourceURL?.appendingPathComponent("ui")
             ?? URL(fileURLWithPath: "ui")
-        handler = AppSchemeHandler(root: uiRoot)
+        // A built app's icon lives outside the bundle, in the Builder's own folder, so the
+        // handler is given one more folder it may serve from.
+        handler = AppSchemeHandler(root: uiRoot,
+                                   localRoot: LocalApps.iconsFolder)
 
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(handler, forURLScheme: scheme)
@@ -66,21 +69,34 @@ final class WebHost: NSObject {
 /// modules behave exactly as they do under the Windows shell's virtual host.
 final class AppSchemeHandler: NSObject, WKURLSchemeHandler {
     private let root: URL
+    private let localRoot: URL?
 
-    init(root: URL) {
+    init(root: URL, localRoot: URL? = nil) {
         self.root = root.standardizedFileURL
+        self.localRoot = localRoot?.standardizedFileURL
     }
 
     func webView(_ webView: WKWebView, start urlSchemeTask: WKURLSchemeTask) {
         guard let url = urlSchemeTask.request.url else { return }
         var path = url.path
         if path.isEmpty || path == "/" { path = "/index.html" }
-        let file = root.appendingPathComponent(String(path.dropFirst())).standardizedFileURL
 
-        // Never serve anything outside the bundled UI folder.
-        guard file.path.hasPrefix(root.path) else {
-            urlSchemeTask.didFailWithError(NSError(domain: "MatboHub", code: 403))
-            return
+        // `local/…` is the one place outside the bundle the page may load from: the icons of
+        // apps the Builder made on this Mac. Everything else stays inside the bundled UI.
+        var file: URL
+        if path.hasPrefix("/local/"), let localRoot = localRoot {
+            file = localRoot.appendingPathComponent(String(path.dropFirst("/local/".count))).standardizedFileURL
+            guard file.path.hasPrefix(localRoot.path) else {
+                urlSchemeTask.didFailWithError(NSError(domain: "MatboHub", code: 403))
+                return
+            }
+        } else {
+            file = root.appendingPathComponent(String(path.dropFirst())).standardizedFileURL
+            // Never serve anything outside the bundled UI folder.
+            guard file.path.hasPrefix(root.path) else {
+                urlSchemeTask.didFailWithError(NSError(domain: "MatboHub", code: 403))
+                return
+            }
         }
         guard let data = try? Data(contentsOf: file) else {
             urlSchemeTask.didFailWithError(NSError(domain: "MatboHub", code: 404))

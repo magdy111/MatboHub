@@ -16,6 +16,8 @@ final class Engine {
     private var apps: [[String: Any]] = []
     private let defaults = UserDefaults.standard
     private let installer = Installer()
+    /// The Builder: his own tool, and only on a Mac the machine lock is open for.
+    private(set) lazy var builder = Builder(installer: installer)
     private var downloaders: [String: Downloader] = [:]
     /// The transfers running right now, in the shape the page's strip reads. Kept here rather
     /// than only in the events so a page that has just loaded, or repainted mid-download, can be
@@ -37,6 +39,12 @@ final class Engine {
             Log.error("the app support folder could not be prepared, installs will fail", error)
         }
         probeInstalled()
+        builder.onEvent = { [weak self] event, data in
+            guard let self = self else { return }
+            self.onEmit?(event, data)
+            // A build that finished changes what the Hub lists, so the page is told.
+            if event == "builder:done" { self.onEmit?("state.changed", [:]) }
+        }
         log("engine started, hub \(hubVersion), \(apps.count) apps in the catalog")
         startTimer()
         // Anything that failed last time and could not go then goes now, once.
@@ -195,6 +203,26 @@ final class Engine {
             copyToClipboard(args: args, done: done)
         case "shell:about":
             about(done: done)
+        // The Builder. The page asks for one state, then drives it with the same verbs the
+        // Windows page uses, so the two shells answer one page.
+        case "builder:state":
+            done(builder.state(), nil)
+        case "builder:choose":
+            if let path = builder.choose(kind: args["kind"] as? String ?? "folder") { done(["path": path], nil) }
+            else { done(nil, "Nothing was picked") }
+        case "builder:add":
+            let (row, error) = builder.add(path: args["path"] as? String ?? "", kind: args["kind"] as? String ?? "folder")
+            done(row, error)
+        case "builder:build":
+            done(nil, builder.build(id: args["id"] as? String ?? ""))
+        case "builder:cancel":
+            builder.cancel(id: args["id"] as? String ?? ""); done(true, nil)
+        case "builder:remove":
+            builder.remove(id: args["id"] as? String ?? ""); done(true, nil)
+        case "builder:openLog":
+            done(nil, builder.openLog(id: args["id"] as? String ?? ""))
+        case "builder:installTools":
+            done(nil, builder.installTools())
         default:
             done(nil, "Unknown command: \(cmd)")
         }
@@ -205,7 +233,7 @@ final class Engine {
     /// One row per app, in the shape ui/js/pages reads. Nothing is invented: a version is the
     /// one the release carries, and "installed" is what the bundle on disk says about itself.
     func rowsV1() -> [[String: Any]] {
-        return apps.map { app in
+        var rows = apps.map { app in
             let id = app["id"] as? String ?? ""
             let name = app["name"] as? String ?? id
             let installed = app["inst"] as? String ?? ""
@@ -240,6 +268,47 @@ final class Engine {
                 "canInstall": !latest.isEmpty
             ]
         }
+
+        // An app the Builder made here has no release behind it: it is listed with what is on
+        // disk, nothing to download, and the row says where it came from.
+        for built in LocalApps.load() where !apps.contains(where: { ($0["id"] as? String) == built.id }) {
+            let installed = installer.installedVersion(appName: built.name) ?? ""
+            rows.append([
+                "id": built.id,
+                "title": built.name,
+                "subtitle": built.description,
+                "icon": built.icon,
+                "card": "",
+                "hero": "",
+                "version": built.version,
+                "installed": installed,
+                "update": false,
+                "size": "",
+                "category": "",
+                "notes": "",
+                "notesAr": "",
+                "published": built.builtAt,
+                "shots": [],
+                "history": [["version": built.version, "tag": "installed", "date": built.builtAt]],
+                "repo": "",
+                "releaseUrl": "",
+                "canInstall": false,
+                "local": true,
+                "folder": built.folder,
+                "builtAt": built.builtAt,
+                "duration": built.duration
+            ])
+        }
+        return rows
+    }
+
+    /// An app the Hub knows about, from the catalog or from the Builder's own list, so opening a
+    /// built app works the same as opening an installed one.
+    private func anyApp(_ id: String?) -> [String: Any]? {
+        guard let id = id else { return nil }
+        if let app = apps.first(where: { ($0["id"] as? String) == id }) { return app }
+        guard let built = LocalApps.find(id) else { return nil }
+        return ["id": built.id, "name": built.name, "bundle": built.name + ".app"]
     }
 
     /// The two pictures the app page shows. The catalog's own screenshots come first; an app
@@ -339,7 +408,7 @@ final class Engine {
     // MARK: open and reveal
 
     private func open(appId: String?, done: @escaping (Any?, String?) -> Void) {
-        guard let id = appId, let app = apps.first(where: { ($0["id"] as? String) == id }) else {
+        guard let id = appId, let app = anyApp(id) else {
             done(nil, "Unknown app"); return
         }
         guard let bundle = bundleURL(app) else { done(nil, "\(app["name"] as? String ?? id) is not installed yet"); return }
@@ -365,7 +434,7 @@ final class Engine {
     }
 
     private func reveal(appId: String?, done: @escaping (Any?, String?) -> Void) {
-        guard let id = appId, let app = apps.first(where: { ($0["id"] as? String) == id }) else {
+        guard let id = appId, let app = anyApp(id) else {
             done(nil, "Unknown app"); return
         }
         guard let bundle = bundleURL(app) else { done(nil, "Not installed yet"); return }
