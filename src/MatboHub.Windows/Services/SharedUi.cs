@@ -190,6 +190,21 @@ public static class SharedUi
             // The page's own work: fonts, the art, the rows and cards. A picture taken before
             // that is a picture of the shell. The page says when it has drawn; if the word never
             // comes the picture is a failure, not a blank file that reports success.
+            // What the page really holds, asked of the page rather than guessed from a picture:
+            // whether the bridge is there, how much it has drawn, and which scripts it loaded.
+            try
+            {
+                var probe = await core.ExecuteScriptAsync(
+                    "JSON.stringify({bridge: !!window.chrome?.webview, drawn: document.querySelectorAll('#page .page-inner > *').length," +
+                    " apps: document.querySelectorAll('[data-app]').length, root: document.documentElement.className," +
+                    " scripts: [...document.querySelectorAll('script')].map(s => s.src || 'inline').join(' ')})");
+                Log.Info($"Capture: probe {relative} {probe}");
+            }
+            catch (Exception ex)
+            {
+                Log.Warn($"Capture: probe of {relative} failed ({ex.Message})");
+            }
+
             var said = false;
             await Task.WhenAny(painted.Task, Task.Delay(9000));
             if (!painted.Task.IsCompletedSuccessfully)
@@ -284,6 +299,15 @@ public static class SharedUi
         catch { return; }
 
         if (message is null) return;
+
+        // In a capture run the page's own words are the only evidence of how far it got: what it
+        // asked for, and what it never got round to asking. Nothing else says whether the script
+        // ran at all. Outside a capture run this would only be noise.
+        if (CaptureMode.FolderFrom(Environment.GetCommandLineArgs()) is not null)
+        {
+            var said = message["event"]?.ToString() ?? message["method"]?.ToString() ?? "?";
+            Log.Info($"Capture: the page says {said}");
+        }
 
         // A page saying it has drawn is not asking for anything, so it carries no id.
         if (message["event"]?.GetValue<string>() == "ui:painted")
