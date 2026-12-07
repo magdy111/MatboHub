@@ -8,6 +8,14 @@ function row(label, hint, ctl) {
 
 const toggle = (on) => `<div class="tog${on ? ' on' : ''}"><div class="kn"></div></div>`;
 
+/* The interval the shell really checks at, and the channel it is really on. A fixed label here
+   would be a promise the shell does not keep: the Mac checks every 30 minutes by default. */
+const channelLabel = (c) => (c && c !== 'stable' ? c.charAt(0).toUpperCase() + c.slice(1) : t('stable'));
+const everyLabel = (n) => {
+  const minutes = Number(n) > 0 ? Number(n) : 30;
+  return t('minutes').replace(/[0-9]+/, String(minutes));
+};
+
 export function render(state) {
   const s = state.settings;
   return `
@@ -16,16 +24,16 @@ export function render(state) {
 
   <div class="gt">${t('g_updates')}</div>
   <div class="sgroup">
-    ${row(t('check_every'), '', `<span class="select">${t('minutes')} ${icon('chevR', 11, 'mirror')}</span>
+    ${row(t('check_every'), '', `<span class="select">${everyLabel(s.checkEvery)} ${icon('chevR', 11, 'mirror')}</span>
       <span class="btn" data-action="check">${icon('refresh', 13)} ${t('check_now')}</span>`)}
-    ${row(t('channel'), '', `<span class="select">${t('stable')} ${icon('chevR', 11, 'mirror')}</span>`)}
+    ${row(t('channel'), '', `<span class="select">${channelLabel(s.channel)} ${icon('chevR', 11, 'mirror')}</span>`)}
   </div>
 
   <div class="gt">${t('g_look')}</div>
   <div class="sgroup">
     ${row(t('themes_row'), '', `<span class="select" data-nav="themes">${t('palette_' + (s.palette ?? 'matbo'))} ${icon('chevR', 11, 'mirror')}</span>`)}
     ${row(t('anim'), t('anim_hint'), `<div data-action="toggle-animation">${toggle(s.animation !== false)}</div>`)}
-    ${row(t('follow_sys'), '', toggle(false))}
+    ${row(t('follow_sys'), '', toggle(s.followSystem !== false))}
   </div>
 
   <div class="gt">${t('g_lang')}</div>
