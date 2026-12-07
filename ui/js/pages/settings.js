@@ -8,8 +8,7 @@ function row(label, hint, ctl) {
 
 const toggle = (on) => `<div class="tog${on ? ' on' : ''}"><div class="kn"></div></div>`;
 
-/* The interval the shell really checks at, and the channel it is really on. A fixed label here
-   would be a promise the shell does not keep: the Mac checks every 30 minutes by default. */
+/* The interval the shell really checks at, and the channel it is really on. */
 const channelLabel = (c) => (c && c !== 'stable' ? c.charAt(0).toUpperCase() + c.slice(1) : t('stable'));
 const everyLabel = (n) => {
   const minutes = Number(n) > 0 ? Number(n) : 30;

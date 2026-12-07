@@ -55,6 +55,12 @@ export function invoke(method, args = {}) {
   });
 }
 
+/** Says something to the shell without asking for an answer: no id, no reply. */
+export function notify(event, data = {}) {
+  if (!native) return;
+  send({ event, data });
+}
+
 /** Subscribes to something the engine reports: transfer progress, update state, settings. */
 export function on(event, handler) {
   const set = listeners.get(event) ?? new Set();

@@ -1,4 +1,4 @@
-import { invoke, on, platform } from './bridge.js';
+import { invoke, on, notify, platform } from './bridge.js';
 import { rows, facts, settings as readSettings, transfers } from './data.js';
 import * as i18n from './i18n.js';
 import { icon } from './icons.js';
@@ -89,6 +89,23 @@ function paint() {
   // each row, then each card in turn. The order is the page's own reading order, so nothing
   // has to be numbered by hand in every page.
   revealed = noMotion ? 0 : reveal(page.firstElementChild);
+
+  // The shell takes a picture of this page for a release, and it needs to know when the page has
+  // drawn rather than guess with a timer. One word, after the content is in place.
+  notify('ui:painted', { route: state.route });
+
+  // Nothing may depend on the animation running to be visible. A window that is hidden, a
+  // reduced-motion setting, a machine with no compositor: the arrival simply lands.
+  clearTimeout(paint.watchdog);
+  paint.watchdog = setTimeout(landed, 4000);
+}
+
+/* Everything that was waiting on its arrival is simply there. */
+function landed() {
+  for (const el of document.querySelectorAll('#page .reveal')) {
+    el.style.removeProperty('--d');
+    el.classList.add('reveal-done');
+  }
 }
 
 /* Numbers what arrives, in the order it is read: each block, and each card inside a row.

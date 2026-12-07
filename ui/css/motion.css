@@ -77,6 +77,9 @@
   to   { opacity: 1; transform: none; }
 }
 
+/* The fail-safe: when the arrival cannot run, the content is simply there. */
+.reveal-done { animation: none !important; opacity: 1 !important; transform: none !important; }
+
 .reveal {
   animation: reveal var(--motion-reveal) var(--ease) both;
   /* On the first paint the content waits for the window to land; after that it comes in
