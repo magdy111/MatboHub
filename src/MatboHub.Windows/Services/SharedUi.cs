@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -335,51 +336,62 @@ public static class SharedUi
         var entry = AppRegistry.All.FirstOrDefault(e => string.Equals(e.Id, id, StringComparison.OrdinalIgnoreCase))
                     ?? throw new InvalidOperationException($"no app called {id}");
 
-        var release = ReleasesClient.CachedFor(entry, App.Updates.Channel)?.Release;
-        var asset = release?.AppAsset(entry.Id);
-        if (release is null || asset is null)
-            throw new InvalidOperationException("no release to install for " + id);
-
-        Log.Info($"Shared UI: install {id} {release.Version}");
-
         _ = Task.Run(async () =>
         {
-            Post(new JsonObject
-            {
-                ["event"] = "update:started",
-                ["data"] = new JsonObject { ["id"] = id, ["version"] = release.Version }
-            });
+            void Say(bool ok, bool cancelled, string version, string message) =>
+                Post(new JsonObject
+                {
+                    ["event"] = "update:result",
+                    ["data"] = new JsonObject
+                    {
+                        ["id"] = id,
+                        ["version"] = version,
+                        ["ok"] = ok,
+                        ["cancelled"] = cancelled,
+                        ["message"] = message
+                    }
+                });
 
-            InstallOutcome outcome;
             try
             {
-                outcome = await InstallFlow.RunAsync(entry, release, asset);
+                // What the last check saved is what the card was drawn from, so it is tried
+                // first; a build that has never checked asks GitHub before giving up.
+                var release = ReleasesClient.CachedFor(entry, App.Updates.Channel)?.Release;
+                if (release?.AppAsset(entry.Id) is null)
+                {
+                    release = (await ReleasesClient.GetLatestAsync(entry, App.Updates.Channel, CancellationToken.None)).Release;
+                }
+
+                var asset = release?.AppAsset(entry.Id);
+                if (release is null || asset is null)
+                {
+                    Say(false, false, "", "no release with a Windows build to install");
+                    return;
+                }
+
+                Log.Info($"Shared UI: install {id} {release.Version}");
+
+                Post(new JsonObject
+                {
+                    ["event"] = "update:started",
+                    ["data"] = new JsonObject { ["id"] = id, ["version"] = release.Version }
+                });
+
+                var outcome = await InstallFlow.RunAsync(entry, release, asset);
+                Say(outcome.Ok, outcome.Cancelled, release.Version, outcome.Message);
             }
             catch (Exception ex)
             {
-                Log.Error($"Shared UI: install {id} {release.Version} failed", ex);
-                outcome = new InstallOutcome { Message = ex.Message };
+                Log.Error($"Shared UI: install {id} failed", ex);
+                Say(false, false, "", ex.Message);
             }
-
-            Post(new JsonObject
-            {
-                ["event"] = "update:result",
-                ["data"] = new JsonObject
-                {
-                    ["id"] = id,
-                    ["version"] = release.Version,
-                    ["ok"] = outcome.Ok,
-                    ["cancelled"] = outcome.Cancelled,
-                    ["message"] = outcome.Message
-                }
-            });
 
             // The rows carry the installed version, so they are asked again before the page
             // draws the card without its update pill.
             Post(new JsonObject { ["event"] = "catalog:rows", ["data"] = new JsonObject { ["rows"] = Rows() } });
         });
 
-        return new JsonObject { ["started"] = true, ["version"] = release.Version };
+        return new JsonObject { ["started"] = true };
     }
 
     /// <summary>Asks GitHub for the releases again, then hands the page the new rows.</summary>
