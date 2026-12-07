@@ -652,11 +652,12 @@ final class Engine {
                                        "moved": self.sizeText(Double(p.received)),
                                        "total": self.sizeText(Double(p.total)),
                                        "rate": self.sizeText(p.rate),
+                                       "movedBytes": Int(p.received), "totalBytes": Int(p.total),
+                                       "rateBytes": Int(p.rate),
                                        "stage": "transfer", "running": true]
             DispatchQueue.main.async {
                 self.transfers[id] = live
-                let name = self.apps.first { ($0["id"] as? String) == id }?["name"] as? String ?? id
-                self.onActivity?("arrow.down.circle", "MatboHub \u{00B7} \(name) \(Int(p.pct))%")
+                self.onActivity?("arrow.down.circle", "MatboHub \u{00B7} \(title) \(Int(p.percent))%")
             }
         }, finish: { file, error in
             self.downloaders[id] = nil
@@ -716,6 +717,7 @@ final class Engine {
                                                "percent": Int((pct * 100).rounded()),
                                                "moved": self.sizeText(0), "total": self.sizeText(0),
                                                "rate": self.sizeText(0),
+                                               "movedBytes": 0, "totalBytes": 0, "rateBytes": 0,
                                                "stage": stage, "running": true]
                     DispatchQueue.main.async { self.transfers[id] = live }
                 }
