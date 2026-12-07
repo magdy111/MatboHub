@@ -152,8 +152,18 @@ final class Bridge: NSObject, WKScriptMessageHandler {
             Log.error("bridge: an answer could not be encoded \(message.keys.sorted())")
             return
         }
+        // The page's receiver takes a string, or a MessageEvent-shaped object, and it reads
+        // `raw.data` off anything that is not a string. An object literal would therefore hand
+        // it an event envelope's payload instead of the envelope, and the event would be dropped
+        // without a word. So the JSON goes in as a string and the page parses it itself.
+        guard let quoted = try? JSONSerialization.data(withJSONObject: [json]),
+              let array = String(data: quoted, encoding: .utf8) else {
+            Log.error("bridge: a message could not be quoted for the page")
+            return
+        }
+        let literal = String(array.dropFirst().dropLast())
         DispatchQueue.main.async {
-            web.evaluateJavaScript("window.hubReceive && window.hubReceive(\(json));") { _, error in
+            web.evaluateJavaScript("window.hubReceive && window.hubReceive(\(literal));") { _, error in
                 if let error = error {
                     NSLog("MatboHub bridge: \(error.localizedDescription)")
                     Log.error("bridge: the page could not take an answer", error)
