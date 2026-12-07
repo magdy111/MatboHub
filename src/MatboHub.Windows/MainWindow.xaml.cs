@@ -91,7 +91,7 @@ public sealed partial class MainWindow : Window
         Localization.Changed += (_, _) => OnLanguageChanged();
         App.Updates.StateChanged += (_, _) => DispatcherQueue.TryEnqueue(UpdateCheckState);
         App.Updates.StateChanged += (_, _) => DispatcherQueue.TryEnqueue(UpdateRestartNote);
-        Loaded += (_, _) => UpdateRestartNote();
+        RootGrid.Loaded += (_, _) => UpdateRestartNote();
         ApplyLanguage();
 
         // The first page is put in here, not from Activated. On his machine a copy started by the
