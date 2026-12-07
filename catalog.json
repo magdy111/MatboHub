@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-07T12:41:08.213Z",
+  "generated": "2026-12-07T12:55:57.457Z",
   "apps": [
     {
       "id": "appshub",
@@ -47,46 +47,46 @@
     },
     {
       "id": "matbo-hub",
-      "version": "0.2.11",
-      "tag": "matbo-hub-v0.2.11",
+      "version": "0.2.12",
+      "tag": "matbo-hub-v0.2.12",
       "platforms": [
         "windows-x64",
         "macos-arm64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.2.11.zip",
-          "size": 22584334,
-          "sha256": "12ac2d9e314ba0bad8f867e01c3167a7bd80978737c05ab9762f273c5a15bce2",
-          "version": "0.2.11",
-          "tag": "matbo-hub-v0.2.11",
-          "published": "2026-12-07T12:32:02Z",
+          "asset": "matbohub-win-x64-0.2.12.zip",
+          "size": 22582173,
+          "sha256": "01b43c17efe6d4683f44772d9b69d8cbd21209d046507c6fb5f619cc324ce617",
+          "version": "0.2.12",
+          "tag": "matbo-hub-v0.2.12",
+          "published": "2026-12-07T12:46:22Z",
           "notes": "",
           "notesAr": "",
-          "setup": "MatboHub-Setup-0.2.11.exe",
-          "setupSize": 17748415,
-          "setupSha256": "a4a47c6552494e8c6aac6a13f7c14e6103ace27c063a5a45bd129be4d01fb5a2"
+          "setup": "MatboHub-Setup-0.2.12.exe",
+          "setupSize": 17738514,
+          "setupSha256": "13ef30ff0a4632fb981a47d9ac8b9a52e091c5b056bb2151ad412c53bc3504f5"
         },
         "macos-arm64": {
-          "asset": "MatboHub-0.2.11-mac.dmg",
-          "size": 10107934,
-          "sha256": "e2ee78f03eeae4be4b9f87eccd0203fe03c4f4fbae1a5ed35c5aa6b27d3cd23b",
-          "version": "0.2.11",
-          "tag": "matbo-hub-v0.2.11",
-          "published": "2026-12-07T12:32:02Z",
+          "asset": "MatboHub-0.2.12-mac.dmg",
+          "size": 10113382,
+          "sha256": "281078119e6949f216d897c4c7570776904834a57426df11b31843a29a9abf6c",
+          "version": "0.2.12",
+          "tag": "matbo-hub-v0.2.12",
+          "published": "2026-12-07T12:46:22Z",
           "notes": "",
           "notesAr": ""
         }
       },
-      "asset": "matbohub-win-x64-0.2.11.zip",
-      "size": 22584334,
-      "sha256": "12ac2d9e314ba0bad8f867e01c3167a7bd80978737c05ab9762f273c5a15bce2",
+      "asset": "matbohub-win-x64-0.2.12.zip",
+      "size": 22582173,
+      "sha256": "01b43c17efe6d4683f44772d9b69d8cbd21209d046507c6fb5f619cc324ce617",
       "publicAsset": "matbohub-public-win-x64-0.1.32.zip",
       "publicSize": 12205331,
       "publicSha256": "1a19503ff89b2b374aa3b90ec1207e2f4b84227deefdf051d8568f15633d1cf6",
       "prerelease": false,
-      "published": "2026-12-07T12:32:02Z",
-      "notes": "matbo-hub 0.2.11",
+      "published": "2026-12-07T12:46:22Z",
+      "notes": "matbo-hub 0.2.12",
       "notesAr": "- صارت الواجهة العربية بخط IBM Plex Sans Arabic مضمَّنًا داخل الهب: العناوين والنصوص وأسماء البطاقات، كلٌّ منها بالوزن الذي يطلبه أصلًا.\n- الخط يُوزَّع بترخيص SIL Open Font License، ونصّ الترخيص يسافر معه في مجلد التطبيق.\n- الواجهة الإنجليزية كما هي، على خط النظام حتى تقرّر فيها.",
       "screenshots": [],
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png",
