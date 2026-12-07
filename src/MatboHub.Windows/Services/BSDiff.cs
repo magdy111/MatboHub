@@ -44,7 +44,7 @@ public static class BSDiff
         }
         else if (newData.Length > MaxDiffFile || oldData.Length == 0)
         {
-            control.Add(0); control.Add(0); control.Add(newData.Length);
+            control.Add(0); control.Add(newData.Length); control.Add(0);
             extra.AddRange(newData);
         }
         else
@@ -108,7 +108,9 @@ public static class BSDiff
             var extraLength = controls[c * 3 + 1];
             var seekLength = controls[c * 3 + 2];
 
-            if (diffLength < 0 || extraLength < 0 || seekLength < 0) throw new InvalidDataException("The patch has a negative length");
+            // The seek may go backwards: that is how a patch reaches a match that sits earlier in
+            // the old file. Only the two copy lengths have to be real lengths.
+            if (diffLength < 0 || extraLength < 0) throw new InvalidDataException("The patch has a negative length");
             if (newPos + diffLength > newSize) throw new InvalidDataException("The patch writes past the end of the file");
             if (diffAt + diffLength > length) throw new InvalidDataException("The patch's diff stream ends early");
 
@@ -130,6 +132,8 @@ public static class BSDiff
             extraAt += (int)extraLength;
             newPos += extraLength;
             oldPos += seekLength;
+
+            if (oldPos < 0 || oldPos > oldData.Length) throw new InvalidDataException("The patch seeks outside the old file");
         }
 
         if (newPos != newSize) throw new InvalidDataException("The patch did not produce the size it promised");
