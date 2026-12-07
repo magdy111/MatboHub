@@ -149,7 +149,10 @@ internal static class AppCard
             TextWrapping = TextWrapping.NoWrap,
             TextTrimming = TextTrimming.CharacterEllipsis,
             MaxLines = 1,
-            Foreground = new SolidColorBrush(Palette.TextSoft)
+            // The band sits on the card's own art, which is dark whatever the page is wearing,
+            // so its ink is the light one in both themes: a name in the page's text colour is
+            // unreadable on a picture in the light palette.
+            Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xF2, 0xF0, 0xED))
         });
         text.Children.Add(new TextBlock
         {
