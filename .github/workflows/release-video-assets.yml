@@ -123,28 +123,37 @@ jobs:
         run: |
           $file = "release-notes/video-assets-${{ steps.v.outputs.version }}.md"
           if (Test-Path $file) {
+            # Copied out of the working tree now, because the catalog step switches branches
+            # before it reads them and the notes live on the branch being released.
+            $copy = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+            Copy-Item $file $copy -Force
             "file=$file" >> $env:GITHUB_OUTPUT
+            "path=$copy" >> $env:GITHUB_OUTPUT
             Write-Host "Using $file"
           } else {
             Write-Host 'No notes file for this version'
           }
 
       - name: Create the release
+        # A dispatch builds and checks; only a tag publishes, so a dry run never leaves a
+        # release behind.
+        if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $tag = '${{ steps.v.outputs.tag }}'
           $zip = '${{ steps.zip.outputs.name }}'
-          $notes = '${{ steps.notes.outputs.file }}'
+          $notes = '${{ steps.notes.outputs.path }}'
           $files = @($zip, 'SHA256SUMS.txt')
-          if ($notes) {
+          if ($notes -and (Test-Path $notes)) {
             gh release create $tag @files --title "Video Assets ${{ steps.v.outputs.version }}" --notes-file $notes
           } else {
             gh release create $tag @files --title "Video Assets ${{ steps.v.outputs.version }}" --generate-notes
           }
 
       - name: Publish the catalog entry
+        if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -162,8 +171,8 @@ jobs:
           $size = (Get-Item $zipName).Length
           $sha = ((Get-Content SHA256SUMS.txt) -split '\s+')[0].ToLower()
           $notes = "Video Assets $version"
-          if ('${{ steps.notes.outputs.file }}') {
-            $notes = Get-Content '${{ steps.notes.outputs.file }}' -Raw
+          if ('${{ steps.notes.outputs.path }}' -and (Test-Path '${{ steps.notes.outputs.path }}')) {
+            $notes = Get-Content '${{ steps.notes.outputs.path }}' -Raw -Encoding utf8
           }
 
           # Keep every other app's entry exactly as it is; replace only this one.

@@ -1,6 +1,7 @@
 using System;
 using Matbo.Design;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using MatboHub.Models;
 using MatboHub.Services;
@@ -13,9 +14,20 @@ namespace MatboHub.Pages;
 
 public sealed partial class HomePage : Page
 {
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _scrollSettle;
+
+    private void ScrollSettled(Microsoft.UI.Dispatching.DispatcherQueueTimer sender, object args)
+    {
+        sender.Stop();
+        PerfProbe.End();
+    }
+
     public HomePage()
     {
         InitializeComponent();
+
+        // The whole page follows the language, not only its words.
+        FlowDirection = Localization.Direction;
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }
@@ -28,6 +40,9 @@ public sealed partial class HomePage : Page
     private FrameworkElement? _hero;
     private readonly List<(string Id, FrameworkElement Card)> _rowCards = new();
     private double _loggedWidth = double.NaN;
+
+    /// <summary>What has already been brought in, so nothing animates twice.</summary>
+    private readonly HashSet<FrameworkElement> _revealed = new();
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -43,6 +58,26 @@ public sealed partial class HomePage : Page
         {
             if (!double.IsNaN(_loggedWidth) && Math.Abs(ActualWidth - _loggedWidth) < 40) return;
             DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, LogLayout);
+        };
+
+        // Elements come in as they reach the screen, the way the Store does it. The check is
+        // cheap and runs only on scroll, and a block that has been shown is never shown again,
+        // so a fast scroll is not slowed by anything here.
+        HomeScroll.ViewChanged += (_, _) => RevealVisible();
+
+        // Frame times while the page actually scrolls. The measurement starts with the first
+        // movement and is read out once the scroll has been still for a moment, so it covers the
+        // whole gesture rather than the last step of it.
+        HomeScroll.ViewChanged += (_, _) =>
+        {
+            PerfProbe.Begin("scroll");
+            _scrollSettle ??= DispatcherQueue.CreateTimer();
+            _scrollSettle.Interval = TimeSpan.FromMilliseconds(700);
+            _scrollSettle.IsRepeating = false;
+            _scrollSettle.Tick -= ScrollSettled;
+            _scrollSettle.Tick += ScrollSettled;
+            _scrollSettle.Stop();
+            _scrollSettle.Start();
         };
 
         PointerEntered += (_, _) => _pointerInside = true;
@@ -78,6 +113,7 @@ public sealed partial class HomePage : Page
     private void Build()
     {
         Body.Children.Clear();
+        _revealed.Clear();
         _rowCards.Clear();
         _hero = null;
         _loggedWidth = double.NaN;
@@ -89,7 +125,7 @@ public sealed partial class HomePage : Page
         if (App.Updates.Rows.Count == 0)
         {
             // Nothing known yet: say so instead of showing an empty page that looks broken.
-            Body.Children.Add(Loading());
+            Body.Children.Add(LoadingCard());
             DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, LogLayout);
             return;
         }
@@ -100,9 +136,40 @@ public sealed partial class HomePage : Page
             if (featured is null) featured = row;
         }
 
-        if (featured is not null)
+        var carousel = HeroCarousel.TryCreate(App.Updates.Rows, OpenApp);
+        if (carousel is not null)
+        {
+            _hero = carousel;
+            Body.Children.Add(carousel);
+        }
+        else if (featured is not null)
         {
             Body.Children.Add(Hero(featured));
+        }
+
+        // The Store's home page, in its order: the hero, then titled rows of picture cards that
+        // scroll sideways, then the whole list. A row with nothing in it is not drawn.
+        // The first row that actually draws is the wide one: that is the row he lands on, and
+        // wide is the treatment he chose for it. Every row under it is the 4:3 card.
+        // Every row under the hero is the near-square card, including a row that holds one app:
+        // one card at the row's column width, at the start edge, with the rest of the row empty.
+        // The wide shape belongs to the hero alone.
+        void Row(string title, System.Collections.Generic.List<AppRow> list, Action seeAll)
+        {
+            var element = HomeSections.CardRow(title, list, OpenApp, seeAll, wide: false);
+            if (element is null) return;
+            Body.Children.Add(element);
+        }
+
+        Row(Localization.T("home.section.updates"),
+            App.Updates.Rows.Where(r => r.HasUpdate).ToList(), () => Open("updates"));
+
+        Row(Localization.T("home.section.installed"),
+            App.Updates.Rows.Where(r => !string.IsNullOrEmpty(r.InstalledVersion)).ToList(), () => Open("apps"));
+
+        foreach (var group in ByCategory(App.Updates.Rows))
+        {
+            Row(group.Title, group.Rows, () => Open("apps"));
         }
 
         Body.Children.Add(SectionHead(Localization.T("home.yourapps"), Localization.T("home.seeall"), () => Open("apps")));
@@ -110,7 +177,6 @@ public sealed partial class HomePage : Page
 
         Body.Children.Add(Strip());
 
-        if (HomeSections.Recent(App.Updates.Rows, OpenApp) is { } recent) Body.Children.Add(recent);
         if (HomeSections.FirstRunHint(() => Open("apps")) is { } hint) Body.Children.Add(hint);
 
         if (BuilderGate.IsUnlocked())
@@ -122,6 +188,41 @@ public sealed partial class HomePage : Page
 
         // Once the layout has run, not before: at this point every ActualWidth is still zero.
         DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, LogLayout);
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, RevealVisible);
+    }
+
+    /// <summary>
+    /// Brings in the blocks that have just reached the screen, one after another, with the same
+    /// fade and rise the rest of the Hub uses. Reduced motion turns it off, and nothing is
+    /// animated that is already showing, so scrolling never waits on it.
+    /// </summary>
+    private void RevealVisible()
+    {
+        if (!Motion.Enabled) return;
+
+        var top = HomeScroll.VerticalOffset;
+        var bottom = top + HomeScroll.ViewportHeight;
+        var stagger = 0;
+
+        foreach (var child in Body.Children)
+        {
+            if (child is not FrameworkElement element) continue;
+            if (_revealed.Contains(element)) continue;
+
+            try
+            {
+                var y = element.TransformToVisual(Body).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
+                if (y > bottom) continue;
+                if (y + element.ActualHeight < top) continue;
+            }
+            catch
+            {
+                continue;
+            }
+
+            Motion.Reveal(element, stagger++);
+            _revealed.Add(element);
+        }
     }
 
     /// <summary>
@@ -263,7 +364,7 @@ public sealed partial class HomePage : Page
                 Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xA8, 0x40, 0x1A))
             }
         };
-        action.Click += (_, _) => OpenApp(row);
+        action.Click += (_, _) => AppCard.RunPrimary(row, OpenApp);
         text.Children.Add(action);
 
         Grid.SetColumn(text, 0);
@@ -291,7 +392,7 @@ public sealed partial class HomePage : Page
         return border;
     }
     /// <summary>What the page shows for the moment before the first answer exists.</summary>
-    private FrameworkElement Loading()
+    private FrameworkElement LoadingCard()
     {
         var border = new Border
         {
@@ -321,17 +422,46 @@ public sealed partial class HomePage : Page
         return border;
     }
 
+    /// <summary>
+    /// The apps grouped by the category each one carries in the registry, in a fixed order so
+    /// the page does not reshuffle itself, and only for categories that have an app in them.
+    /// </summary>
+    private static List<(string Title, List<AppRow> Rows)> ByCategory(IReadOnlyList<AppRow> rows)
+    {
+        var order = new List<string>();
+        var map = new Dictionary<string, List<AppRow>>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var row in rows)
+        {
+            var entry = AppRegistry.All.FirstOrDefault(e => string.Equals(e.Id, row.Id, StringComparison.OrdinalIgnoreCase));
+            if (entry is null) continue;
+
+            var title = Localization.Pick(entry.Category, entry.CategoryAr);
+            if (string.IsNullOrEmpty(title)) continue;
+
+            if (!map.TryGetValue(title, out var list))
+            {
+                map[title] = list = new List<AppRow>();
+                order.Add(title);
+            }
+
+            list.Add(row);
+        }
+
+        return order.Select(title => (title, map[title])).ToList();
+    }
+
     private FrameworkElement SectionHead(string title, string link, Action onClick)
     {
         var grid = new Grid { Margin = Tokens.SectionHeadingMargin };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var heading = new TextBlock { Text = title, FontSize = Tokens.TypeTitleSize, FontWeight = Tokens.TypeTitleFontWeight };
+        var heading = new TextBlock { Text = title, FontSize = Tokens.TypeTitleSize, FontWeight = Tokens.TypeTitleFontWeight, VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(heading, 0);
         grid.Children.Add(heading);
 
-        var button = new HyperlinkButton { Content = link, Padding = new Thickness(0) };
+        var button = new HyperlinkButton { Content = link, Padding = new Thickness(0), MinHeight = 0, MinWidth = 0, VerticalAlignment = VerticalAlignment.Center };
         button.Click += (_, _) => onClick();
         Grid.SetColumn(button, 1);
         grid.Children.Add(button);
@@ -349,7 +479,10 @@ public sealed partial class HomePage : Page
             if (index >= 3) break;
 
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var card = AppCard.Build(row, OpenApp);
+            // The card is the picture: the catalog names it and CardPicture fetches it through
+            // the same cache the icon uses. Without the style the card draws its empty field and
+            // the picture the catalog points at is never asked for.
+            var card = AppCard.Build(row, OpenApp, artStyle: AppCard.CardArt.Art);
             Grid.SetColumn(card, index);
             grid.Children.Add(card);
             Motion.Reveal(card, index);

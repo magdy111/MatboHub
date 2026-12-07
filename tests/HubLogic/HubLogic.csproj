@@ -10,6 +10,8 @@
        Only files with no dependency on the interface belong here. -->
   <ItemGroup>
     <Compile Include="..\..\src\MatboHub.Windows\Services\Log.cs" Link="Hub\Log.cs" />
+    <Compile Include="..\..\src\MatboHub.Windows\Services\Legacy.cs" Link="Hub\Legacy.cs" />
+    <Compile Include="..\..\src\MatboHub.Windows\Services\PerfLine.cs" Link="Hub\PerfLine.cs" />
     <Compile Include="..\..\src\MatboHub.Windows\Services\PendingMarker.cs" Link="Hub\PendingMarker.cs" />
     <Compile Include="..\..\src\MatboHub.Windows\Services\AutoUpdateGate.cs" Link="Hub\AutoUpdateGate.cs" />
     <Compile Include="..\..\src\MatboHub.Windows\Services\AppActivity.cs" Link="Hub\AppActivity.cs" />
@@ -29,9 +31,7 @@
     <Compile Include="..\..\src\MatboHub.Windows\Services\VersionUtil.cs" Link="Hub\VersionUtil.cs" />
     <Compile Include="..\..\src\MatboHub.Windows\Services\LibraryText.cs" Link="Hub\LibraryText.cs" />
     <Compile Include="..\..\src\MatboHub.Windows\Services\IdleRead.cs" Link="Hub\IdleRead.cs" />
-    <Compile Include="..\..\src\MatboHub.Windows\Services\DiskVersions.cs" Link="Hub\DiskVersions.cs" />
-    <Compile Include="..\..\src\MatboHub.Windows\Services\BuilderRules.cs" Link="Hub\BuilderRules.cs" />
-    <Compile Include="..\..\src\MatboHub.Windows\Services\BuildManifest.cs" Link="Hub\BuildManifest.cs" />
-    <Compile Include="..\..\src\MatboHub.Windows\Models\BuildProject.cs" Link="Hub\BuildProject.cs" />
+    <Compile Include="..\..\src\MatboHub.Windows\Services\DownloadEngine.cs" Link="Hub\DownloadEngine.cs" />
+    <Compile Include="..\..\src\MatboHub.Windows\Services\PaletteMath.cs" Link="Hub\PaletteMath.cs" />
   </ItemGroup>
 </Project>

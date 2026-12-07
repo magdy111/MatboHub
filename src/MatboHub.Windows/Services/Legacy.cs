@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Linq;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace MatboHub.Services;
@@ -159,5 +161,133 @@ public static class Legacy
         catch (Exception) { }
 
         return "MatboHub";
+    }
+
+    // ---- the app that was called Transfer ------------------------------------------------
+    //
+    // Transfer is Teleport now. The id changed with the name, and an id is what a machine's
+    // records are filed under - its install record, its version pointer, its data folder, the
+    // catalog entry. Moving the name alone would leave his jobs looking gone and the app looking
+    // newly installed, so the records move with it. Everything here is quiet and safe to run
+    // twice: once the new names exist, it does nothing at all.
+
+    public const string OldAppId = "transfer";
+    public const string NewAppId = "teleport";
+    public const string OldAppDataFolder = "Transfer";
+    public const string NewAppDataFolder = "Teleport";
+
+    /// <summary>Carries the renamed app across, on this machine's real folders.</summary>
+    public static void MigrateRenamedApp()
+    {
+        // An elevated install child works on someone else's behalf and must not migrate here.
+        if (Log.DataDirectoryOverride is not null) return;
+
+        MigrateRenamedApp(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            Log.DataDirectory);
+    }
+
+    /// <summary>
+    /// The same migration with the two folders named, so it can be run against a copy of a real
+    /// machine's state before it is ever run on one.
+    /// </summary>
+    public static void MigrateRenamedApp(string localAppData, string dataDirectory)
+    {
+        try
+        {
+            MoveDataFolder(localAppData);
+            MoveInstallRecord(dataDirectory);
+            MovePointer(dataDirectory);
+        }
+        catch (Exception)
+        {
+            // A migration must never stop the Hub from starting. The next start tries again.
+        }
+    }
+
+    /// <summary>
+    /// The app's own data folder: its queue, its window position, its settings. Copied to a
+    /// sibling name and renamed at the end, so a copy that stops half way is never mistaken for
+    /// a finished one. The old folder is left where it is: the app it belongs to may still be
+    /// running from it, and a job it is writing is worth more than a tidy disk.
+    /// </summary>
+    private static void MoveDataFolder(string localAppData)
+    {
+        if (string.IsNullOrEmpty(localAppData)) return;
+
+        var oldDir = Path.Combine(localAppData, OldAppDataFolder);
+        var newDir = Path.Combine(localAppData, NewAppDataFolder);
+        if (!Directory.Exists(oldDir) || Directory.Exists(newDir)) return;
+
+        var staging = newDir + ".migrating";
+        if (Directory.Exists(staging)) Directory.Delete(staging, true);
+
+        CopyFolder(oldDir, staging);
+        Directory.Move(staging, newDir);
+        Log.Info("Legacy: the renamed app's data folder was carried across");
+    }
+
+    /// <summary>
+    /// The Hub's record of the app: what version is installed and where it was put. The record
+    /// moves to the new id with its values untouched, so the Hub reads it as the same install
+    /// rather than as an app that is not there.
+    /// </summary>
+    private static void MoveInstallRecord(string dataDirectory)
+    {
+        var path = Path.Combine(dataDirectory, "installed.json");
+        if (!File.Exists(path)) return;
+
+        var node = JsonNode.Parse(File.ReadAllText(path)) as JsonObject;
+        if (node is null) return;
+
+        var oldKey = node.Select(p => p.Key)
+            .FirstOrDefault(k => string.Equals(k, OldAppId, StringComparison.OrdinalIgnoreCase));
+        if (oldKey is null) return;
+
+        // A record already under the new id is the newer truth; it wins.
+        if (node.Any(p => string.Equals(p.Key, NewAppId, StringComparison.OrdinalIgnoreCase))) return;
+
+        var value = node[oldKey]?.DeepClone();
+        node.Remove(oldKey);
+        if (value is not null) node[NewAppId] = value;
+
+        File.WriteAllText(path, node.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        Log.Info("Legacy: the renamed app's install record moved to its new id");
+    }
+
+    /// <summary>The version pointer the Hub reads to know which folder is current.</summary>
+    private static void MovePointer(string dataDirectory)
+    {
+        var folder = Path.Combine(dataDirectory, "pointers");
+        var oldPointer = Path.Combine(folder, OldAppId + ".txt");
+        var newPointer = Path.Combine(folder, NewAppId + ".txt");
+        if (!File.Exists(oldPointer) || File.Exists(newPointer)) return;
+
+        Directory.CreateDirectory(folder);
+        File.Move(oldPointer, newPointer);
+        Log.Info("Legacy: the renamed app's version pointer moved to its new id");
+    }
+
+    /// <summary>
+    /// The version folder a renamed app's earlier build sits in, or null. Nothing is moved: the
+    /// new build installs into its own folder and this stops mattering, but until then the copy
+    /// already on the machine still has to be launchable.
+    /// </summary>
+    public static string? OldVersionFolder(string id, string version)
+    {
+        try
+        {
+            if (!string.Equals(id, NewAppId, StringComparison.OrdinalIgnoreCase)) return null;
+
+            var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            if (string.IsNullOrEmpty(programFiles)) return null;
+
+            var folder = Path.Combine(programFiles, InstallRootName(), "apps", OldAppId, version);
+            return Directory.Exists(folder) ? folder : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 }

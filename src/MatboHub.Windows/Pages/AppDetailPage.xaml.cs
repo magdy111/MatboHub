@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Matbo.Design;
 using System.Diagnostics;
 using System.IO;
@@ -21,17 +22,211 @@ public sealed partial class AppDetailPage : Page
     private RegistryEntry? _entry;
     private ReleaseInfo? _release;
     private bool _busy;
+    private bool _startedHere;
+    private bool _descOpen;
+    private bool _notesOpen;
+    private bool _featuresOpen;
+    private int _factColumns;
+    private bool _topActionPossible;
 
     public AppDetailPage()
     {
         InitializeComponent();
+
+        // The whole page follows the language, not only its words: in Arabic the rail,
+        // the hero, the columns and every row run right to left.
+        FlowDirection = Localization.Direction;
+
+        // The transfer belongs to the app, so the bar is drawn from its state: it is read again
+        // whenever the page is shown and follows every change while it is, so leaving the page and
+        // coming back finds the bar where the download is, and a page that is gone stops listening.
         Loaded += (_, _) =>
         {
+            TransferService.Changed += OnTransferChanged;
+            ShowTransfer();
+        };
+        Unloaded += (_, _) => TransferService.Changed -= OnTransferChanged;
+        Loaded += (_, _) =>
+        {
+            // The card that was pressed is handed over by the frame; the page's hero is where it
+            // lands, so the square becomes the rectangle in one move.
+            Motion.MorphInto(HeroPanel);
             Localization.Apply(this);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(BackButton, Localization.T("detail.back.name"));
             Motion.Lift(InstallButton, 1.01, 1);
             Motion.Lift(CheckButton, 1.01, 1);
             Motion.Lift(OpenButton, 1.01, 1);
+            Motion.Lift(ShareButton, 1.01, 1);
+            Motion.Lift(TopActionButton, 1.01, 1);
+            ToolTipService.SetToolTip(ShareButton, Localization.T("detail.share"));
+            ToolTipService.SetToolTip(ShotsNextButton, Localization.T("detail.shots.next"));
+            FillDiscover();
+            SyncPrimary();
+            Adapt();
+
+            // The blocks come in one after another when the page opens, with the same timings as
+            // everywhere else. Reduced motion leaves them all in place.
+            if (Motion.Enabled)
+            {
+                var index = 0;
+                foreach (var child in MainColumn.Children)
+                {
+                    if (child is FrameworkElement element) Motion.Reveal(element, index++);
+                }
+            }
         };
+        SizeChanged += (_, _) => Adapt();
+        ContentScroller.ViewChanged += (_, _) => UpdateTopBar();
+    }
+
+    /// <summary>
+    /// The bar's one button mirrors the page's primary action, so the two can never say
+    /// different things: install or update when there is a build to take, open when the app is
+    /// on the machine, and nothing at all when neither is true.
+    /// </summary>
+    private void SyncPrimary()
+    {
+        var canInstall = InstallButton.Visibility == Visibility.Visible;
+        var canOpen = OpenButton.IsEnabled;
+
+        _topActionPossible = canInstall || canOpen;
+        TopActionButton.IsEnabled = canInstall ? InstallButton.IsEnabled : canOpen;
+        TopActionButton.Content = canInstall ? InstallButton.Content : Localization.T("action.open");
+        UpdateTopBar();
+    }
+
+    /// <summary>
+    /// The bar's action appears once the hero has scrolled away, the way the Store's header
+    /// does, and disappears again at the top of the page where the hero's own button is.
+    /// </summary>
+    private void UpdateTopBar()
+    {
+        if (!_topActionPossible)
+        {
+            TopActionButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var past = HeroPanel.ActualHeight > 0 && ContentScroller.VerticalOffset > HeroPanel.ActualHeight - 56;
+        TopActionButton.Visibility = past ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void TopAction_Click(object sender, RoutedEventArgs e)
+    {
+        if (InstallButton.Visibility == Visibility.Visible)
+        {
+            await InstallAsync();
+            return;
+        }
+
+        OpenApp();
+    }
+
+    private bool _narrow;
+
+    /// <summary>
+    /// The same page at any width: below 900 px the side column drops under the main column and
+    /// the hero's icon and buttons shrink, and the facts go from three across to two to one.
+    /// Nothing is pushed past the edge at any size, and nothing is hidden.
+    /// </summary>
+    private void Adapt()
+    {
+        var width = ActualWidth;
+        if (width <= 0) return;
+
+        var narrow = width < 900;
+        if (narrow != _narrow)
+        {
+            _narrow = narrow;
+
+            if (narrow)
+            {
+                SideColumn.Width = new GridLength(0);
+                Grid.SetRow(SideStack, 1);
+                Grid.SetColumn(SideStack, 0);
+                Grid.SetColumnSpan(SideStack, 2);
+                SideStack.Margin = new Thickness(0, Tokens.SpaceL, 0, 0);
+                IconHost.Width = 64;
+                IconHost.Height = 64;
+                InstallButton.MinWidth = 0;
+            }
+            else
+            {
+                SideColumn.Width = new GridLength(320);
+                Grid.SetRow(SideStack, 0);
+                Grid.SetColumn(SideStack, 1);
+                Grid.SetColumnSpan(SideStack, 1);
+                SideStack.Margin = new Thickness(0);
+                IconHost.Width = 88;
+                IconHost.Height = 88;
+                InstallButton.MinWidth = 160;
+            }
+        }
+
+        // The bar keeps its icon and its button at any width and gives up the name first.
+        TopNameText.Visibility = width < 560 ? Visibility.Collapsed : Visibility.Visible;
+
+        // The hero is shorter on a narrow window, where its words wrap onto more lines.
+        HeroPanel.MinHeight = 0;   // hug what it holds: no reserved colour field
+
+        var columns = width >= 1180 ? 3 : width >= 760 ? 2 : 1;
+        if (columns != _factColumns)
+        {
+            _factColumns = columns;
+            FillFacts();
+            FillReqs();
+        }
+    }
+
+    /// <summary>
+    /// The hero's own colour, and nothing behind it.
+    ///
+    /// It used to paint the app's first screenshot there, edge to edge. A screenshot is a picture
+    /// of the app's interface, so stretched behind the app's own name it read as a broken page:
+    /// the numbers and the file names in it belonged to the app, not to the Hub, and no amount of
+    /// scrim made them line up with anything. An app with no artwork of its own gets a designed
+    /// block instead, which is what the Store does for the same case.
+    /// </summary>
+    private void PaintHero()
+    {
+        HeroPanel.MinHeight = 0;
+
+        var brush = new LinearGradientBrush
+        {
+            StartPoint = new Windows.Foundation.Point(0, 0),
+            EndPoint = new Windows.Foundation.Point(1, 1)
+        };
+        brush.GradientStops.Add(new GradientStop
+        {
+            Color = Palette.Accent,
+            Offset = 0
+        });
+        brush.GradientStops.Add(new GradientStop
+        {
+            Color = Windows.UI.Color.FromArgb(255, 0x8E, 0x4A, 0x26),
+            Offset = 0.6
+        });
+        brush.GradientStops.Add(new GradientStop
+        {
+            Color = Windows.UI.Color.FromArgb(255, 0x4A, 0x2A, 0x1C),
+            Offset = 1
+        });
+        HeroPanel.Background = brush;
+    }
+
+    /// <summary>The app's own published icon in the big tile; the drawn glyph stays if there is none.</summary>
+    private void ShowIcon(string? iconUrl)
+    {
+        if (_entry is null || string.IsNullOrWhiteSpace(iconUrl)) return;
+        var row = new AppRow
+        {
+            Id = _entry.Id,
+            Title = _entry.Name,
+            IconUrl = iconUrl
+        };
+
+        AppIcons.Fill(IconHost, row);
+        AppIcons.Fill(TopIcon, row);
     }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -40,6 +235,7 @@ public sealed partial class AppDetailPage : Page
         _id = e.Parameter as string ?? AppRegistry.All.FirstOrDefault()?.Id ?? "";
         App.LastDetailId = _id;
         _entry = AppRegistry.All.FirstOrDefault(x => x.Id == _id);
+        PaintVersionBar();
         _ = LoadAsync();
     }
 
@@ -63,10 +259,28 @@ public sealed partial class AppDetailPage : Page
         }
 
         NameText.Text = _entry.Name;
-        DescText.Text = _entry.Description;
-        RepoText.Text = _entry.HasRepo
-            ? $"Repository: {_entry.Repo}"
-            : "Repository: not set yet. This entry is a placeholder until the repository exists.";
+        TopNameText.Text = _entry.Name;
+        // The page has room for the whole sentence; the card only has one line beside the
+        // action, so the registry keeps the two strings apart and the short one is the card's.
+        var about = string.IsNullOrWhiteSpace(_entry.DescriptionLong) ? _entry.Description : _entry.DescriptionLong;
+        DescText.Text = about;
+        DescText.FlowDirection = Prose.DirectionOf(about);
+        ShortDescText.Text = _entry.Description;
+
+        // The Store's Show more, on the description and on the changelog: both are long enough
+        // to push everything else off the screen, and both open with one press.
+        _descOpen = false;
+        _notesOpen = false;
+        DescText.MaxHeight = 96;
+        NotesHost.MaxHeight = 260;
+        DescToggle.Content = Localization.T("detail.showmore");
+        NotesToggle.Content = Localization.T("detail.showmore");
+        DescToggle.Visibility = about.Length > 220 ? Visibility.Visible : Visibility.Collapsed;
+
+        FillFacts();
+        FillReqs();
+        FillFeatures();
+        SubtitleText.Text = Subtitle();
 
         RefreshInstalled();
 
@@ -87,15 +301,21 @@ public sealed partial class AppDetailPage : Page
             AvailableText.Text = known.Version + (known.Prerelease ? " (beta)" : "");
 
             var knownAsset = known.AppAsset(_entry.Id);
-            SizeText.Text = knownAsset is null ? Localization.T("detail.nobuild.short") : FormatSize(knownAsset.Size);
+            SizeText.Text = knownAsset is null ? "no Windows build in this release" : BuildInfo.FormatSize(knownAsset.Size);
             PublishedText.Text = known.PublishedAt is null
                 ? "-"
-                : known.PublishedAt.Value.LocalDateTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+                : known.PublishedAt.Value.LocalDateTime.ToString("yyyy-MM-dd HH:mm");
 
             var knownNotes = Localization.Pick(known.Notes, known.NotesAr);
-            NotesText.Text = string.IsNullOrWhiteSpace(knownNotes) ? Localization.T("detail.nonotes") : knownNotes;
+            var knownProse = string.IsNullOrWhiteSpace(knownNotes) ? Localization.T("detail.nonotes") : knownNotes;
+            Prose.Fill(NotesHost, knownProse);
             FillShots(known.Screenshots);
+            PaintHero();
+            ShowIcon(known.IconUrl);
             NotesPanel.Visibility = Visibility.Visible;
+            NotesToggle.Visibility = knownProse.Length > 400 ? Visibility.Visible : Visibility.Collapsed;
+            FillFacts();
+            SubtitleText.Text = Subtitle();
         }
 
         await CheckAsync();
@@ -119,6 +339,8 @@ public sealed partial class AppDetailPage : Page
         RollbackButton.IsEnabled = InstallService.CanRollback(_id) && !_busy;
 
         FillPanels();
+        FillDiscover();
+        SyncPrimary();
     }
 
 
@@ -273,16 +495,24 @@ public sealed partial class AppDetailPage : Page
         }
 
         AvailableText.Text = _release.Version + (_release.Prerelease ? " (beta)" : "");
+        PaintVersionBar();
 
         var asset = _release.AppAsset(_entry.Id);
-        SizeText.Text = asset is null ? Localization.T("detail.nobuild.short") : FormatSize(asset.Size);
-        PublishedText.Text = _release.PublishedAt is null ? "-" : _release.PublishedAt.Value.LocalDateTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        SizeText.Text = asset is null ? "no Windows build in this release" : BuildInfo.FormatSize(asset.Size);
+        PublishedText.Text = _release.PublishedAt is null ? "-" : _release.PublishedAt.Value.LocalDateTime.ToString("yyyy-MM-dd HH:mm");
 
         // The changelog is a pair in the catalog, and the panel shows the one the switch is on.
         var notes = Localization.Pick(_release.Notes, _release.NotesAr);
-        NotesText.Text = string.IsNullOrWhiteSpace(notes) ? Localization.T("detail.nonotes") : notes;
+        var prose = string.IsNullOrWhiteSpace(notes) ? Localization.T("detail.nonotes") : notes;
+        Prose.Fill(NotesHost, prose);
         FillShots(_release.Screenshots);
+        PaintHero();
+        ShowIcon(_release.IconUrl);
         NotesPanel.Visibility = Visibility.Visible;
+        NotesToggle.Visibility = prose.Length > 400 ? Visibility.Visible : Visibility.Collapsed;
+        FillFacts();
+        FillReqs();
+        SubtitleText.Text = Subtitle();
 
         var installed = InstalledStore.Load();
         installed.TryGetValue(_id, out var state);
@@ -304,7 +534,7 @@ public sealed partial class AppDetailPage : Page
             InstallButton.Content = Localization.T("action.install") + " " + _release.Version;
             InstallButton.IsEnabled = !_busy;
             SetStatus(InfoBarSeverity.Informational, string.Format(Localization.T("detail.ready"), _release.Version),
-                string.Format(Localization.T("detail.ready.body"), FormatSize(asset.Size)));
+                string.Format(Localization.T("detail.ready.body"), BuildInfo.FormatSize(asset.Size)));
         }
         else if (VersionUtil.Compare(_release.Version, installedVersion) > 0)
         {
@@ -322,7 +552,9 @@ public sealed partial class AppDetailPage : Page
         SetBusy(false, "");
     }
 
-    private async void Install_Click(object sender, RoutedEventArgs e)
+    private async void Install_Click(object sender, RoutedEventArgs e) => await InstallAsync();
+
+    private async Task InstallAsync()
     {
         if (_entry is null || _release is null) return;
 
@@ -355,19 +587,24 @@ public sealed partial class AppDetailPage : Page
         // In the profile rather than %TEMP%, so a download that stops can resume on the
         // next attempt instead of being cleaned up by Windows.
         var temp = Path.Combine(Log.DataDirectory, "downloads", $"{_entry.Id}-{_release.Version}");
-        var progress = new Progress<double>(value =>
-        {
-            DownloadBar.IsIndeterminate = false;
-            DownloadBar.Value = Math.Clamp(value * 100, 0, 100);
-            ProgressText.Text = string.Format(Localization.T("detail.progress"), $"{value * 100:0}", FormatSize(asset.Size));
-        });
-
         SetBusy(true, string.Format(Localization.T("detail.downloading"), asset.Name));
         ErrorText.Visibility = Visibility.Collapsed;
         DownloadBar.IsIndeterminate = false;
         DownloadBar.Value = 0;
 
-        var download = await DownloadService.DownloadAndVerifyAsync(_release, asset, temp, progress, CancellationToken.None);
+        // The transfer belongs to the app, not to this page: leaving the page does not stop it,
+        // coming back finds it still running, and a second press joins it instead of starting a
+        // second one over the same files.
+        _startedHere = true;
+        var download = await TransferService.StartAsync(_entry.Id, _entry.Name, _release.Version, _release, asset, temp);
+
+        if (download.Cancelled)
+        {
+            SetBusy(false, "");
+            SetStatus(InfoBarSeverity.Warning, Localization.T("transfer.stage.cancelled"), Localization.T("transfer.cancelled"));
+            return;
+        }
+
         if (!download.Ok || string.IsNullOrEmpty(download.FilePath))
         {
             SetBusy(false, "");
@@ -377,8 +614,11 @@ public sealed partial class AppDetailPage : Page
         }
 
         ProgressText.Text = Localization.T("detail.verifying");
+        TransferService.Mark(TransferStage.Installing);
+
         var install = await InstallService.RequestInstallAsync(_entry.Id, _release.Version, download.FilePath!, download.Sha256);
         SetBusy(false, "");
+        TransferService.Mark(install.Ok ? TransferStage.Done : TransferStage.Failed, install.Message);
 
         if (install.Cancelled)
         {
@@ -417,6 +657,9 @@ public sealed partial class AppDetailPage : Page
         InstalledAppsService.Sync();
 
         RefreshInstalled();
+
+        // The new state lands rather than appearing: the same fade and rise the rest of the Hub uses.
+        Motion.Landed(InstalledText);
 
         if (isHub)
         {
@@ -462,6 +705,48 @@ public sealed partial class AppDetailPage : Page
 
         SetStatus(InfoBarSeverity.Success, string.Format(Localization.T("detail.installed"), _entry.Name, _release.Version),
             string.Format(Localization.T("detail.installed.at"), install.Folder));
+    }
+
+    private async void BarCheck_Click(object sender, RoutedEventArgs e)
+    {
+        // A press is always a real question, even if the last answer came a moment ago: the
+        // point of pressing is that he does not trust the last answer.
+        BarCheckButton.IsEnabled = false;
+        BarCheckState.Text = Localization.T("updates.checking");
+        try
+        {
+            await CheckAsync();
+            PaintVersionBar();
+        }
+        finally
+        {
+            BarCheckButton.IsEnabled = true;
+        }
+    }
+
+    /// <summary>The two versions, side by side, and what the last check said.</summary>
+    private void PaintVersionBar()
+    {
+        var installed = InstalledStore.Load();
+        var installedVersion = installed.TryGetValue(_id, out var state) && !string.IsNullOrEmpty(state.Version)
+            ? state.Version
+            : Localization.T("state.notinstalled");
+        BarInstalledText.Text = installedVersion;
+
+        var latest = _release?.Version ?? Row()?.AvailableVersion ?? "-";
+        BarLatestText.Text = latest;
+
+        if (BarCheckState.Text == Localization.T("updates.checking")) return;
+
+        if (_release is null)
+        {
+            BarCheckState.Text = "";
+            return;
+        }
+
+        BarCheckState.Text = installedVersion == latest
+            ? Localization.T("updates.noupdates")
+            : string.Format(Localization.T("updates.count"), latest);
     }
 
     private async void Check_Click(object sender, RoutedEventArgs e)
@@ -525,7 +810,6 @@ public sealed partial class AppDetailPage : Page
     {
         var dialog = new ContentDialog
         {
-            FlowDirection = Localization.Direction,
             Title = string.Format(Localization.T("detail.busywarn.title"), appName),
             Content = new TextBlock
             {
@@ -535,6 +819,7 @@ public sealed partial class AppDetailPage : Page
             PrimaryButtonText = Localization.T("detail.busywarn.update"),
             CloseButtonText = Localization.T("detail.busywarn.wait"),
             DefaultButton = ContentDialogButton.Close,
+            RequestedTheme = ElementTheme.Dark,
             XamlRoot = XamlRoot
         };
 
@@ -545,7 +830,6 @@ public sealed partial class AppDetailPage : Page
     {
         var dialog = new ContentDialog
         {
-            FlowDirection = Localization.Direction,
             Title = title,
             Content = new TextBlock
             {
@@ -555,6 +839,7 @@ public sealed partial class AppDetailPage : Page
             },
             CloseButtonText = Localization.T("detail.close"),
             DefaultButton = ContentDialogButton.Close,
+            RequestedTheme = ElementTheme.Dark,
             XamlRoot = XamlRoot
         };
 
@@ -623,12 +908,12 @@ public sealed partial class AppDetailPage : Page
 
         var dialog = new ContentDialog
         {
-            FlowDirection = Localization.Direction,
             Title = Localization.T("detail.remove"),
             Content = body,
             PrimaryButtonText = Localization.T("detail.remove"),
             CloseButtonText = Localization.T("detail.close"),
             DefaultButton = ContentDialogButton.Close,
+            RequestedTheme = ElementTheme.Dark,
             XamlRoot = XamlRoot
         };
 
@@ -659,27 +944,76 @@ public sealed partial class AppDetailPage : Page
         SetStatus(InfoBarSeverity.Success, Localization.T("detail.removed"), result.Message);
     }
 
-    private void Open_Click(object sender, RoutedEventArgs e)
+    private void Open_Click(object sender, RoutedEventArgs e) => OpenApp();
+
+    private void OpenApp()
     {
-        var installed = InstalledStore.Load();
-        if (!installed.TryGetValue(_id, out var state) || string.IsNullOrEmpty(state.Path) || !File.Exists(state.Path))
+        if (InstallService.OpenInstalled(_id, out var error))
+        {
+            return;
+        }
+
+        if (string.IsNullOrEmpty(error))
         {
             SetStatus(InfoBarSeverity.Warning, Localization.T("detail.nothingtoopen"), Localization.T("detail.nothingtoopen.body"));
             return;
         }
 
-        try
-        {
-            Process.Start(new ProcessStartInfo { FileName = state.Path, UseShellExecute = true });
-        }
-        catch (Exception ex)
-        {
-            Log.Error("Could not start the installed app", ex);
-            ShowError($"Could not start it: {ex.Message}");
-        }
+        Log.Warn($"Could not start the installed app: {error}");
+        ShowError($"Could not start it: {error}");
     }
 
-    private async void Rollback_Click(object sender, RoutedEventArgs e)
+    private bool _rollbackArmed;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _rollbackTimer;
+
+    /// <summary>
+    /// Rollback asks before it acts. The first press arms the button and says what it would do;
+    /// a second press inside six seconds does it. Nothing else in the window can be mistaken for
+    /// that second press, and the arming lapses on its own.
+    /// </summary>
+    private void ArmOrRollback()
+    {
+        if (_rollbackArmed)
+        {
+            DisarmRollback();
+            RollbackNow();
+            return;
+        }
+
+        var target = InstallService.PreviousVersionOf(_id);
+        if (string.IsNullOrEmpty(target))
+        {
+            SetStatus(InfoBarSeverity.Warning, Localization.T("detail.rollbackfailed"),
+                Localization.T("detail.rollback.none"));
+            return;
+        }
+
+        _rollbackArmed = true;
+        RollbackButton.Content = string.Format(Localization.T("detail.rollback.confirm"), target);
+        RollbackButton.Background = new SolidColorBrush(Palette.ButtonFace);
+        RollbackButton.Foreground = new SolidColorBrush(Palette.ButtonInk);
+
+        var timer = DispatcherQueue.CreateTimer();
+        timer.Interval = TimeSpan.FromSeconds(6);
+        timer.IsRepeating = false;
+        timer.Tick += (_, _) => DisarmRollback();
+        _rollbackTimer = timer;
+        timer.Start();
+    }
+
+    private void DisarmRollback()
+    {
+        _rollbackTimer?.Stop();
+        _rollbackTimer = null;
+        _rollbackArmed = false;
+        RollbackButton.Content = Localization.T("detail.rollback");
+        RollbackButton.ClearValue(Control.BackgroundProperty);
+        RollbackButton.ClearValue(Control.ForegroundProperty);
+    }
+
+    private void Rollback_Click(object sender, RoutedEventArgs e) => ArmOrRollback();
+
+    private void RollbackNow()
     {
         var result = InstallService.Rollback(_id);
         if (!result.Ok)
@@ -712,6 +1046,92 @@ public sealed partial class AppDetailPage : Page
         SetStatus(InfoBarSeverity.Success, Localization.T("detail.rolledback"), string.Format(Localization.T("detail.rolledback.at"), result.Folder));
     }
 
+    /// <summary>
+    /// The transfer's own words: what is left, how fast it is arriving, and how long that leaves.
+    /// An average since the start would hide a stall, so the speed is the short window the
+    /// transfer reports.
+    /// </summary>
+    private static string Describe(DownloadProgress report, long fallbackTotal)
+    {
+        if (report.Stage == DownloadStage.Checking) return Localization.T("transfer.stage.checking");
+
+        var total = report.Total > 0 ? report.Total : fallbackTotal;
+        var done = BuildInfo.FormatSize(report.BytesDone);
+        var all = BuildInfo.FormatSize(total);
+
+        if (report.BytesPerSecond <= 0 || report.TimeLeft is null)
+        {
+            return string.Format(Localization.T("transfer.rate.unknown"), done, all);
+        }
+
+        return string.Format(Localization.T("transfer.rate"), done, all,
+            BuildInfo.FormatSize((long)report.BytesPerSecond), Clock(report.TimeLeft.Value));
+    }
+
+    private static string Clock(TimeSpan left)
+    {
+        if (left.TotalHours >= 1) return $"{(int)left.TotalHours}h {left.Minutes}m";
+        if (left.TotalMinutes >= 1) return $"{(int)left.TotalMinutes}m {left.Seconds}s";
+        return $"{Math.Max(0, left.Seconds)}s";
+    }
+
+    private void OnTransferChanged() => DispatcherQueue.TryEnqueue(ShowTransfer);
+
+    /// <summary>Paints this app's running transfer, wherever it was started and whichever page instance asks.</summary>
+    private void ShowTransfer()
+    {
+        var state = TransferService.Current;
+        if (state is null || !string.Equals(state.AppId, _id, StringComparison.OrdinalIgnoreCase)) return;
+
+        if (!state.Running && state.Stage is not TransferStage.Installing)
+        {
+            // Finished while this page was away or on another path: the page that started it
+            // owns the outcome text, a page that only joined it just puts the controls back.
+            if (_busy && ProgressPanel.Visibility == Visibility.Visible && !_startedHere) SetBusy(false, "");
+            return;
+        }
+
+        _busy = true;
+        ProgressPanel.Visibility = Visibility.Visible;
+        ProgressText.Text = TransferWords.Line(state);
+        switch (state.Stage)
+        {
+            case TransferStage.Downloading:
+                DownloadBar.IsIndeterminate = false;
+                DownloadBar.Value = Math.Clamp(state.Fraction * 100, 0, 100);
+                break;
+            case TransferStage.Checking:
+                DownloadBar.IsIndeterminate = true;
+                break;
+            default:
+                DownloadBar.IsIndeterminate = false;
+                DownloadBar.Value = 100;
+                break;
+        }
+
+        CancelButton.Visibility = state.Cancellable ? Visibility.Visible : Visibility.Collapsed;
+        CancelButton.IsEnabled = !state.CancelRequested;
+        CheckButton.IsEnabled = false;
+        InstallButton.IsEnabled = false;
+    }
+
+    private void Cancel_Click(object sender, RoutedEventArgs e)
+    {
+        var state = TransferService.Current;
+
+        if (state is null || !state.Cancellable || !TransferService.Cancel())
+        {
+            // Past the point where stopping is honest: say what can happen instead of
+            // pretending the button cancelled something.
+            SetStatus(InfoBarSeverity.Informational, Localization.T("transfer.toolate.title"), Localization.T("transfer.toolate"));
+            return;
+        }
+
+        CancelButton.IsEnabled = false;
+        CancelButton.Content = Localization.T("transfer.cancelling");
+        ProgressText.Text = Localization.T("transfer.cancelling");
+    }
+
     private void SetBusy(bool busy, string text)
     {
         _busy = busy;
@@ -719,10 +1139,15 @@ public sealed partial class AppDetailPage : Page
         DownloadBar.IsIndeterminate = true;
         ProgressText.Text = text;
 
+        CancelButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        CancelButton.IsEnabled = true;
+        CancelButton.Content = Localization.T("transfer.cancel");
+
         CheckButton.IsEnabled = !busy;
         InstallButton.IsEnabled = !busy && _release is not null;
 
         if (!busy) RefreshInstalled();
+        SyncPrimary();
     }
 
     private void SetStatus(InfoBarSeverity severity, string title, string message)
@@ -739,18 +1164,337 @@ public sealed partial class AppDetailPage : Page
         ErrorText.Visibility = Visibility.Visible;
     }
 
-    private static string FormatSize(long bytes)
+    /// <summary>
+    /// The Store's Discover more column: the other apps in the list, each with its own icon and
+    /// where it stands, and a tap opens that app's page. Built from the rows the Hub already has,
+    /// so it never lists something that is not there.
+    /// </summary>
+    private void FillDiscover()
     {
-        if (bytes <= 0) return "-";
-        string[] units = { "B", "KB", "MB", "GB" };
-        double value = bytes;
-        var unit = 0;
-        while (value >= 1024 && unit < units.Length - 1)
+        DiscoverList.Children.Clear();
+
+        foreach (var row in App.Updates.Rows)
         {
-            value /= 1024;
-            unit++;
+            if (string.IsNullOrEmpty(row.Id)) continue;
+            if (string.Equals(row.Id, _id, StringComparison.OrdinalIgnoreCase)) continue;
+            DiscoverList.Children.Add(DiscoverRow(row));
         }
-        return value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " " + units[unit];
+
+        DiscoverCard.Visibility = DiscoverList.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private FrameworkElement DiscoverRow(AppRow row)
+    {
+        var grid = new Grid { ColumnSpacing = Tokens.SpaceM };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var icon = new Border
+        {
+            Width = 40,
+            Height = 40,
+            CornerRadius = new CornerRadius(Tokens.RadiusButton),
+            Background = BrushFrom("CardBackgroundFillColorSecondaryBrush"),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        AppIcons.Fill(icon, row);
+        grid.Children.Add(icon);
+
+        var name = new TextBlock
+        {
+            Text = row.Title,
+            FontSize = Tokens.TypeBodySize,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        Grid.SetColumn(name, 1);
+        grid.Children.Add(name);
+
+        var state = new TextBlock
+        {
+            Text = row.HasUpdate
+                ? Localization.T("detail.updatelabel")
+                : !string.IsNullOrEmpty(row.InstalledVersion)
+                    ? Localization.T("detail.owned")
+                    : Localization.T("detail.free"),
+            Opacity = 0.65,
+            VerticalAlignment = VerticalAlignment.Center,
+            Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"]
+        };
+        Grid.SetColumn(state, 2);
+        grid.Children.Add(state);
+
+        var host = new Border
+        {
+            Padding = new Thickness(0, 2, 0, 2),
+            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            Child = grid
+        };
+
+        var id = row.Id;
+        host.Tapped += (_, e) =>
+        {
+            e.Handled = true;
+            Frame.Navigate(typeof(AppDetailPage), id);
+        };
+
+        return host;
+    }
+
+    /// <summary>
+    /// The small facts grid at the bottom of the page, in the Store's manner: a label with its
+    /// value under it, as many to a row as the window has room for. Only what the catalog and
+    /// the release actually carry is shown, so nothing on it is a placeholder.
+    /// </summary>
+    private void FillFacts()
+    {
+        var facts = new List<(string Label, string Value)>();
+        if (_entry is not null)
+        {
+            var publisher = Publisher(_entry);
+            if (publisher.Length > 0) facts.Add((Localization.T("detail.publishedby"), publisher));
+
+            var version = _release?.Version ?? Row()?.AvailableVersion ?? "";
+            if (version.Length > 0) facts.Add((Localization.T("detail.version"), version));
+
+            if (_release?.PublishedAt is { } published)
+            {
+                facts.Add((Localization.T("detail.releasedate"), published.LocalDateTime.ToString("d")));
+            }
+
+            var category = Localization.Pick(_entry.Category, _entry.CategoryAr);
+            if (category.Length > 0) facts.Add((Localization.T("detail.category"), category));
+
+            var asset = _release?.AppAsset(_entry.Id);
+            if (asset is not null) facts.Add((Localization.T("detail.approxsize"), BuildInfo.FormatSize(asset.Size)));
+
+            facts.Add((Localization.T("detail.install"), @"C:\Program Files\MatboHub\apps\" + _entry.Id));
+            facts.Add((Localization.T("detail.price"), Localization.T("detail.free")));
+
+            if (_entry.HasRepo) facts.Add((Localization.T("detail.source"), "github.com/" + _entry.Repo));
+        }
+
+        if (facts.Count == 0)
+        {
+            FactsCard.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        FactsCard.Visibility = Visibility.Visible;
+        FillFactGrid(FactsPanel, facts);
+    }
+
+    /// <summary>
+    /// A facts grid where every label in a band sits on one line and every value under it starts
+    /// on the same line. The label row and the value row are the grid's own rows, not a stack per
+    /// cell, because a stack per cell puts a value lower the moment its neighbour's label wraps.
+    /// </summary>
+    private void FillFactGrid(Grid panel, List<(string Label, string Value)> facts)
+    {
+        panel.Children.Clear();
+        panel.ColumnDefinitions.Clear();
+        panel.RowDefinitions.Clear();
+
+        var columns = Math.Max(1, _factColumns);
+        var bands = (facts.Count + columns - 1) / columns;
+
+        for (var c = 0; c < columns; c++)
+        {
+            panel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        }
+
+        for (var r = 0; r < bands * 2; r++)
+        {
+            panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        }
+
+        for (var i = 0; i < facts.Count; i++)
+        {
+            var column = i % columns;
+            var band = i / columns;
+
+            var label = new TextBlock
+            {
+                Text = facts[i].Label,
+                Opacity = 0.65,
+                TextWrapping = TextWrapping.Wrap,
+                Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"]
+            };
+            Grid.SetColumn(label, column);
+            Grid.SetRow(label, band * 2);
+            panel.Children.Add(label);
+
+            var value = new TextBlock
+            {
+                Text = facts[i].Value,
+                TextWrapping = TextWrapping.Wrap,
+                IsTextSelectionEnabled = true,
+                Margin = new Thickness(0, 2, 0, 0),
+                Style = (Style)Application.Current.Resources["BodyTextBlockStyle"]
+            };
+            Grid.SetColumn(value, column);
+            Grid.SetRow(value, band * 2 + 1);
+            panel.Children.Add(value);
+        }
+    }
+
+    /// <summary>
+    /// What the app does, one line each, from the app's own record. An app with no list gets no
+    /// block at all rather than a made-up one.
+    /// </summary>
+    private void FillFeatures()
+    {
+        FeaturesList.Children.Clear();
+
+        var lines = new List<string>();
+        if (_entry is not null)
+        {
+            var arabic = Localization.IsArabic && _entry.FeaturesAr.Count > 0;
+            foreach (var line in arabic ? _entry.FeaturesAr : _entry.Features)
+            {
+                if (!string.IsNullOrWhiteSpace(line)) lines.Add(line.Trim());
+            }
+        }
+
+        if (lines.Count == 0)
+        {
+            FeaturesPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        foreach (var line in lines)
+        {
+            var grid = new Grid { ColumnSpacing = Tokens.SpaceS };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            grid.Children.Add(new TextBlock
+            {
+                Text = "•",
+                Opacity = 0.6,
+                Style = (Style)Application.Current.Resources["BodyTextBlockStyle"]
+            });
+
+            var text = new TextBlock
+            {
+                Text = line,
+                TextWrapping = TextWrapping.Wrap,
+                Opacity = 0.85,
+                Style = (Style)Application.Current.Resources["BodyTextBlockStyle"]
+            };
+            Grid.SetColumn(text, 1);
+            grid.Children.Add(text);
+
+            FeaturesList.Children.Add(grid);
+        }
+
+        _featuresOpen = false;
+        FeaturesList.MaxHeight = 220;
+        FeaturesToggle.Content = Localization.T("detail.showmore");
+        FeaturesToggle.Visibility = lines.Count > 4 ? Visibility.Visible : Visibility.Collapsed;
+        FeaturesPanel.Visibility = Visibility.Visible;
+    }
+
+    private void FeaturesToggle_Click(object sender, RoutedEventArgs e)
+    {
+        _featuresOpen = !_featuresOpen;
+        FeaturesList.MaxHeight = _featuresOpen ? double.PositiveInfinity : 220;
+        FeaturesToggle.Content = Localization.T(_featuresOpen ? "detail.showless" : "detail.showmore");
+    }
+
+    /// <summary>
+    /// What the app needs, from the project it is built from (TargetPlatformMinVersion 10.0.19041,
+    /// win-x64, WindowsAppSDKSelfContained false and SelfContained false, Windows App SDK 2.7), so
+    /// the page states a requirement only where there is one.
+    /// </summary>
+    private void FillReqs()
+    {
+        var facts = new List<(string Label, string Value)>
+        {
+            (Localization.T("detail.os"), Localization.T("detail.req.os")),
+            (Localization.T("detail.arch"), Localization.T("detail.req.arch")),
+            (Localization.T("detail.runtime"), Localization.T("detail.req.runtime"))
+        };
+
+        FillFactGrid(ReqsPanel, facts);
+    }
+
+    private AppRow? Row() => App.Updates.Rows.FirstOrDefault(r => r.Id == _id);
+
+    /// <summary>Who publishes the app: the account the repository lives under.</summary>
+    private static string Publisher(RegistryEntry entry)
+    {
+        if (!entry.HasRepo) return "";
+        var cut = entry.Repo.IndexOf('/');
+        return cut > 0 ? entry.Repo.Substring(0, cut) : entry.Repo;
+    }
+
+    /// <summary>What the Store puts under the name: what kind of app it is, its version and size.</summary>
+    private string Subtitle()
+    {
+        var parts = new List<string>();
+
+        if (_entry is not null)
+        {
+            var category = Localization.Pick(_entry.Category, _entry.CategoryAr);
+            if (category.Length > 0) parts.Add(category);
+        }
+
+        var version = _release?.Version ?? Row()?.AvailableVersion ?? "";
+        if (version.Length > 0) parts.Add("v" + version);
+
+        var asset = _entry is null ? null : _release?.AppAsset(_entry.Id);
+        if (asset is not null)
+        {
+            parts.Add(BuildInfo.FormatSize(asset.Size));
+        }
+        else if (Row() is { Size: > 0 } row)
+        {
+            parts.Add(BuildInfo.FormatSize(row.Size));
+        }
+
+        parts.Add(Localization.T("detail.free"));
+        return string.Join(" · ", parts);
+    }
+
+    /// <summary>
+    /// The control beside the action: the release page on the clipboard, so it can be pasted
+    /// to whoever needs it.
+    /// </summary>
+    private void Share_Click(object sender, RoutedEventArgs e)
+    {
+        if (_entry is null || !_entry.HasRepo) return;
+
+        var url = string.IsNullOrEmpty(_release?.Tag)
+            ? $"https://github.com/{_entry.Repo}/releases"
+            : $"https://github.com/{_entry.Repo}/releases/tag/{_release?.Tag}";
+
+        CopyToClipboard(url);
+        SetStatus(InfoBarSeverity.Success, Localization.T("detail.shared"), Localization.T("detail.shared.body"));
+    }
+
+    /// <summary>The arrow beside the pictures moves the row on by most of a screen, then wraps.</summary>
+    private void ShotsNext_Click(object sender, RoutedEventArgs e)
+    {
+        var step = Math.Max(320, ShotsScroller.ViewportWidth * 0.8);
+        var max = Math.Max(0, ShotsScroller.ScrollableWidth);
+        var target = ShotsScroller.HorizontalOffset >= max - 8 ? 0 : ShotsScroller.HorizontalOffset + step;
+        ShotsScroller.ChangeView(target > max ? max : target, null, null);
+    }
+
+    private void DescToggle_Click(object sender, RoutedEventArgs e)
+    {
+        _descOpen = !_descOpen;
+        DescText.MaxHeight = _descOpen ? double.PositiveInfinity : 96;
+        DescToggle.Content = Localization.T(_descOpen ? "detail.showless" : "detail.showmore");
+    }
+
+    private void NotesToggle_Click(object sender, RoutedEventArgs e)
+    {
+        _notesOpen = !_notesOpen;
+        NotesHost.MaxHeight = _notesOpen ? double.PositiveInfinity : 260;
+        NotesToggle.Content = Localization.T(_notesOpen ? "detail.showless" : "detail.showmore");
     }
 
     /// <summary>
@@ -778,25 +1522,81 @@ public sealed partial class AppDetailPage : Page
             return;
         }
 
-        foreach (var url in list)
+        for (var index = 0; index < list.Count; index++)
         {
+            var url = list[index];
+            // The frame takes its height from the window it holds, so a panel is never a crop of
+            // somebody's UI with a row sliced off the bottom. The width is fixed and generous
+            // enough that the app's own text is readable without opening the picture.
+            // The height is set the moment the picture says how tall it is, so the frame never
+            // measures as an empty strip before the image arrives.
+            var bitmap = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage
+            {
+                UriSource = new Uri(url),
+                DecodePixelWidth = 1120
+            };
+
             var image = new Image
             {
-                Width = 320,
-                Height = 180,
-                Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill,
-                Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage
+                Width = 560,
+                Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Top,
+                Source = bitmap
+            };
+
+            bitmap.ImageOpened += (sender, _) =>
+            {
+                if (sender is Microsoft.UI.Xaml.Media.Imaging.BitmapImage opened && opened.PixelWidth > 0)
                 {
-                    UriSource = new Uri(url),
-                    DecodePixelWidth = 480
+                    image.Height = 560.0 * opened.PixelHeight / opened.PixelWidth;
                 }
             };
 
-            ShotsStrip.Children.Add(new Border
+            // The caption is part of the panel: it says the one thing this screen is for, and
+            // it is written for the panel rather than taken from the release.
+            var panel = new StackPanel
+            {
+                Spacing = 10,
+                VerticalAlignment = VerticalAlignment.Top
+            };
+
+            var caption = Models.ShotCaptions.For(_entry?.Id ?? "", index);
+            if (!string.IsNullOrEmpty(caption))
+            {
+                panel.Children.Add(new TextBlock
+                {
+                    Text = caption,
+                    Width = 560,
+                    FontSize = 14,
+                    FontWeight = Tokens.TypeTitleFontWeight,
+                    MaxLines = 1,
+                    TextTrimming = TextTrimming.CharacterEllipsis
+                });
+            }
+
+            panel.Children.Add(new Border
             {
                 CornerRadius = new CornerRadius(Tokens.RadiusButton),
+                VerticalAlignment = VerticalAlignment.Top,
                 Child = image
             });
+
+            // The panel is one object, the way the Store draws it: the caption and the app's own
+            // window sitting in the same neutral field every card and tile wears, so a row of
+            // panels for one app reads as a set without being tinted by the app's id.
+            var field = new Border
+            {
+                CornerRadius = new CornerRadius(Tokens.RadiusCard),
+                Padding = new Thickness(16, 14, 16, 16),
+                Background = HomeSections.TileGradient(),
+                BorderThickness = new Thickness(1),
+                BorderBrush = new SolidColorBrush(Palette.Surface),
+                VerticalAlignment = VerticalAlignment.Top,
+                Child = panel
+            };
+
+            ShotsStrip.Children.Add(field);
         }
 
         ShotsEmpty.Visibility = Visibility.Collapsed;

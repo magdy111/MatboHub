@@ -57,8 +57,6 @@ public static class ReleasesClient
     private static readonly Dictionary<string, (string Etag, string Body)> Cache =
         new(StringComparer.OrdinalIgnoreCase);
 
-    public static string LatestPageUrl(string repo) => $"https://github.com/{repo}/releases/latest";
-
     public static string CatalogUrl(string repo) => $"https://raw.githubusercontent.com/{repo}/main/catalog.json";
 
     public static string AtomUrl(string repo) => $"https://github.com/{repo}/releases.atom";
@@ -229,7 +227,29 @@ public static class ReleasesClient
             var entry = catalog.Apps.FirstOrDefault(a =>
                 string.Equals(a.Id, app.Id, StringComparison.OrdinalIgnoreCase));
 
-            if (entry is null || string.IsNullOrEmpty(entry.Version))
+            if (entry is null)
+            {
+                results[app.Id] = new ReleasesResult { NoRelease = true, Message = Localization.T("updates.norelease") };
+                continue;
+            }
+
+            // Each platform reads its own release out of the entry. A release that only carries
+            // another platform's package is not a release for this one.
+            var mine = entry.Downloads is not null
+                       && entry.Downloads.TryGetValue(BuildInfo.Platform, out var platformDownload)
+                ? platformDownload
+                : null;
+
+            var version = !string.IsNullOrEmpty(mine?.Version) ? mine!.Version : entry.Version;
+            if (string.IsNullOrEmpty(version))
+            {
+                results[app.Id] = new ReleasesResult { NoRelease = true, Message = Localization.T("updates.norelease") };
+                continue;
+            }
+
+            if (mine is null
+                && entry.Platforms is { Count: > 0 } declared
+                && !declared.Contains(BuildInfo.Platform, StringComparer.OrdinalIgnoreCase))
             {
                 results[app.Id] = new ReleasesResult { NoRelease = true, Message = Localization.T("updates.norelease") };
                 continue;
@@ -241,10 +261,21 @@ public static class ReleasesClient
                 continue;
             }
 
-            var tag = string.IsNullOrEmpty(entry.Tag) ? $"{app.Id}-v{entry.Version}" : entry.Tag;
-            var asset = string.IsNullOrEmpty(entry.Asset) ? $"{app.Id}-win-x64-{entry.Version}.zip" : entry.Asset;
+            var tag = !string.IsNullOrEmpty(mine?.Tag) ? mine!.Tag
+                : string.IsNullOrEmpty(entry.Tag) ? $"{app.Id}-v{version}" : entry.Tag;
+            var asset = !string.IsNullOrEmpty(mine?.Asset) ? mine!.Asset
+                : string.IsNullOrEmpty(entry.Asset) ? $"{app.Id}-win-x64-{version}.zip" : entry.Asset;
             var pick = PickDownload(entry, BuildInfo.Platform, BuildInfo.IsPublic);
             if (!string.IsNullOrEmpty(pick.Asset)) asset = pick.Asset;
+
+            // A package that is not this platform's is never offered, whatever the catalog says:
+            // the two platforms share a release, and the wrong file here would be installed.
+            if (!IsWindowsPackage(asset))
+            {
+                Log.Warn($"Updates: {app.Id} {version} names {asset}, which is not a Windows package");
+                results[app.Id] = new ReleasesResult { NoRelease = true, Message = Localization.T("updates.norelease") };
+                continue;
+            }
             var assetSize = pick.Size;
             var assetSha = pick.Sha256;
 
@@ -254,14 +285,16 @@ public static class ReleasesClient
                 Message = fromCache ? "Using the last known versions" : "",
                 Release = new ReleaseInfo
                 {
-                    Version = entry.Version,
+                    Version = version,
                     Tag = tag,
-                    Notes = entry.Notes,
-                    NotesAr = entry.NotesAr,
+                    Notes = !string.IsNullOrEmpty(mine?.Notes) ? mine!.Notes : entry.Notes,
+                    NotesAr = !string.IsNullOrEmpty(mine?.NotesAr) ? mine!.NotesAr : entry.NotesAr,
                     Screenshots = entry.Screenshots ?? new List<string>(),
                     IconUrl = entry.IconUrl ?? "",
+                    CardUrl = entry.CardUrl ?? "",
+                    HeroCardUrl = entry.HeroCardUrl ?? "",
                     Prerelease = entry.Prerelease,
-                    PublishedAt = ParseDate(entry.Published),
+                    PublishedAt = ParseDate(!string.IsNullOrEmpty(mine?.Published) ? mine!.Published : entry.Published),
                     Assets = new List<ReleaseAsset>
                     {
                         new ReleaseAsset
@@ -277,6 +310,18 @@ public static class ReleasesClient
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// A Windows package is a .zip whose name says Windows and does not say Mac. The two
+    /// platforms publish into the same release, so this is the line between them.
+    /// </summary>
+    internal static bool IsWindowsPackage(string asset)
+    {
+        if (string.IsNullOrWhiteSpace(asset)) return false;
+        if (!asset.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return false;
+        if (System.Text.RegularExpressions.Regex.IsMatch(asset, "mac|darwin|osx", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return false;
+        return System.Text.RegularExpressions.Regex.IsMatch(asset, "win", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     }
 
     /// <summary>
@@ -584,6 +629,16 @@ public static class ReleasesClient
 
     public sealed class PlatformDownload
     {
+        /// <summary>
+        /// The version this platform's build is, which is not always the entry's own version:
+        /// the Mac and the Windows build are made on different machines and one can be ahead.
+        /// Empty on entries written before the platforms split.
+        /// </summary>
+        public string Version { get; set; } = "";
+        public string Tag { get; set; } = "";
+        public string Notes { get; set; } = "";
+        public string NotesAr { get; set; } = "";
+        public string Published { get; set; } = "";
         public string Asset { get; set; } = "";
         public long Size { get; set; }
         public string Sha256 { get; set; } = "";
@@ -630,5 +685,14 @@ public static class ReleasesClient
         /// <summary>The icon published with the release, used before the app is installed.</summary>
         [JsonPropertyName("icon")]
         public string IconUrl { get; set; } = "";
+
+        /// <summary>The app's card art, committed in the repository rather than attached to a
+        /// release, so the picture on a card outlives a release that gets cleaned up.</summary>
+        [JsonPropertyName("card")]
+        public string CardUrl { get; set; } = "";
+
+        /// <summary>The same art composed for the wide hero.</summary>
+        [JsonPropertyName("heroCard")]
+        public string HeroCardUrl { get; set; } = "";
     }
 }

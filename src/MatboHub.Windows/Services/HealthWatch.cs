@@ -29,13 +29,6 @@ public static class HealthWatch
 
     public static void Clear(string id) => PendingMarker.Clear(id);
 
-    /// <summary>
-    /// Called by the copy that just started. When the marker names this version, the start
-    /// is confirmed and the marker goes away, which is what the waiting copy is looking for.
-    /// </summary>
-    public static bool ConfirmStarted(string id, string runningVersion) =>
-        PendingMarker.Confirm(id, runningVersion);
-
     private static string NoticeFile => Path.Combine(Log.DataDirectory, "notice.txt");
 
     /// <summary>

@@ -24,11 +24,14 @@ public sealed partial class ScenesPage : Page, IPageRefresh
     private bool _byShot = true;
     private bool _suppress;
     private bool _panelReady;
+    private bool _hasProject;
 
     public ScenesPage()
     {
         InitializeComponent();
         Grid.ItemsSource = _items;
+
+        SizeChanged += (_, _) => ApplyLayout();
 
         Loaded += (_, _) =>
         {
@@ -57,6 +60,42 @@ public sealed partial class ScenesPage : Page, IPageRefresh
         Motion.Reveal(Grid, 0);
     });
 
+    // ---- layout -----------------------------------------------------------------------
+
+    /// <summary>
+    /// The page fits whatever width it is given. Before a folder is picked there are no side
+    /// columns at all and the start card has the whole width. With a folder, the words panel
+    /// goes away below 900 px (the Notes tab still has the same text), and the start card
+    /// stacks its buttons when it would otherwise be squeezed.
+    /// </summary>
+    private void ApplyLayout()
+    {
+        var width = Body.ActualWidth > 0 ? Body.ActualWidth : ActualWidth;
+
+        if (!_hasProject)
+        {
+            ScenesColumn.Visibility = Visibility.Collapsed;
+            WordsColumn.Visibility = Visibility.Collapsed;
+            LeftColumn.Width = new GridLength(0);
+            RightColumn.Width = new GridLength(0);
+            Body.ColumnSpacing = 0;
+            CenterColumn.SetValue(Microsoft.UI.Xaml.Controls.Grid.ColumnProperty, 0);
+            CenterColumn.SetValue(Microsoft.UI.Xaml.Controls.Grid.ColumnSpanProperty, 3);
+            EmptyCard.Padding = width < 460 ? new Thickness(18, 18, 18, 16) : new Thickness(30, 28, 30, 26);
+            EmptyButtons.Orientation = width < 460 ? Orientation.Vertical : Orientation.Horizontal;
+            return;
+        }
+
+        var narrow = width > 0 && width < 900;
+        ScenesColumn.Visibility = Visibility.Visible;
+        WordsColumn.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+        LeftColumn.Width = new GridLength(width > 0 && width < 560 ? 140 : 196);
+        RightColumn.Width = narrow ? new GridLength(0) : new GridLength(292);
+        Body.ColumnSpacing = narrow ? 12 : 16;
+        CenterColumn.SetValue(Microsoft.UI.Xaml.Controls.Grid.ColumnProperty, 1);
+        CenterColumn.SetValue(Microsoft.UI.Xaml.Controls.Grid.ColumnSpanProperty, 1);
+    }
+
     // ---- loading ----------------------------------------------------------------------
 
     private void Reload()
@@ -64,32 +103,17 @@ public sealed partial class ScenesPage : Page, IPageRefresh
         try
         {
             var index = Workspace.Current;
-            var projects = Workspace.Settings.Projects;
-            var project = projects.FirstOrDefault(p => p.Id == Workspace.Settings.CurrentId) ?? projects.FirstOrDefault();
+            var hasProject = index is not null && Workspace.Settings.Projects.Count > 0 && Directory.Exists(index.Folder);
 
-            // Three states, not two: no project at all (the first-run card), a project whose
-            // folder is not there any more (renamed or moved outside the app), and a project
-            // that can be read. The middle one used to show the first-run card, which told him
-            // to choose a folder as if he had never chosen one.
-            var hasList = project is not null && projects.Count > 0;
-            var missingPath = hasList && !Directory.Exists(project!.Folder) ? project.Folder : null;
-            var missing = missingPath is not null;
-            var hasProject = hasList && !missing && index is not null;
-
-            MissingState.Visibility = missing ? Visibility.Visible : Visibility.Collapsed;
-            if (missing)
-            {
-                MissingTitle.Text = "The folder for \"" + (project!.Name ?? "this project") + "\" is not where it was";
-                MissingPath.Text = missingPath;
-            }
-
-            EmptyState.Visibility = hasList ? Visibility.Collapsed : Visibility.Visible;
+            _hasProject = hasProject;
+            EmptyState.Visibility = hasProject ? Visibility.Collapsed : Visibility.Visible;
             SceneList.Visibility = hasProject ? Visibility.Visible : Visibility.Collapsed;
             ScenesHead.Visibility = hasProject ? Visibility.Visible : Visibility.Collapsed;
             SceneHead.Visibility = hasProject ? Visibility.Visible : Visibility.Collapsed;
             GridScroller.Visibility = hasProject ? Visibility.Visible : Visibility.Collapsed;
             PanelStack.Visibility = hasProject ? Visibility.Visible : Visibility.Collapsed;
             SceneEmpty.Visibility = Visibility.Collapsed;
+            ApplyLayout();
 
             if (!hasProject || index is null)
             {
@@ -464,40 +488,6 @@ public sealed partial class ScenesPage : Page, IPageRefresh
     private async void Rescan_Click(object sender, RoutedEventArgs e)
     {
         await Workspace.RescanAsync();
-        Reload();
-    }
-
-    // The folder moved: point the project at it again, keeping the id, the notes and the
-    // favourites, and read it from the new place.
-    private async void LocateFolder_Click(object sender, RoutedEventArgs e)
-    {
-        if (App.Main is null) return;
-
-        var id = Workspace.Settings.CurrentId;
-        var folder = await Pickers.FolderAsync(App.Main);
-        if (string.IsNullOrEmpty(folder)) return;
-
-        await Workspace.RelinkAsync(id, folder);
-        Reload();
-    }
-
-    private async void RemoveMissing_Click(object sender, RoutedEventArgs e)
-    {
-        var id = Workspace.Settings.CurrentId;
-        await Workspace.RemoveConfirmedAsync(id, async project =>
-        {
-            var dialog = new ContentDialog
-            {
-                Title = "Remove this project from the list?",
-                Content = "\"" + (project?.Name ?? "This project") + "\" leaves the list. Its index file stays on the disk, "
-                        + "so its notes and favourites are still there if you point the app at that folder again.",
-                PrimaryButtonText = "Remove",
-                CloseButtonText = "Keep it",
-                DefaultButton = ContentDialogButton.Close,
-                XamlRoot = XamlRoot
-            };
-            return await dialog.ShowAsync() == ContentDialogResult.Primary;
-        });
         Reload();
     }
 

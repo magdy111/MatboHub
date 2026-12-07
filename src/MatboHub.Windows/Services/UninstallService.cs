@@ -193,38 +193,6 @@ public static class UninstallService
         }
     }
 
-    /// <summary>What the confirm dialog says it will take: the size on disk, so the number is not a guess.</summary>
-    public static long SizeOnDisk(string id)
-    {
-        try
-        {
-            var version = InstallService.CurrentVersion(id);
-            if (string.IsNullOrEmpty(version)) return 0;
-
-            var folder = InstallService.VersionFolder(id, version);
-            if (!Directory.Exists(folder)) return 0;
-
-            long total = 0;
-            foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
-            {
-                try
-                {
-                    total += new FileInfo(file).Length;
-                }
-                catch (Exception)
-                {
-                    // a file that moved mid-count is not worth failing over
-                }
-            }
-
-            return total;
-        }
-        catch (Exception)
-        {
-            return 0;
-        }
-    }
-
     private static void TryDeleteFile(string path)
     {
         try

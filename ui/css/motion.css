@@ -129,3 +129,13 @@
    without laying the page out again, so the things that move are the things it owns. */
 .page-inner, .card, .toast { will-change: transform, opacity; backface-visibility: hidden; }
 .content, .sidebar { transform: translateZ(0); }
+
+/* The pointer rests on a card and the card answers: a couple of pixels of lift and a slightly
+   deeper shadow. Only properties the compositor can move are touched, so the grid never
+   re-lays-out under the pointer, and the reveal's own transform is finished before any of this
+   applies - the animation wins while it runs, and this takes over once it lands. */
+/* The lift is the `translate` property, not `transform`: the reveal ends with transform held
+   down by a fail-safe, and a fail-safe that outranks a hover would leave the card flat. */
+.card { transition: translate 140ms var(--ease), box-shadow 140ms var(--ease); }
+.card:hover { translate: 0 -2px; box-shadow: 0 2px 4px rgba(0, 0, 0, .09), 0 14px 30px rgba(0, 0, 0, .16); }
+.no-motion .card { transition: none; }

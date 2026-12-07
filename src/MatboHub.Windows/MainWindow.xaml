@@ -8,7 +8,11 @@
     mc:Ignorable="d"
     Title="MatboHub">
 
-    <Grid x:Name="RootGrid">
+    <!-- The Hub is dark on purpose and dark everywhere: the tokens are #202020 and #E8E6E3,
+         so the shell asks for the dark theme itself instead of borrowing whatever Windows is
+         set to. A Hub that turns light on a light desktop is a Hub whose own design stops
+         existing, and one whose headings and card names are invisible. -->
+    <Grid x:Name="RootGrid" RequestedTheme="Dark">
         <Grid.RowDefinitions>
             <RowDefinition Height="48" />
             <RowDefinition Height="*" />
@@ -16,9 +20,9 @@
 
         <Grid x:Name="AppTitleBar" Height="48" Padding="16,0,0,0">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="10">
-                <Grid x:Name="AppLogoHost" Width="20" Height="20" VerticalAlignment="Center">
+                <Grid Width="24" Height="24" VerticalAlignment="Center">
                     <Image x:Name="AppLogo" Stretch="Uniform" Visibility="Collapsed" />
-                    <FontIcon x:Name="AppLogoGlyph" Glyph="&#xE71D;" FontSize="16" />
+                    <FontIcon x:Name="AppLogoGlyph" Glyph="&#xE71D;" FontSize="18" />
                 </Grid>
                 <TextBlock Text="MatboHub" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
             </StackPanel>
@@ -26,59 +30,77 @@
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="100" />
+                <ColumnDefinition Width="96" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <Border x:Name="Rail" BorderThickness="0,0,1,0"
+            <Border BorderThickness="0,0,1,0"
                     BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
                 <Grid>
-                    <StackPanel x:Name="RailTop" Spacing="2" Margin="6,6,6,0" VerticalAlignment="Top">
+                    <StackPanel Spacing="4" Margin="6,8,6,0" VerticalAlignment="Top">
                         <Button x:Name="HomeNav" Tag="home" Click="Nav_Click" Background="Transparent"
-                                BorderThickness="0" Padding="0" Height="56" HorizontalAlignment="Stretch"
+                                BorderThickness="0" Padding="0" Height="72" HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Center">
-                            <StackPanel Spacing="3">
-                                <FontIcon x:Name="HomeIcon" Glyph="&#xE80F;" FontSize="17" HorizontalAlignment="Center" />
-                                <TextBlock x:Name="HomeLabel" Tag="loc:nav.home" Text="Home" FontSize="11.5"
+                            <StackPanel Spacing="5">
+                                <FontIcon x:Name="HomeIcon" Glyph="&#xE80F;" FontSize="26" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="HomeLabel" Tag="loc:nav.home" Text="Home" FontSize="13"
                                            HorizontalAlignment="Center" />
                             </StackPanel>
                         </Button>
                         <Button x:Name="AppsNav" Tag="apps" Click="Nav_Click" Background="Transparent"
-                                BorderThickness="0" Padding="0" Height="56" HorizontalAlignment="Stretch"
+                                BorderThickness="0" Padding="0" Height="72" HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Center">
-                            <StackPanel Spacing="3">
-                                <FontIcon x:Name="AppsIcon" Glyph="&#xE71D;" FontSize="17" HorizontalAlignment="Center" />
-                                <TextBlock x:Name="AppsLabel" Tag="loc:nav.apps" Text="Apps" FontSize="11.5"
+                            <StackPanel Spacing="5">
+                                <FontIcon x:Name="AppsIcon" Glyph="&#xE71D;" FontSize="26" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="AppsLabel" Tag="loc:nav.apps" Text="Apps" FontSize="13"
                                            HorizontalAlignment="Center" />
                             </StackPanel>
                         </Button>
                         <Button x:Name="UpdatesNav" Tag="updates" Click="Nav_Click" Background="Transparent"
-                                BorderThickness="0" Padding="0" Height="56" HorizontalAlignment="Stretch"
+                                BorderThickness="0" Padding="0" Height="72" HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Center">
-                            <StackPanel Spacing="3">
-                                <FontIcon x:Name="UpdatesIcon" Glyph="&#xE895;" FontSize="17" HorizontalAlignment="Center" />
-                                <TextBlock x:Name="UpdatesLabel" Tag="loc:nav.updates" Text="Updates" FontSize="11.5"
+                            <StackPanel Spacing="5">
+                                <FontIcon x:Name="UpdatesIcon" Glyph="&#xE895;" FontSize="26" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="UpdatesLabel" Tag="loc:nav.updates" Text="Updates" FontSize="13"
+                                           HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="ThemesNav" Tag="themes" Click="Nav_Click" Background="Transparent"
+                                BorderThickness="0" Padding="0" Height="72" HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center">
+                            <StackPanel Spacing="5">
+                                <FontIcon x:Name="ThemesIcon" Glyph="&#xE790;" FontSize="26" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="ThemesLabel" Tag="loc:nav.themes" Text="Themes" FontSize="13"
                                            HorizontalAlignment="Center" />
                             </StackPanel>
                         </Button>
                         <Button x:Name="BuilderNav" Tag="builder" Click="Nav_Click" Background="Transparent"
-                                BorderThickness="0" Padding="0" Height="56" HorizontalAlignment="Stretch"
+                                BorderThickness="0" Padding="0" Height="72" HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Center">
-                            <StackPanel Spacing="3">
-                                <FontIcon x:Name="BuilderIcon" Glyph="&#xE7B8;" FontSize="17" HorizontalAlignment="Center" />
-                                <TextBlock x:Name="BuilderLabel" Tag="loc:nav.builder" Text="Builder" FontSize="11.5"
+                            <StackPanel Spacing="5">
+                                <FontIcon x:Name="BuilderIcon" Glyph="&#xE7B8;" FontSize="26" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="BuilderLabel" Tag="loc:nav.builder" Text="Builder" FontSize="13"
                                            HorizontalAlignment="Center" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
 
-                    <StackPanel x:Name="RailBottom" Spacing="4" Margin="6,0,6,10" VerticalAlignment="Bottom">
-                        <Button x:Name="SettingsNav" Tag="settings" Click="Nav_Click" Background="Transparent"
-                                BorderThickness="0" Padding="0" Height="56" HorizontalAlignment="Stretch"
+                    <StackPanel Spacing="4" Margin="6,0,6,10" VerticalAlignment="Bottom">
+                        <Button x:Name="WhatsNewNav" Tag="whatsnew" Click="Nav_Click" Background="Transparent"
+                                BorderThickness="0" Padding="0" Height="72" HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Center">
-                            <StackPanel Spacing="3">
-                                <FontIcon x:Name="SettingsIcon" Glyph="&#xE713;" FontSize="17" HorizontalAlignment="Center" />
-                                <TextBlock x:Name="SettingsLabel" Tag="loc:nav.settings" Text="Settings" FontSize="11.5"
+                            <StackPanel Spacing="5">
+                                <FontIcon x:Name="WhatsNewIcon" Glyph="&#xE946;" FontSize="26" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="WhatsNewLabel" Tag="loc:nav.whatsnew" Text="What's new" FontSize="13"
+                                           HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SettingsNav" Tag="settings" Click="Nav_Click" Background="Transparent"
+                                BorderThickness="0" Padding="0" Height="72" HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center">
+                            <StackPanel Spacing="5">
+                                <FontIcon x:Name="SettingsIcon" Glyph="&#xE713;" FontSize="26" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="SettingsLabel" Tag="loc:nav.settings" Text="Settings" FontSize="13"
                                            HorizontalAlignment="Center" />
                             </StackPanel>
                         </Button>
@@ -96,6 +118,7 @@
             <Grid Grid.Column="1">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
@@ -111,8 +134,29 @@
                                Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.75" />
                 </Grid>
 
-                <Frame x:Name="ContentFrame" Grid.Row="1" />
+                <!-- A newer build is on disk than the one in this window: the updater handed
+                     over but the handoff did not land, and nothing else would ever say so. -->
+                <Border x:Name="RestartNote" Grid.Row="1" Visibility="Collapsed" Margin="28,12,28,0"
+                        Padding="14,10" CornerRadius="8" Background="#FF2C2C2E" BorderThickness="1"
+                        BorderBrush="#FF3C3C3C">
+                    <TextBlock x:Name="RestartNoteText" TextWrapping="Wrap" FontSize="13" Opacity="0.9" />
+                </Border>
+
+                <Frame x:Name="ContentFrame" Grid.Row="2" />
             </Grid>
+        </Grid>
+        <!-- The shared UI. It is the same /ui the Mac loads, served from a virtual host so the
+             pages get a real origin; the XAML UI below stays in the tree, hidden, until the
+             shared one has loaded. If the web view cannot start (no runtime, no ui folder) it
+             stays collapsed and the window is the XAML Hub it has always been. -->
+        <WebView2 x:Name="SharedUiView" Grid.RowSpan="2" Visibility="Collapsed"
+                  DefaultBackgroundColor="Transparent" />
+
+        <Grid x:Name="IntroLayer" Grid.RowSpan="2" IsHitTestVisible="False" Opacity="0" Background="#E6101214">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
+                <Border x:Name="IntroMark" Width="96" Height="96" CornerRadius="22" HorizontalAlignment="Center" />
+                <TextBlock x:Name="IntroName" HorizontalAlignment="Center" Style="{StaticResource TextTitleStyle}" />
+            </StackPanel>
         </Grid>
     </Grid>
 </Window>

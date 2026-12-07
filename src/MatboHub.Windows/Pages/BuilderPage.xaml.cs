@@ -31,10 +31,6 @@ public sealed partial class BuilderPage : Page
     private static readonly SolidColorBrush White = new(Microsoft.UI.ColorHelper.FromArgb(255, 255, 255, 255));
 
     private static readonly string[] Glyphs = { "\uE714", "\uE7C3", "\uE8F1", "\uE7B8", "\uE8A5", "\uE8F4" };
-    private static readonly (byte R, byte G, byte B)[] Tints =
-    {
-        (0, 95, 184), (16, 124, 16), (136, 23, 152), (202, 80, 16), (0, 120, 120), (79, 84, 158)
-    };
 
     private readonly ObservableCollection<BuildRow> _rows = new();
     private readonly StringBuilder _log = new();
@@ -55,6 +51,9 @@ public sealed partial class BuilderPage : Page
     public BuilderPage()
     {
         InitializeComponent();
+
+        // The whole page follows the language, not only its words.
+        FlowDirection = Localization.Direction;
         Loaded += (_, _) => Localization.Apply(this);
         ProjectsList.ItemsSource = _rows;
 
@@ -98,37 +97,32 @@ public sealed partial class BuilderPage : Page
         var os = string.IsNullOrEmpty(release) ? family : $"{family} {release}";
 
         var arch = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();
-        var sdk = await Task.Run(FindSdkVersion);
+        var sdk = await Task.Run(DotnetSdk.Version);
         var sdkText = string.IsNullOrEmpty(sdk) ? "no .NET SDK found" : $".NET SDK {sdk} found";
+
+        // The one place the Builder offers to bring the SDK in: only on his machine, only when
+        // there is none, and never as a prompt out of nowhere.
+        SdkButton.Visibility = string.IsNullOrEmpty(sdk) && BuilderGate.IsUnlocked()
+            ? Visibility.Visible
+            : Visibility.Collapsed;
 
         ThisPcText.Text = string.Format(Localization.T("builder.thispc"), $"{os} \u00B7 {arch} \u00B7 {sdkText}") + " \u00B7 " +
                           string.Format(Localization.T("builder.installroot"), InstallService.InstallRoot);
         FooterText.Text = $"Source: Local projects \u00B7 Logs: {Path.Combine(Log.DataDirectory, "builds")}";
     }
 
-    private static string FindSdkVersion()
+    private async void InstallSdk_Click(object sender, RoutedEventArgs e)
     {
+        SdkButton.IsEnabled = false;
         try
         {
-            var info = new ProcessStartInfo
-            {
-                FileName = "dotnet",
-                Arguments = "--version",
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
-            };
-
-            using var process = Process.Start(info);
-            if (process is null) return "";
-            var text = process.StandardOutput.ReadToEnd().Trim();
-            process.WaitForExit(5000);
-            return process.ExitCode == 0 ? text : "";
+            var ok = await DotnetSdk.EnsureAsync(line => Log.Info($"Builder: {line}"));
+            if (!ok) SdkButton.IsEnabled = true;
         }
-        catch (Exception)
+        finally
         {
-            return "";
+            SdkButton.IsEnabled = true;
+            await LoadThisPcAsync();
         }
     }
 
@@ -212,13 +206,12 @@ public sealed partial class BuilderPage : Page
         return string.Join(" \u00B7 ", parts);
     }
 
-    private static string GlyphFor(string id) => Glyphs[Math.Abs(id.GetHashCode()) % Glyphs.Length];
+    private static string GlyphFor(string id) => Glyphs[StableHash.Of(id) % Glyphs.Length];
 
-    private static SolidColorBrush TintFor(string id)
-    {
-        var tint = Tints[Math.Abs(id.GetHashCode()) % Tints.Length];
-        return new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, tint.R, tint.G, tint.B));
-    }
+    // The tile behind a project's glyph is neutral, the same field the cards wear: a project is
+    // not a colour, and the glyph already says which one it is.
+    private static SolidColorBrush TintFor(string id) =>
+        new(Microsoft.UI.ColorHelper.FromArgb(255, 0x3A, 0x3A, 0x3A));
 
     private static string FriendlyTime(string iso)
     {
@@ -683,6 +676,7 @@ public sealed partial class BuilderPage : Page
             PrimaryButtonText = "Show the file",
             CloseButtonText = "Close",
             DefaultButton = ContentDialogButton.Close,
+            RequestedTheme = ElementTheme.Dark,
             XamlRoot = XamlRoot
         };
 
@@ -717,7 +711,8 @@ public sealed partial class BuilderPage : Page
                 Title = title,
                 Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
                 CloseButtonText = "OK",
-                XamlRoot = XamlRoot
+                RequestedTheme = ElementTheme.Dark,
+            XamlRoot = XamlRoot
             };
 
             await dialog.ShowAsync();

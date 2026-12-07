@@ -1,0 +1,55 @@
+{
+  "note": "The app's own words, per id. Adding an app means adding its release and its entry here; no Hub build.",
+  "apps": {
+    "appshub": {
+      "name": "MatboHub",
+      "description": "Everything you build or install on this PC, in one place.",
+      "category": "Utilities",
+      "categoryAr": "أدوات",
+      "glyph": "\\uE7B8",
+      "features": [],
+      "featuresAr": [],
+      "dataFolder": "MatboHub"
+    },
+    "matbo-hub": {
+      "name": "MatboHub",
+      "description": "Every app, one place",
+      "category": "Utilities",
+      "categoryAr": "أدوات",
+      "glyph": "\\uE7B8",
+      "features": [],
+      "featuresAr": [],
+      "dataFolder": "MatboHub"
+    },
+    "project-archiver": {
+      "name": "Project Archiver",
+      "description": "Archive and restore",
+      "category": "Utilities",
+      "categoryAr": "أدوات",
+      "glyph": "\\uE7B8",
+      "features": [],
+      "featuresAr": [],
+      "dataFolder": "ProjectArchiver"
+    },
+    "teleport": {
+      "name": "Teleport",
+      "description": "Copy, verify, resume",
+      "category": "Utilities",
+      "categoryAr": "أدوات",
+      "glyph": "\\uE7B8",
+      "features": [],
+      "featuresAr": [],
+      "dataFolder": "Teleport"
+    },
+    "video-assets": {
+      "name": "Video Assets",
+      "description": "Scenes, notes, media",
+      "category": "Video",
+      "categoryAr": "فيديو",
+      "glyph": "\\uE714",
+      "features": [],
+      "featuresAr": [],
+      "dataFolder": "VideoAssets"
+    }
+  }
+}

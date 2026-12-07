@@ -30,15 +30,15 @@
             </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="1" ColumnSpacing="16">
+        <Grid x:Name="Body" Grid.Row="1" ColumnSpacing="16">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="196" />
+                <ColumnDefinition x:Name="LeftColumn" Width="196" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="292" />
+                <ColumnDefinition x:Name="RightColumn" Width="292" />
             </Grid.ColumnDefinitions>
 
             <!-- scenes -->
-            <Grid>
+            <Grid x:Name="ScenesColumn">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
@@ -64,7 +64,7 @@
             </Grid>
 
             <!-- the media for that scene -->
-            <Grid Grid.Column="1">
+            <Grid x:Name="CenterColumn" Grid.Column="1">
                 <ScrollViewer x:Name="GridScroller" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
                     <ItemsRepeater x:Name="Grid">
                         <ItemsRepeater.Layout>
@@ -120,19 +120,20 @@
                 </ScrollViewer>
 
                 <!-- before a folder is picked -->
-                <Grid x:Name="EmptyState" Visibility="Collapsed">
-                    <Border MaxWidth="560" Padding="30,28,30,26" CornerRadius="12"
+                <ScrollViewer x:Name="EmptyState" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+                    <Border x:Name="EmptyCard" MaxWidth="560" Padding="30,28,30,26" CornerRadius="12" Margin="0,0,0,12"
                             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                             BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                             HorizontalAlignment="Center" VerticalAlignment="Center">
                         <StackPanel Spacing="10">
                             <FontIcon Glyph="&#xE714;" FontSize="34" Foreground="#C4622B" HorizontalAlignment="Center" />
                             <TextBlock Text="Choose a folder to start" FontSize="21" FontWeight="SemiBold"
-                                       HorizontalAlignment="Center" />
+                                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
                             <TextBlock FontSize="12.2" TextAlignment="Center" TextWrapping="Wrap"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                        Text="Point it at a project folder. It reads what is inside, groups the media by scene, and keeps a note and a favourite on anything you like. Big folders index in the background, so the window stays usable while it works." />
-                            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" Margin="0,6,0,0">
+                            <StackPanel x:Name="EmptyButtons" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" Margin="0,6,0,0">
                                 <Button Content="Choose a folder" Style="{StaticResource AccentButtonStyle}"
                                         Height="30" Padding="14,0,14,0" Click="ChooseFolder_Click" />
                                 <Button Content="What it does" Height="30" Padding="14,0,14,0" Click="WhatItDoes_Click" />
@@ -147,7 +148,7 @@
                             </StackPanel>
                         </StackPanel>
                     </Border>
-                </Grid>
+                </ScrollViewer>
 
                 <!-- the folder moved or was renamed: the project is still here, its files are not -->
                 <Grid x:Name="MissingState" Visibility="Collapsed">
@@ -177,13 +178,13 @@
 
                 <Grid x:Name="SceneEmpty" Visibility="Collapsed">
                     <TextBlock Text="This scene has no media in it yet." FontSize="12"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" TextAlignment="Center"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Grid>
             </Grid>
 
             <!-- the words for that scene -->
-            <Grid Grid.Column="2">
+            <Grid x:Name="WordsColumn" Grid.Column="2">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
                     <StackPanel x:Name="PanelStack" Spacing="10">
                         <Border Padding="11,10,11,12" CornerRadius="8"

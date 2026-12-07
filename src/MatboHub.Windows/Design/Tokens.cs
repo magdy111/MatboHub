@@ -10,16 +10,16 @@ namespace Matbo.Design
         public const double TypeDisplaySize = 40;
         public const double TypeDisplayLineHeight = 44;
         public const double TypeDisplayWeight = 700;
-        public const double TypeHeadlineSize = 22;
-        public const double TypeHeadlineLineHeight = 28;
+        public const double TypeHeadlineSize = 28;
+        public const double TypeHeadlineLineHeight = 34;
         public const double TypeHeadlineWeight = 600;
-        public const double TypeTitleSize = 15;
-        public const double TypeTitleLineHeight = 20;
+        public const double TypeTitleSize = 17;
+        public const double TypeTitleLineHeight = 22;
         public const double TypeTitleWeight = 600;
-        public const double TypeBodySize = 13;
-        public const double TypeBodyLineHeight = 18;
+        public const double TypeBodySize = 14;
+        public const double TypeBodyLineHeight = 20;
         public const double TypeBodyWeight = 400;
-        public const double TypeCaptionSize = 11;
+        public const double TypeCaptionSize = 12;
         public const double TypeCaptionLineHeight = 16;
         public const double TypeCaptionWeight = 400;
 

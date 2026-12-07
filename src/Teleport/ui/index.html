@@ -1,0 +1,417 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تيليبورت</title><link rel="stylesheet" href="/assets/design/tokens.css">
+<style>
+*{box-sizing:border-box}html,body{font-family:var(--ff);margin:0;height:100%;overflow:hidden}
+body{background:#202020;color:#f2f0ee;font:13px/1.5 'Segoe UI Variable','Segoe UI','Noto Sans Arabic','Noto Sans',sans-serif;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
+.bar{height:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-inline:var(--gutter);overflow:hidden;width:100%;-webkit-app-region:drag;background:#1c1c1c;border-bottom:1px solid #2c2c2c}
+.brand{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0;height:44px;line-height:44px;font-size:var(--fs-title);font-weight:var(--fw-title);color:#e8e6e3}
+.logo{width:16px;height:16px;border-radius:5px;background:radial-gradient(circle at 40% 35%,#2b2772,#141238)}
+.winbtns{display:flex;gap:2px;flex:0 0 auto;-webkit-app-region:no-drag}
+.winbtns button{width:30px;height:28px;border:0;background:transparent;color:#9a9a9a;font-size:var(--fs-body);border-radius:6px;cursor:pointer;font-family:inherit}
+.winbtns button:hover{background:#2c2c2c;color:#fff}
+.winbtns button.x:hover{background:#5a2a24;color:#ffb4a6}
+main{flex:1;overflow-y:auto;overflow-x:hidden;padding:var(--space-xxl) var(--gutter) var(--space-l);display:flex;flex-direction:column;gap:var(--space-m)}
+main{position:relative}main::after{content:'';position:fixed;left:0;right:0;bottom:52px;height:18px;background:linear-gradient(to top,#202020,rgba(32,32,32,0));pointer-events:none;display:none}body.scrollable main::after{display:block}
+main::-webkit-scrollbar{width:8px}main::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:4px}
+.card{background:var(--color-card);border:1px solid #383838;border-radius:var(--radius-card);padding:var(--space-l)}
+.empty{border:1.5px dashed #4a4a4a;border-radius:var(--radius-card);padding:var(--space-xxl) var(--space-l);text-align:center;color:#9a9a9a;cursor:pointer;line-height:1.8}
+.empty.on{border-color:#c8703d;color:#f2f0ee;background:#2a2420}
+.empty b{display:block;color:#e8e6e3;font-size:var(--fs-title);line-height:var(--lh-title);font-weight:var(--fw-title);margin-bottom:var(--space-xs)}
+.row{display:flex;align-items:center;gap:var(--space-s)}
+.pct{font-size:var(--fs-display);line-height:var(--lh-display);font-weight:var(--fw-display);font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.jname{flex:1;min-width:0;color:#e8e6e3;font-size:var(--fs-title);line-height:var(--lh-title);font-weight:var(--fw-title);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbar{height:6px;background:#3a3a3a;border-radius:3px;overflow:hidden;margin:var(--space-m) 0 var(--space-s);flex:none}
+.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c8703d,#e0854d);transition:width .18s}
+.meta{display:flex;gap:10px;color:#9a9a9a;font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-body);font-variant-numeric:tabular-nums}
+.meta span:last-child{margin-inline-start:auto}
+.btn{background:var(--color-surface);border:1px solid #464646;color:#e8e6e3;border-radius:var(--radius-button);padding:0 var(--space-l);height:var(--height-control);display:inline-flex;align-items:center;justify-content:center;font-family:inherit;font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-body);cursor:pointer}
+.btn:hover{background:#424242}
+.btn.p{background:#c8703d;border-color:#c8703d;color:#1a1208;font-weight:700}
+.btn.p:hover{background:#d67c47}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.wide{width:100%}
+.dest{display:flex;align-items:center;gap:var(--space-s);font-size:var(--fs-body);line-height:var(--lh-body);color:#9a9a9a}
+.dest .p{min-width:0;direction:ltr;text-align:left;color:#cfcfcf;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;font-size:var(--fs-body);line-height:var(--lh-body)}
+.chip{font-size:var(--fs-cap);line-height:var(--lh-cap);padding:var(--space-xs) var(--space-s);border-radius:var(--radius-chip);background:#4a2a26;color:#ffaa9d;white-space:nowrap}
+.chip.warn{background:#4a3a22;color:#ffcf8a}
+.chip.ok{background:#2f3f2f;color:#9fe29f}
+.prob{background:var(--color-card);border:1px solid #4a2f2a;border-inline-start:3px solid var(--color-accent);border-radius:var(--radius-card);padding:var(--space-l);display:flex;flex-direction:column;gap:var(--space-s)}
+.prow{display:flex;align-items:center;gap:var(--space-s)}
+.pname{flex:1;min-width:0;font-size:var(--fs-title);line-height:var(--lh-title);font-weight:var(--fw-title);color:#e8e6e3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right}
+.what{font-size:var(--fs-body);line-height:1.55;color:#cfcfcf}
+.what b{color:#fff;font-weight:600}
+.pacts{display:flex;gap:var(--space-s);align-items:stretch}
+.pacts .btn{flex:1;height:auto;min-height:var(--height-control);padding:var(--space-s) var(--space-m);line-height:1.35}
+.alts{display:flex;gap:var(--space-s);flex-wrap:wrap}
+.alts .btn{font-size:var(--fs-body);padding:0 var(--space-m);height:var(--height-footerControl)}
+.sectionhead{display:flex;align-items:center;gap:var(--space-s);font-size:var(--fs-body);line-height:var(--lh-body);color:#9a9a9a;margin:var(--space-xxl) 0 var(--space-s)}
+.sectionhead .n{color:#e8e6e3;font-weight:600}
+.expander{background:transparent;border:0;color:#9a9a9a;font:inherit;font-size:var(--fs-body);line-height:var(--lh-body);cursor:pointer;padding:0;height:var(--height-expander);display:flex;align-items:center;gap:6px;width:100%;text-align:start}
+.expander:hover{color:#e8e6e3}
+.files{max-height:260px;overflow-y:auto;background:#262626;border:1px solid #383838;border-radius:var(--radius-card)}
+.files div{display:flex;align-items:center;gap:var(--space-s);padding:var(--space-s) var(--space-l);border-bottom:1px solid #313131;font-size:var(--fs-body);line-height:var(--lh-body)}
+.files div:last-child{border-bottom:0}
+.files .fn{flex:1;min-width:0;direction:ltr;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cfcfcf}
+.files .fs{color:#8a8a8a;font-variant-numeric:tabular-nums;font-size:var(--fs-cap);line-height:var(--lh-cap)}
+footer{flex:0 0 auto;display:flex;gap:var(--space-s);align-items:center;padding:var(--space-m) var(--gutter);border-top:1px solid #2c2c2c;background:#1c1c1c}
+footer .btn{font-size:var(--fs-body);padding:0 var(--space-m);height:var(--height-footerControl)}
+footer .sp{flex:1}
+.sheet{position:absolute;inset:0;background:var(--color-bg);z-index:20;padding:var(--gutter);display:flex;flex-direction:column;gap:var(--space-m);overflow-y:auto}
+.sheet h2{font-size:var(--fs-headline);line-height:var(--lh-headline);font-weight:var(--fw-headline);margin:0}
+.sheet .hint{font-size:var(--fs-cap);color:#8a8a8a;line-height:1.5}
+label.chk{display:flex;gap:9px;align-items:flex-start;font-size:var(--fs-body);color:#e8e6e3;line-height:1.5}
+input[type=checkbox]{accent-color:#c8703d;width:15px;height:15px;margin-top:2px}
+input[type=range]{accent-color:#c8703d;width:100%}
+.path{direction:ltr;text-align:left;color:#8a8a8a;font-size:var(--fs-cap);line-height:var(--lh-cap);word-break:break-all}
+.hide{display:none!important}
+.done .pct{color:#9fe29f}
+.warnstate .pct{color:#ffcf8a}
+/* mini */
+body.mini{background:transparent}
+body.mini .bar,body.mini footer,body.mini main{display:none}
+#miniPill{display:none}
+body.mini #miniPill{display:flex;position:fixed;inset:0;background:var(--color-card);border:1px solid var(--color-border);border-radius:var(--radius-window);padding:var(--space-m);flex-direction:column;gap:var(--space-s);justify-content:center;-webkit-app-region:drag}
+#miniPill .mrow{display:flex;align-items:center;gap:8px;min-height:16px}
+#miniPill .mname{flex:1;font-size:var(--fs-title);line-height:var(--lh-title);font-weight:var(--fw-title);color:#e8e6e3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#miniPill .mpct{font-size:var(--fs-title);line-height:var(--lh-title);color:#c8703d;font-weight:var(--fw-title);font-variant-numeric:tabular-nums}
+#miniPill .mbar{height:4px;background:#3a3a3a;border-radius:2px;overflow:hidden}
+#miniPill .mbar i{display:block;height:100%;background:#c8703d;width:0}
+#miniPill .mmeta{font-size:var(--fs-cap);line-height:var(--lh-cap);color:#9a9a9a;font-variant-numeric:tabular-nums}
+#miniPill .mbtns{display:flex;gap:4px;-webkit-app-region:no-drag}
+#miniPill .mbtns button{width:26px;height:24px;border:0;background:#333;color:#e8e6e3;border-radius:6px;cursor:pointer;font-size:12px;font-family:inherit}
+
+@font-face{font-family:"PlexArabic";src:url("/assets/fonts/plex-400.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"PlexArabic";src:url("/assets/fonts/plex-600.woff2") format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"PlexArabic";src:url("/assets/fonts/plex-700.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"CairoArabic";src:url("/assets/fonts/cairo-400.woff2") format("woff2");font-weight:400 700;font-display:swap}
+html[data-font="plex"]{--ff:"PlexArabic","Segoe UI",system-ui,sans-serif}
+html[data-font="cairo"]{--ff:"CairoArabic","Segoe UI",system-ui,sans-serif}
+#toast{position:fixed;inset-inline:var(--gutter);bottom:calc(var(--height-footerControl) + var(--space-xxl));z-index:120;background:var(--color-dangerSurface);color:var(--color-dangerText);border-radius:var(--radius-card);padding:var(--space-m) var(--space-l);font-size:var(--fs-body);line-height:var(--lh-body);box-shadow:0 6px 18px rgba(0,0,0,.45)}
+</style><script>(function(){try{var q=new URLSearchParams(location.search).get("font");if(q)document.documentElement.dataset.font=q;}catch(e){}})();</script>
+</head><body>
+<div id="miniPill">
+  <div class="mrow"><span class="mname" id="mname">—</span><span class="mpct" id="mpct">0%</span></div>
+  <div class="mbar"><i id="mbar"></i></div>
+  <div class="mrow"><span class="mmeta" id="mmeta"></span><span class="mbtns"><button id="mPause">❚❚</button><button id="mExpand">⤢</button></span></div>
+</div>
+<header class="bar">
+  <div class="brand"><span class="logo"></span><span id="appName">تيليبورت</span></div>
+  <div class="winbtns"><button id="bMini" title="الشكل المصغّر">⤢</button><button id="bMin">—</button><button class="x" id="bClose">×</button></div>
+</header>
+<main>
+  <div class="empty" id="empty"><b data-k="dropTitle"></b><span data-k="dropSub"></span></div>
+
+  <section id="jobSec" class="hide" style="display:flex;flex-direction:column;gap:10px">
+    <div class="card" id="jobCard">
+      <div class="row"><div class="pct" id="pct">0%</div><div class="jname" id="jname"></div></div>
+      <div class="pbar"><i id="bar"></i></div>
+      <div class="meta"><span id="speed"></span><span id="eta"></span><span id="cnt"></span></div>
+    </div>
+    <div class="card" id="destCard">
+      <div class="dest"><span data-k="to"></span><span class="p" id="destPath"></span><button class="btn" id="bDest" data-k="change"></button></div>
+    </div>
+    <div class="row"><button class="btn p" id="bPrimary" style="flex:1"></button><button class="btn" id="bAdd" data-k="add"></button></div>
+  </section>
+
+  <section id="probSec" class="hide" style="display:flex;flex-direction:column;gap:8px">
+    <div class="sectionhead"><span class="n" id="probCount"></span><span data-k="probHead"></span></div>
+    <div id="probs" style="display:flex;flex-direction:column;gap:8px"></div>
+  </section>
+
+  <section id="queueSec" class="hide">
+    <button class="expander" id="bExp"><span id="expLabel"></span><span id="expArrow">▾</span></button>
+    <div class="files hide" id="files"></div>
+  </section>
+</main>
+<footer>
+  <button class="btn" id="bSettings" data-k="settings"></button>
+  <span class="sp"></span>
+  <button class="btn" id="bLang">EN</button>
+</footer>
+
+<div class="sheet hide" id="sheet">
+  <div class="row"><h2 data-k="setTitle" style="flex:1"></h2><button class="btn" id="bSetClose">×</button></div>
+  <div class="card">
+    <label class="chk"><input type="checkbox" id="cPaste"><span data-k="setPaste"></span></label>
+    <div class="hint" style="margin-top:var(--space-s)" data-k="setPasteHint"></div>
+    <div class="hint" id="pasteState" style="margin-top:var(--space-s)"></div>
+  </div>
+  <div class="card">
+    <label class="chk"><input type="checkbox" id="cLog"><span data-k="setLog"></span></label>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="cRep"><span data-k="setRep"></span></label>
+    <div class="hint" style="margin-top:8px" data-k="setRepHint"></div>
+    <div class="path" id="logPath" style="margin-top:6px"></div>
+  </div>
+  <div class="card">
+    <label class="chk"><input type="checkbox" id="cVerify"><span data-k="setVerify"></span></label>
+    <div class="hint" style="margin-top:6px" data-k="setVerifyHint"></div>
+  </div>
+  <div class="card">
+    <div class="row"><span data-k="setParallel" style="flex:1"></span><span id="parVal" style="color:#c8703d;font-weight:700"></span></div>
+    <input type="range" id="rPar" min="1" max="4" step="1">
+    <div class="hint" data-k="setParallelHint"></div>
+  </div>
+  <div class="card">
+    <label class="chk"><input type="checkbox" id="cMenu"><span data-k="setMenu"></span></label>
+    <div class="hint" style="margin-top:6px" data-k="setMenuHint"></div>
+  </div>
+</div>
+
+<script>
+const T = {
+ ar: {
+  dropTitle:'أفلت الملفات أو المجلدات هنا', dropSub:'أو انقر للاختيار. سأنقلها بالترتيب وأتحقق من كل ملف.',
+  to:'إلى:', change:'تغيير', add:'إضافة',
+  pause:'إيقاف مؤقت', resume:'استئناف', start:'ابدأ النقل', chooseDest:'اختر مكان النقل', cancel:'إلغاء', retryFailed:'أعد محاولة الملفات الفاشلة', clear:'مهمة جديدة',
+  probHead:'بحاجة إلى قرارك', whatWillDo:'ما سيفعله', approve:'موافق', other:'اختيار آخر',
+  altRetry:'أعد المحاولة', altSkip:'تخطَّ هذا الملف', altKeepBoth:'احفظ النسختين', altReplace:'استبدل الموجود', altShorten:'قصّر الاسم',
+  files:'الملفات', showList:'عرض القائمة', hideList:'إخفاء القائمة',
+  settings:'الإعدادات', done:'اكتمل النقل', paused:'متوقف مؤقتًا', waiting:'بانتظار قرارك', running:'جارٍ النقل', cancelled:'أُلغي',
+  ready:'جاهز للبدء', 'needs-dest':'بانتظار مكان النقل',
+  speed:'{s}/ث', eta:'متبقٍ {t}', of:'{d} من {t}', fileOf:'{i} من {n} ملفًا',
+  setTitle:'الإعدادات', setLog:'تسجيل ما يجري في التطبيق في ملف على جهازك',
+  setRep:'إرسال تقرير تلقائي عند العطل، وتقرير قصير عند النجاح',
+  setRepHint:'يُرسل نوع العطل والمرحلة والأعداد فقط. لا تُرسل أسماء ملفاتك ولا مساراتها ولا محتواها.',
+  setVerify:'التحقق من كل ملف بعد نسخه (SHA-256)', setVerifyHint:'يقرأ كل ملف مرة أخرى بعد نسخه ويقارن البصمة. أبطأ، وأأمن.',
+  setParallel:'عدد الملفات المنقولة في وقت واحد', setParallelHint:'ملف واحد أهدأ للقرص، وأكثر من واحد أسرع في الملفات الصغيرة.',
+  setMenu:'إضافة «تيليبورت» إلى قائمة الزر الأيمن للملفات والمجلدات',
+  setMenuHint:'يفتح التطبيق بالملفات المحددة ويبدأ. لا يستبدل النسخ واللصق في المستكشف.',
+  setPaste:'اجعل Ctrl+V يعمل بمحرك التطبيق داخل المستكشف',
+  setPasteHint:'عند الضغط على Ctrl+V داخل مجلد في المستكشف، ينقل التطبيق الملفات الموجودة في الحافظة بمحركه بدل نسخ ويندوز: يتوقف ويستأنف ويتحقق من كل ملف. وإذا تعذر أي جزء من السلسلة، يلصق ويندوز بالطريقة المعتادة. لا يمكن اعتراض النوافذ التي تعمل بصلاحيات المسؤول، وستُلصق بالطريقة المعتادة.',
+  pasteOn:'يعمل الآن داخل المستكشف', pasteOff:'متوقف: يعود Ctrl+V إلى نسخ ويندوز',
+  pasteUnavailable:'غير متاح على هذا الجهاز، ويعمل Ctrl+V بالطريقة المعتادة',
+  pasteStopped:'عاد Ctrl+V إلى نسخ ويندوز بعد ثلاث محاولات فاشلة. يمكن تشغيله مرة أخرى من الإعدادات.',
+  destNeeded:'اختر مكان النقل أولًا', freeSpace:'المساحة الفارغة: {s}', picked:'تم اختيار {n} عنصرًا',
+  noJob:'لا توجد مهمة', errPick:'تعذّر الاختيار', waitDrive:'بانتظار عودة القرص'
+ },
+ en: {
+  dropTitle:'Drop files or folders here', dropSub:'Or click to choose. They are copied in order and every file is verified.',
+  to:'To:', change:'Change', add:'Add',
+  pause:'Pause', resume:'Resume', start:'Start', chooseDest:'Choose destination', cancel:'Cancel', retryFailed:'Retry failed', clear:'New job',
+  probHead:'need your decision', whatWillDo:'What it will do', approve:'Approve', other:'Other options',
+  altRetry:'Retry', altSkip:'Skip this file', altKeepBoth:'Keep both', altReplace:'Replace existing', altShorten:'Shorten the name',
+  files:'Files', showList:'Show list', hideList:'Hide list',
+  settings:'Settings', done:'Transfer complete', paused:'Paused', waiting:'Waiting for you', running:'Copying', cancelled:'Cancelled',
+  ready:'Ready to start', 'needs-dest':'Needs a destination',
+  speed:'{s}/s', eta:'{t} left', of:'{d} of {t}', fileOf:'{i} of {n} files',
+  setTitle:'Settings', setLog:'Write what the app does to a log file on this PC',
+  setRep:'Send a report automatically on failure, and a short one on success',
+  setRepHint:'Only the kind of failure, the stage and the counts are sent. No file names, no paths, no content.',
+  setVerify:'Verify every file after copying (SHA-256)', setVerifyHint:'Reads each file again after copying and compares the hash. Slower, safer.',
+  setParallel:'Files copied at the same time', setParallelHint:'One file is gentler on the drive; more is faster on many small files.',
+  setMenu:'Add "Teleport" to the right-click menu for files and folders',
+  setMenuHint:'Opens the app with the selected items and starts. It does not replace Ctrl+C and Ctrl+V in Explorer.',
+  setPaste:'Let our Ctrl+V copy inside Explorer',
+  setPasteHint:'Press Ctrl+V in a folder and the app copies the files on the clipboard with its own engine instead of Windows: it pauses, resumes and verifies every file. If any step fails, Windows pastes normally. Windows running as administrator cannot be intercepted and will paste normally.',
+  pasteOn:'Active inside Explorer', pasteOff:'Off: Ctrl+V is Windows copy again',
+  pasteUnavailable:'Not available on this PC, and Ctrl+V works normally',
+  pasteStopped:'Ctrl+V went back to Windows copy after three failed attempts. You can turn it on again in Settings.',
+  destNeeded:'Choose a destination first', freeSpace:'Free space: {s}', picked:'{n} items chosen',
+  noJob:'No job', errPick:'Could not open the picker', waitDrive:'Waiting for the drive'
+ }
+};
+let L = localStorage.trLang || 'ar';
+let pasteState = 'on';
+function renderPasteState() {
+  const ps = document.getElementById('pasteState');
+  if (!ps) return;
+  ps.textContent = pasteState === 'on' ? T[L].pasteOn : (pasteState === 'unavailable' ? T[L].pasteUnavailable : T[L].pasteOff);
+}
+const $ = i => document.getElementById(i);
+const f = (s, o = {}) => s.replace(/\{(\w+)\}/g, (_, k) => (o[k] !== undefined ? o[k] : ''));
+const nf = n => new Intl.NumberFormat('en-US').format(n);
+// How many files one card covers, said properly in both languages.
+const filesWord = n => L === 'en'
+  ? (n === 1 ? '1 file' : nf(n) + ' files')
+  : (n === 1 ? 'ملف واحد' : n === 2 ? 'ملفان' : n <= 10 ? nf(n) + ' ملفات' : n < 100 ? nf(n) + ' ملفًا' : nf(n) + ' ملف');
+const gb = b => b >= 1e9 ? nf(+(b / 1e9).toFixed(1)) + ' GB' : b >= 1e6 ? nf(+(b / 1e6).toFixed(0)) + ' MB' : nf(Math.max(1, Math.round(b / 1e3))) + ' KB';
+const sp = b => b >= 1e9 ? nf(+(b / 1e9).toFixed(1)) + ' GB' : b >= 1e6 ? nf(Math.round(b / 1e6)) + ' MB' : nf(Math.round(b / 1e3)) + ' KB';
+const dur = s => { if (!s || s < 1) return '—'; const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); const hu = L === 'ar' ? 'س' : 'h', mu = L === 'ar' ? 'د' : 'm'; return h ? nf(h) + ' ' + hu + ' ' + nf(m) + ' ' + mu : nf(Math.max(1, m)) + ' ' + mu; };
+const isMini = location.hash === '#mini';
+if (isMini) document.body.classList.add('mini');
+let S = { snap: null, settings: null, expanded: false, alts: {} };
+
+function apply() {
+  document.documentElement.dir = L === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.lang = L;
+  document.title = L === 'ar' ? 'تيليبورت' : 'Teleport';
+  $('appName').textContent = L === 'ar' ? 'تيليبورت' : 'Teleport';
+  document.querySelectorAll('[data-k]').forEach(e => { const v = T[L][e.dataset.k]; if (v) e.textContent = v; });
+  $('bLang').textContent = L === 'ar' ? 'EN' : 'AR';
+  renderPasteState();
+  render();
+  // Keep the engine in the same language as the window, so per-file problem text matches it.
+  try { fetch('/api/settings', { method: 'POST', body: JSON.stringify({ set: { lang: L } }) }); } catch {}
+}
+$('bLang').onclick = () => { L = L === 'ar' ? 'en' : 'ar'; localStorage.trLang = L; apply(); post('/api/settings', { set: { lang: L } }); };
+const post = (u, b) => fetch(u, { method: 'POST', body: JSON.stringify(b || {}) }).then(r => r.json());
+
+if (!isMini) {
+  $('bMin').onclick = () => window.tr.win.minimize();
+  $('bClose').onclick = () => window.tr.win.close();
+  $('bMini').onclick = () => window.tr.win.mini();
+} else {
+  $('mExpand').onclick = () => window.tr.win.expand();
+}
+
+// ---- actions
+async function addPaths(paths) { if (!paths || !paths.length) return; await post('/api/add', { paths }); }
+async function pickFiles() { const r = await post('/api/pick', { kind: 'files' }); if (r.path) addPaths(r.path); }
+async function pickDest() { const r = await post('/api/pick', { kind: 'dir' }); if (r.path) await post('/api/dest', { dest: r.path }); }
+
+// ---- render
+function render() {
+  const s = S.snap;
+  if (isMini) return renderMini(s);
+  const job = s && s.job;
+  $('empty').classList.toggle('hide', !!job);
+  $('jobSec').classList.toggle('hide', !job);
+  $('queueSec').classList.toggle('hide', !job || !s.list || !s.list.length);
+  const probs = (s && s.problems) || [];
+  $('probSec').classList.toggle('hide', !probs.length);
+  if (!job) { $('files').innerHTML = ''; return; }
+  const c = s.counts || {};
+  const pctv = s.totalBytes ? Math.min(100, Math.round(s.doneBytes / s.totalBytes * 100)) : 0;
+  $('pct').textContent = nf(pctv) + '%';
+  $('bar').style.width = pctv + '%';
+  $('jobCard').className = 'card' + (job.state === 'done' ? ' done' : (job.state === 'waiting' ? ' warnstate' : ''));
+  const active = (s.active && s.active[0]) || null;
+  $('jname').textContent = job.state === 'done' ? T[L].done : (job.state === 'waiting' ? (job.waitingForDrive ? T[L].waitDrive : T[L].waiting) : (job.state === 'paused' ? T[L].paused : (active ? active.name : (T[L][job.state] || T[L].running))));
+  $('speed').textContent = job.state === 'running' ? f(T[L].speed, { s: sp(s.speed || 0) }) : '';
+  $('eta').textContent = job.state === 'running' && s.eta ? f(T[L].eta, { t: dur(s.eta) }) : '';
+  $('cnt').textContent = f(T[L].of, { d: nf(c.copied || 0), t: nf(c.total || 0) });
+  $('destPath').textContent = job.dest || '—';
+  const b = $('bPrimary');
+  if (job.state === 'running') { b.textContent = T[L].pause; b.onclick = () => post('/api/pause'); }
+  else if (job.state === 'paused') { b.textContent = T[L].resume; b.onclick = () => post('/api/resume'); }
+  else if (job.state === 'done') { b.textContent = T[L].clear; b.onclick = () => post('/api/clear'); }
+  else if (job.state === 'waiting') { b.textContent = T[L].resume; b.onclick = () => post('/api/resume'); }
+  else if (!job.dest) { b.textContent = T[L].chooseDest; b.onclick = pickDest; }
+  else { b.textContent = T[L].start; b.onclick = () => post('/api/start'); }
+  $('bAdd').textContent = T[L].add;
+  $('expLabel').textContent = T[L].files + ' · ' + nf(c.total || 0) + ' · ' + (S.expanded ? T[L].hideList : T[L].showList);
+  $('expArrow').textContent = S.expanded ? '▴' : '▾';
+  // problems
+  $('probCount').textContent = nf(probs.length);
+  const box = $('probs');
+  box.innerHTML = '';
+  for (const p of probs) {
+    const d = document.createElement('div');
+    d.className = 'prob';
+    const alts = S.alts[p.id] ? '' : ' hide';
+    d.innerHTML = `<div class="prow"><span class="pname"></span><span class="chip"></span></div>
+      <div class="what"><b>${T[L].whatWillDo}:</b> <span class="w"></span></div>
+      <div class="pacts"><button class="btn p ap"></button><button class="btn ot"></button></div>
+      <div class="alts${alts}"></div>`;
+    d.querySelector('.pname').textContent = p.count > 1 ? filesWord(p.count) + ' · ' + p.file : p.file;
+    d.querySelector('.chip').textContent = p.label;
+    d.querySelector('.w').textContent = p.what;
+    d.querySelector('.ap').textContent = p.approve;
+    d.querySelector('.ot').textContent = T[L].other;
+    d.querySelector('.ap').onclick = () => post('/api/approve', { id: p.id, action: p.action });
+    d.querySelector('.ot').onclick = () => { S.alts[p.id] = !S.alts[p.id]; render(); };
+    const altsBox = d.querySelector('.alts');
+    const opts = [['retry', T[L].altRetry], ['skip', T[L].altSkip]];
+    if (p.cause === 'conflict') opts.unshift(['keep-both', T[L].altKeepBoth], ['replace', T[L].altReplace]);
+    if (p.cause === 'name-length') opts.unshift(['shorten', T[L].altShorten]);
+    for (const [a, label] of opts) {
+      const btn = document.createElement('button');
+      btn.className = 'btn'; btn.textContent = label;
+      btn.onclick = () => post('/api/approve', { id: p.id, action: a });
+      altsBox.appendChild(btn);
+    }
+    box.appendChild(d);
+  }
+  // file list
+  if (S.expanded) {
+    const list = $('files');
+    list.innerHTML = '';
+    for (const it of (s.list || [])) {
+      const d = document.createElement('div');
+      d.innerHTML = '<span class="fn"></span><span class="fs"></span>';
+      d.querySelector('.fn').textContent = it.name;
+      d.querySelector('.fs').textContent = it.state === 'done' ? '✓' : (it.state === 'failed' || it.state === 'blocked' ? '!' : (it.size ? sp(it.size) : ''));
+      list.appendChild(d);
+    }
+  }
+  $('files').classList.toggle('hide', !S.expanded);
+  const mn = document.querySelector('main');
+  if (mn) document.body.classList.toggle('scrollable', mn.scrollHeight > mn.clientHeight + 1);
+}
+function renderMini(s) {
+  const job = s && s.job;
+  const c = (s && s.counts) || {};
+  const pctv = s && s.totalBytes ? Math.min(100, Math.round(s.doneBytes / s.totalBytes * 100)) : 0;
+  $('mpct').textContent = nf(pctv) + '%';
+  $('mbar').style.width = pctv + '%';
+  const active = (s && s.active && s.active[0]) || null;
+  const firstName = active ? active.name : ((s && s.list && s.list.length) ? s.list[0].name : '');
+  $('mname').textContent = !job ? T[L].noJob : (firstName || T[L][job.state] || T[L].running);
+  $('mmeta').textContent = job ? (f(T[L].speed, { s: sp(s.speed || 0) }) + ' · ' + f(T[L].eta, { t: dur(s.eta) }) + ' · ' + f(T[L].of, { d: nf(c.copied || 0), t: nf(c.total || 0) })) : '';
+  $('mPause').onclick = () => post(job && job.state === 'running' ? '/api/pause' : '/api/resume');
+}
+$('mPause') && ($('mPause').onclick = () => post('/api/pause'));
+
+// ---- wiring
+if (!isMini) {
+  $('empty').onclick = pickFiles;
+  $('bAdd').onclick = pickFiles;
+  $('bDest').onclick = pickDest;
+  $('bExp').onclick = () => { S.expanded = !S.expanded; render(); };
+  $('bSettings').onclick = () => openSheet(true);
+  $('bSetClose').onclick = () => openSheet(false);
+  const dz = $('empty');
+  dz.ondragover = e => { e.preventDefault(); dz.classList.add('on'); };
+  dz.ondragleave = () => dz.classList.remove('on');
+  dz.ondrop = e => { e.preventDefault(); dz.classList.remove('on'); const ps = [...e.dataTransfer.files].map(x => window.tr.pathOf(x)).filter(Boolean); addPaths(ps); };
+  document.body.ondragover = e => e.preventDefault();
+  document.body.ondrop = e => { e.preventDefault(); const ps = [...e.dataTransfer.files].map(x => window.tr.pathOf(x)).filter(Boolean); addPaths(ps); };
+}
+async function openSheet(on) {
+  $('sheet').classList.toggle('hide', !on);
+  if (!on) return;
+  const s = await post('/api/settings', {});
+  S.settings = s;
+  $('cLog').checked = !!s.log; $('cRep').checked = !!s.autoReport; $('cVerify').checked = !!s.verify;
+  $('cPaste').checked = s.pasteHook !== false;
+  pasteState = s.pasteState || (s.pasteHook === false ? 'off' : 'on');
+  renderPasteState();
+  $('cMenu').checked = !!s.contextMenu; $('rPar').value = s.parallel || 2; $('parVal').textContent = nf(s.parallel || 2);
+  $('logPath').textContent = s.logFile || '';
+}
+$('cLog') && ($('cLog').onchange = () => post('/api/settings', { set: { log: $('cLog').checked } }));
+$('cRep') && ($('cRep').onchange = () => post('/api/settings', { set: { autoReport: $('cRep').checked } }));
+$('cVerify') && ($('cVerify').onchange = () => post('/api/settings', { set: { verify: $('cVerify').checked } }));
+$('rPar') && ($('rPar').oninput = () => { $('parVal').textContent = nf(+$('rPar').value); });
+$('rPar') && ($('rPar').onchange = () => post('/api/settings', { set: { parallel: +$('rPar').value } }));
+$('cPaste') && ($('cPaste').onchange = async () => {
+  const r = await post('/api/settings', { set: { pasteHook: $('cPaste').checked } });
+  pasteState = (r && r.pasteState) || ($('cPaste').checked ? 'on' : 'off');
+  renderPasteState();
+});
+$('cMenu') && ($('cMenu').onchange = async () => { const r = await post('/api/menu', { on: $('cMenu').checked }); if (!r.ok) { $('cMenu').checked = false; } });
+
+if (window.tr && window.tr.onPasteOff) window.tr.onPasteOff(() => {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = T[L].pasteStopped;
+  el.classList.remove('hide');
+  setTimeout(() => el.classList.add('hide'), 12000);
+});
+const es = new EventSource('/events');
+es.onmessage = m => { try { S.snap = JSON.parse(m.data); render(); } catch {} };
+post('/api/settings', {}).then(s => { S.settings = s; });
+apply();
+</script><script>(function(){
+  if (!new URLSearchParams(location.search).get('grid')) return;
+  var o = document.createElement('div');
+  o.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:99;' +
+    'background-image:repeating-linear-gradient(to right, rgba(110,180,255,.18) 0 1px, transparent 1px 8px),' +
+    'repeating-linear-gradient(to bottom, rgba(110,180,255,.18) 0 1px, transparent 1px 8px)';
+  var a = document.createElement('div');
+  a.style.cssText = 'position:fixed;top:0;bottom:0;width:1px;background:rgba(255,140,70,.75);left:24px;z-index:100;pointer-events:none';
+  var b = document.createElement('div');
+  b.style.cssText = 'position:fixed;top:0;bottom:0;width:1px;background:rgba(255,140,70,.75);right:24px;z-index:100;pointer-events:none';
+  document.body.appendChild(o); document.body.appendChild(a); document.body.appendChild(b);
+})();</script>
+<div id="toast" class="hide"></div>
+</body></html>

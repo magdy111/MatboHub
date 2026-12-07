@@ -29,7 +29,28 @@ public sealed class CatalogApp
     /// <summary>The icon published with the release, used before the app is installed.</summary>
     [JsonPropertyName("icon")]
     public string IconUrl { get; set; } = "";
+
+    /// <summary>The app's card art, committed in the repository. Never a release asset: a release
+    /// can be cleaned up, and the picture on a card must not go with it.</summary>
+    [JsonPropertyName("card")]
+    public string CardUrl { get; set; } = "";
+
+    /// <summary>The same art composed for the wide hero.</summary>
+    [JsonPropertyName("heroCard")]
+    public string HeroCardUrl { get; set; } = "";
     public string MinWindows { get; set; } = "";
+
+    // The app's own words. They live in the catalog so an app can be added without a Hub
+    // build: without them a new entry would arrive with no name and an empty page.
+    public string Category { get; set; } = "";
+    public string CategoryAr { get; set; } = "";
+    public string Glyph { get; set; } = "";
+    public List<string> Features { get; set; } = new();
+    public List<string> FeaturesAr { get; set; } = new();
+    public string DataFolder { get; set; } = "";
+
+    /// <summary>The repository its releases come from. Empty means this one.</summary>
+    public string Repo { get; set; } = "";
 }
 
 public sealed class InstalledApp
@@ -47,6 +68,12 @@ public sealed class AppRow
     public bool HasRepo { get; set; } = true;
     public string Title { get; set; } = "";
     public string Description { get; set; } = "";
+
+    /// <summary>
+    /// The app in one full sentence, for its own page. The card wears <see cref="Description"/>,
+    /// which has to fit on one line beside the action.
+    /// </summary>
+    public string DescriptionLong { get; set; } = "";
     public string InstalledVersion { get; set; } = "";
     public string AvailableVersion { get; set; } = "";
     public string Status { get; set; } = "";
@@ -65,6 +92,12 @@ public sealed class AppRow
     /// <summary>True when this row came from the saved catalog rather than the network.</summary>
     public bool FromCache { get; set; }
 
+    /// <summary>
+    /// The tag of the release this row describes. Every app lives in one repository, so
+    /// /releases/latest would open whichever app published last; the tag names this app's own.
+    /// </summary>
+    public string ReleaseTag { get; set; } = "";
+
     /// <summary>What the release says changed, shown before an update is taken.</summary>
     public string Notes { get; set; } = "";
 
@@ -76,4 +109,10 @@ public sealed class AppRow
 
     /// <summary>The icon published with the release, used before the app is installed.</summary>
     public string IconUrl { get; set; } = "";
+
+    /// <summary>The card art for this app, from the repository. Empty means the drawn card.</summary>
+    public string CardUrl { get; set; } = "";
+
+    /// <summary>The wide hero art for this app. Empty means the drawn hero.</summary>
+    public string HeroCardUrl { get; set; } = "";
 }

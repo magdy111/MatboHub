@@ -13,9 +13,11 @@ PanelThumbKeysTests.All();
 SafeFileTests.All();
 LibraryTextTests.All();
 IdleReadTests.All();
-JourneyTests.All();
+DownloadEngineTests.All();
 VersionUtilTests.All();
-BuilderTests.All();
+PerfLineTests.All();
+RenameMigrationTests.All();
+PaletteTests.All();
 
 Console.WriteLine($"\n{T.Passed} passed, {T.Failures} failed");
 return T.Failures == 0 ? 0 : 1;

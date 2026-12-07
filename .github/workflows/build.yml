@@ -33,6 +33,10 @@ jobs:
         shell: bash
         run: node tests/install-order-lint/run.js
 
+      - name: The Hub's own build manifest
+        shell: bash
+        run: node tests/hub-build-manifest/run.js
+
       - name: Panel text check
         shell: bash
         run: node tests/panel-text-lint/run.js
@@ -40,6 +44,16 @@ jobs:
       - name: Hub strings check
         shell: bash
         run: node tests/hub-strings-lint/run.js
+
+      - name: XAML resource keys check
+        shell: bash
+        run: node tests/hub-xaml-resources/run.js
+      - name: Second launch check
+        shell: bash
+        run: node tests/hub-second-launch/run.js
+      - name: Accessibility check
+        shell: bash
+        run: node tests/hub-accessibility/run.js
 
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v4

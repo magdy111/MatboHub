@@ -44,7 +44,22 @@
                 <ToggleSwitch x:Name="AutoReportToggle" OnContent="" OffContent="" />
                 <TextBlock Tag="loc:settings.autoreport.hint" TextWrapping="Wrap"
                            Style="{StaticResource TextCaptionStyle}" Opacity="0.75"
-                           Text="Only when an app fails to install, or the Hub stops, or a new build does not start. One report per problem, three a day at most, and the same log the button sends: no file names, nothing about your work." />
+                           Text="Only when an app fails to install, or the Hub stops, or a new build does not start. One report per problem, three a day at most, and the same log the button sends: no file names, nothing about your work. This switch covers the Hub only; Transfer and Project Archiver each have their own, in their own settings." />
+            </StackPanel>
+
+            <StackPanel Spacing="{StaticResource SpaceS}">
+                <TextBlock Tag="loc:settings.anim" Text="Animation"
+                           Style="{StaticResource TextTitleStyle}" TextWrapping="Wrap" />
+                <ToggleSwitch x:Name="AnimToggle" OnContent="" OffContent="" />
+                <TextBlock Tag="loc:settings.anim.hint" TextWrapping="Wrap"
+                           Style="{StaticResource TextCaptionStyle}" Opacity="0.75"
+                           Text="Soft movement when pages and apps open. Off, everything appears at once. Windows' own animation setting is always respected." />
+                <!-- Shown only when Windows itself is the one saying no: a switch that is on and
+                     does nothing is worse than no switch, so the page names the setting that has
+                     to change and where it lives. -->
+                <TextBlock x:Name="AnimWindowsHint" Tag="loc:settings.anim.windows" TextWrapping="Wrap"
+                           Style="{StaticResource TextCaptionStyle}" Opacity="0.75" Visibility="Collapsed"
+                           Text="Windows is the one turning animation off. Turn on Animation effects in Windows Settings, Accessibility, Visual effects." />
             </StackPanel>
 
             <StackPanel x:Name="AutoUpdatePanel" Spacing="{StaticResource SpaceS}">
@@ -65,7 +80,7 @@
                     <Button x:Name="PublicCheckButton" Tag="loc:public.update.check" Content="Check for an update"
                             Click="PublicCheck_Click" />
                     <Button x:Name="PublicInstallButton" Tag="loc:public.update.install" Content="Review and install"
-                            Visibility="Collapsed" Style="{StaticResource AccentButtonStyle}" Click="PublicInstall_Click" />
+                            Visibility="Collapsed" Style="{StaticResource PrimaryButtonStyle}" Click="PublicInstall_Click" />
                 </StackPanel>
                 <TextBlock x:Name="PublicUpdateText" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
             </StackPanel>
@@ -90,8 +105,16 @@
                 <InfoBar x:Name="HelperBar" IsOpen="False" IsClosable="True" Severity="Informational" />
             </StackPanel>
 
+            <StackPanel Spacing="{StaticResource SpaceS}">
+                <TextBlock Tag="loc:report.title" Text="Send a report" Style="{StaticResource TextTitleStyle}" />
+                <TextBlock Tag="loc:report.hint" TextWrapping="Wrap" Style="{StaticResource TextCaptionStyle}" Opacity="0.75"
+                           Text="Gathers the log of every app, the facts about this machine and the build, and the crash file, into one report. Nothing is sent until you have seen what is inside and pressed Send." />
+                <Button x:Name="FullReportButton" Tag="loc:report.build" Content="Build the report" Click="FullReport_Click" />
+                <InfoBar x:Name="ReportBar" IsOpen="False" IsClosable="True" Severity="Informational" />
+            </StackPanel>
+
             <StackPanel Orientation="Horizontal" Spacing="{StaticResource SpaceM}">
-                <Button Tag="loc:settings.save" Content="Save" Style="{StaticResource AccentButtonStyle}" Click="Save_Click" />
+                <Button Tag="loc:settings.save" Content="Save" Style="{StaticResource PrimaryButtonStyle}" Click="Save_Click" />
                 <Button Tag="loc:action.checknow" Content="Check now" Click="Check_Click" />
                 <Button Tag="loc:settings.opendata" Content="Open the data folder" Click="OpenData_Click" />
                 <Button Tag="loc:settings.copy" Content="Copy settings" Click="CopySettings_Click" />

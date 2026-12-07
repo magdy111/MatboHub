@@ -43,5 +43,54 @@ const { pathToFileURL } = require("node:url");
   const e = mod.entryFromRelease({ tag_name: "matbo-hub-v0.1.32", assets: [{ name: "matbohub-win-x64-0.1.32.zip", size: 7, digest: "sha256:" + "ab".repeat(32) }] }, "o/r", "");
   check("rebuilt entry keeps top-level fields", e.asset === "matbohub-win-x64-0.1.32.zip" && e.size === 7);
   check("rebuilt entry carries the windows-x64 download", e.downloads["windows-x64"].asset === e.asset && e.platforms[0] === "windows-x64");
+
+  // The words that let the Hub list an app it has never heard of, taken from one small file
+  // rather than from a Hub build.
+  const wordsPath = path.join(d, "words.json");
+  fs.writeFileSync(wordsPath, JSON.stringify({ apps: {
+    "new-app": { name: "New App", description: "One line about it.", category: "Video", categoryAr: "AR", features: ["a", "b"], featuresAr: ["x", "y"], dataFolder: "NewApp" },
+    "absent": { name: "Not In The Catalog" } } }));
+  const worded = mod.applyWords([{ id: "new-app" }, { id: "keepme" }], wordsPath);
+  check("an app takes its name from the words file", worded[0].name === "New App" && worded[0].description === "One line about it.");
+  check("its category and features come with it", worded[0].category === "Video" && worded[0].features.length === 2 && worded[0].featuresAr.length === 2);
+  check("an app with no words is left alone", worded[1].name === undefined);
+  check("a words entry for an app that is not there is ignored", worded.length === 2);
+
+  // Two platforms, two machines, two versions. Each platform is offered its own newest build,
+  // and neither can be given the other's package.
+  const win = mod.entryFromRelease({ tag_name: "matbo-hub-v0.1.61", published_at: "2026-12-06T00:00:00Z",
+    assets: [{ name: "matbohub-win-x64-0.1.61.zip", size: 10, digest: "sha256:" + "ab".repeat(32) }] }, "o/r", "");
+  const mac = mod.entryFromRelease({ tag_name: "matbo-hub-v0.1.60", published_at: "2026-12-05T00:00:00Z",
+    assets: [{ name: "MatboHub-0.1.60-arm64.dmg", size: 20, digest: "sha256:" + "cd".repeat(32) }] }, "o/r", "");
+  check("a release with only a Mac build is a real entry", mac && mac.downloads["macos-arm64"] && !mac.downloads["windows-x64"]);
+  check("a Mac entry carries no Windows top-level package", mac && mac.asset === "" && mac.sha256 === "");
+  check("each platform records the version it was built from",
+    win.downloads["windows-x64"].version === "0.1.61" && mac.downloads["macos-arm64"].version === "0.1.60");
+
+  const merged = mod.merge([win], [mac])[0];
+  check("the Mac build stays when the Windows build is ahead", !!merged.downloads["macos-arm64"] && !!merged.downloads["windows-x64"]);
+  check("the entry reports the newest of the two", merged.version === "0.1.61");
+  check("the Windows download is still the Windows one", merged.downloads["windows-x64"].asset === "matbohub-win-x64-0.1.61.zip");
+  check("the Mac download is still the Mac one", merged.downloads["macos-arm64"].asset === "MatboHub-0.1.60-arm64.dmg");
+  const back = mod.merge([mac], [win])[0];
+  check("the order the two arrive in does not matter", back.version === "0.1.61" && !!back.downloads["macos-arm64"]);
+
+  // One release, two platforms, the names the Mac workflow and the Windows workflow use.
+  const both = mod.entryFromRelease({ tag_name: "matbo-hub-v0.1.62", published_at: "2026-12-07T00:00:00Z",
+    assets: [
+      { name: "MatboHub-0.1.62-win.zip", size: 30, digest: "sha256:" + "12".repeat(32) },
+      { name: "MatboHub-0.1.62-mac.dmg", size: 40, digest: "sha256:" + "34".repeat(32) },
+    ] }, "o/r", "");
+  check("one release can carry both platforms", !!both.downloads["windows-x64"] && !!both.downloads["macos-arm64"]);
+  check("the Windows download is the -win file", both.downloads["windows-x64"].asset === "MatboHub-0.1.62-win.zip");
+  check("the Mac download is the -mac file", both.downloads["macos-arm64"].asset === "MatboHub-0.1.62-mac.dmg");
+  check("both name the same version", both.downloads["windows-x64"].version === "0.1.62" && both.downloads["macos-arm64"].version === "0.1.62");
+  check("the entry lists both platforms", both.platforms.length === 2);
+
+  // A package whose name says Mac never becomes the Windows download, whatever else it says.
+  const sneaky = mod.entryFromRelease({ tag_name: "matbo-hub-v0.1.62",
+    assets: [{ name: "matbohub-win-x64-mac-0.1.62.zip", size: 1, digest: "sha256:" + "ef".repeat(32) }] }, "o/r", "");
+  check("a Mac package is never recorded as the Windows one", !sneaky || !sneaky.downloads["windows-x64"]);
+
   process.exit(failed ? 1 : 0);
 })();

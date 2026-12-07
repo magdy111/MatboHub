@@ -8,6 +8,7 @@ using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace MatboHub.Pages;
 
@@ -135,6 +136,92 @@ internal static class HomeSections
 
         border.Child = grid;
         return border;
+    }
+
+    /// <summary>
+    /// A titled row of picture cards, the way the Store's home page is built: a heading with a
+    /// chevron that opens the whole list, then a row of wide pictures that moves sideways. An
+    /// empty list draws nothing at all, so a section only exists when it has something in it.
+    /// </summary>
+    public static FrameworkElement? CardRow(string title, IReadOnlyList<AppRow> rows, Action<AppRow> open, Action seeAll, bool wide = false)
+    {
+        if (rows.Count == 0) return null;
+
+        var stack = new StackPanel { Spacing = Tokens.SpaceS, Margin = Tokens.MarginTopXl };
+
+        var head = new Grid();
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        head.Children.Add(new TextBlock
+        {
+            Text = title,
+            FontSize = Tokens.TypeTitleSize,
+            FontWeight = Tokens.TypeTitleFontWeight,
+            VerticalAlignment = VerticalAlignment.Center
+        });
+
+        var chevron = new Button
+        {
+            Content = new FontIcon { Glyph = "\uE76C", FontSize = Tokens.IconXs },
+            Padding = new Thickness(8, 2, 8, 2),
+            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0)),
+            BorderThickness = new Thickness(0),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        chevron.Click += (_, _) => seeAll();
+        Grid.SetColumn(chevron, 1);
+        head.Children.Add(chevron);
+        stack.Children.Add(head);
+
+        // Every card in a row is the same size, and the size is the card's own, not a share of
+        // the window: a 4:3 rectangle in the rows under the first, and one wide card in the
+        // first row. The row scrolls sideways instead of stretching its cards, so a wide window
+        // shows more of them rather than fatter ones.
+        var strip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Tokens.SpaceM };
+
+        foreach (var row in rows)
+        {
+            // The card the rest of the Hub draws: its own shape, its own art ground, and the
+            // band at a fixed height. The row used to ask CardStyles, which took the wide flag
+            // and dropped it, so the width fell to the length of the description and a card with
+            // a long one stretched across the window with empty space beside it.
+            strip.Children.Add(AppCard.Build(row, open, wide, artStyle: wide ? AppCard.CardArt.Today : AppCard.CardArt.Art));
+        }
+
+        var scroller = new ScrollViewer
+        {
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
+            HorizontalScrollMode = ScrollMode.Enabled,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            VerticalScrollMode = ScrollMode.Disabled,
+            Content = strip
+        };
+
+        stack.Children.Add(scroller);
+
+        return stack;
+    }
+
+    /// <summary>
+    /// One card: the app's own picture as a wide tile, its name under it, and a small pill with
+    /// where it stands. The picture falls back to the accent tile with the app's icon in it.
+    /// </summary>
+    /// <summary>
+    /// The block a card or a slide wears when the app has no picture of its own: a dark panel the
+    /// app's own icon sits on at its own size, never the icon enlarged to fill it.
+    /// </summary>
+    public static LinearGradientBrush TileGradient()
+    {
+        var brush = new LinearGradientBrush
+        {
+            StartPoint = new Windows.Foundation.Point(0, 0),
+            EndPoint = new Windows.Foundation.Point(1, 1)
+        };
+        brush.GradientStops.Add(new GradientStop { Color = Palette.Border, Offset = 0 });
+        brush.GradientStops.Add(new GradientStop { Color = Palette.Surface, Offset = 0.55 });
+        brush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, 0x22, 0x22, 0x22), Offset = 1 });
+        return brush;
     }
 
     private static FrameworkElement Line(string title, string detail, AppRow? row)

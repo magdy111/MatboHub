@@ -22,8 +22,10 @@
                 <TextBlock Tag="loc:builder.title" Text="Builder" Style="{StaticResource TextHeadlineStyle}" />
                 <TextBlock x:Name="ThisPcText" Tag="loc:builder.toolchain" Style="{StaticResource TextCaptionStyle}" Opacity="0.75"
                            Text="This PC: reading the toolchain..." TextWrapping="Wrap" />
+                <Button x:Name="SdkButton" Tag="loc:builder.sdk.install" Content="Install the .NET SDK" Style="{StaticResource PrimaryButtonStyle}"
+                        Visibility="Collapsed" Click="InstallSdk_Click" />
             </StackPanel>
-            <Button Tag="loc:builder.addproject.plus" Content="+ Add project" Style="{StaticResource AccentButtonStyle}"
+            <Button Tag="loc:builder.addproject.plus" Content="+ Add project" Style="{StaticResource PrimaryButtonStyle}"
                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="AddProject_Click" />
         </Grid>
 
@@ -126,7 +128,7 @@
                                     <Button Content="{x:Bind RebuildText}" Click="RowBuild_Click" Tag="{x:Bind Id}"
                                             Visibility="{x:Bind RebuildVisibility}"
                                             IsEnabled="{x:Bind ButtonsEnabled}" />
-                                    <Button Content="{x:Bind BuildText}" Style="{StaticResource AccentButtonStyle}"
+                                    <Button Content="{x:Bind BuildText}" Style="{StaticResource PrimaryButtonStyle}"
                                             Click="RowBuild_Click" Tag="{x:Bind Id}"
                                             Visibility="{x:Bind BuildVisibility}"
                                             IsEnabled="{x:Bind ButtonsEnabled}" />
@@ -150,7 +152,7 @@
                     <TextBlock TextWrapping="Wrap" TextAlignment="Center" Opacity="0.75" Tag="loc:builder.empty.sub"
                                Text="Point the Hub at a project folder or drop a .zip. It builds the app, adds it to All apps, and installs it like any other app." />
                     <StackPanel Orientation="Horizontal" Spacing="{StaticResource SpaceM}" HorizontalAlignment="Center">
-                        <Button Tag="loc:builder.addproject" Content="Add project" Style="{StaticResource AccentButtonStyle}" Click="AddProject_Click" />
+                        <Button Tag="loc:builder.addproject" Content="Add project" Style="{StaticResource PrimaryButtonStyle}" Click="AddProject_Click" />
                         <Button Tag="loc:builder.choosezip" Content="Choose a zip" Click="ChooseZip_Click" />
                     </StackPanel>
                     <TextBlock Tag="loc:builder.needs" Text="Needs a hubbuild.json, or a .NET project (.sln or .csproj)"

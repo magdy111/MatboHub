@@ -24,6 +24,9 @@ public sealed partial class AppsPage : Page
     public AppsPage()
     {
         InitializeComponent();
+
+        // The whole page follows the language, not only its words.
+        FlowDirection = Localization.Direction;
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }
@@ -158,6 +161,10 @@ public sealed partial class AppsPage : Page
         const int columns = 3;
         var rowCount = (rows.Count + columns - 1) / columns;
 
+        // A single app takes two thirds of the width and starts from the left, instead of
+        // sitting in the first third with two thirds of the page empty beside it.
+        var span = rows.Count == 1 ? 2 : 1;
+
         for (var c = 0; c < Math.Min(columns, rows.Count); c++)
         {
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -170,9 +177,10 @@ public sealed partial class AppsPage : Page
 
         for (var i = 0; i < rows.Count; i++)
         {
-            var card = AppCard.Build(rows[i], OpenApp);
+            var card = AppCard.Build(rows[i], OpenApp, artStyle: AppCard.CardArt.Art);
             Microsoft.UI.Xaml.Controls.Grid.SetColumn(card, i % columns);
             Microsoft.UI.Xaml.Controls.Grid.SetRow(card, i / columns);
+            Microsoft.UI.Xaml.Controls.Grid.SetColumnSpan(card, span);
             grid.Children.Add(card);
             Motion.Reveal(card, i);
         }
@@ -186,11 +194,11 @@ public sealed partial class AppsPage : Page
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var heading = new TextBlock { Text = title, FontSize = Tokens.TypeTitleSize, FontWeight = Tokens.TypeTitleFontWeight };
+        var heading = new TextBlock { Text = title, FontSize = Tokens.TypeTitleSize, FontWeight = Tokens.TypeTitleFontWeight, VerticalAlignment = VerticalAlignment.Center };
         Microsoft.UI.Xaml.Controls.Grid.SetColumn(heading, 0);
         grid.Children.Add(heading);
 
-        var button = new HyperlinkButton { Content = link, Padding = new Thickness(0) };
+        var button = new HyperlinkButton { Content = link, Padding = new Thickness(0), MinHeight = 0, MinWidth = 0, VerticalAlignment = VerticalAlignment.Center };
         button.Click += (_, _) => onClick();
         Microsoft.UI.Xaml.Controls.Grid.SetColumn(button, 1);
         grid.Children.Add(button);

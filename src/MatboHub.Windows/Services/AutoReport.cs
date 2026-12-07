@@ -33,6 +33,9 @@ public static class AutoReport
     /// <summary>Reports in one day, across every kind. The server has its own daily cap too.</summary>
     private const int MaxPerDay = 3;
 
+    /// <summary>Frame reports in one day, counted apart so one can never eat a failure's allowance.</summary>
+    private const int MaxPerfPerDay = 1;
+
     /// <summary>Different failures remembered for the life of the machine.</summary>
     private const int MaxDistinct = 40;
 
@@ -136,6 +139,86 @@ public static class AutoReport
             // Reporting must never be the thing that breaks the app.
             Log.Warn($"Auto report: {ex.GetType().Name}: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// One frame measurement that missed the budget, on the same pipe as a failure and with the
+    /// same redaction. It is not a failure: it is the one thing the app can say about how it
+    /// actually drew. It is bounded harder than a failure is, one a day, and the caller allows
+    /// one a launch, so a scroll loop can never turn into a stream of reports.
+    /// </summary>
+    /// <param name="line">The frame line, exactly as it was written to the log.</param>
+    public static void Perf(string line)
+    {
+        try
+        {
+            if (Log.DataDirectoryOverride is not null) return;
+
+            if (!Enabled())
+            {
+                Log.Info("Auto report: switched off in settings, the frame line stays in the log");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(line)) return;
+
+            var detail = LogReport.Sanitise(line.Trim());
+            var summary = LogReport.SummaryBlock("matbo-hub", "MatboHub") + Environment.NewLine
+                          + "Frame time:" + Environment.NewLine + detail;
+            var sig = Signature("perf", "matbo-hub", detail);
+
+            lock (Gate)
+            {
+                var state = Load();
+
+                if (state.Sent.Any(e => e.Sig == sig) || state.Pending.Any(e => e.Sig == sig) || state.Dropped.Contains(sig))
+                {
+                    Log.Info("Auto report: this frame line was already reported, not sending again");
+                    return;
+                }
+
+                if (PerfToday(state) >= MaxPerfPerDay)
+                {
+                    Log.Info($"Auto report: {MaxPerfPerDay} frame report a day is the limit, this one stays in the log");
+                    return;
+                }
+
+                state.Pending.Add(new Entry
+                {
+                    Sig = sig,
+                    Kind = "perf",
+                    App = "matbo-hub",
+                    Summary = summary,
+                    Log = "",
+                    At = DateTimeOffset.Now.ToString("o")
+                });
+
+                while (state.Pending.Count > MaxPending) state.Pending.RemoveAt(0);
+                Save(state);
+            }
+
+            Log.Info("Auto report: the frame line is queued");
+
+            _ = Task.Run(() => FlushAsync());
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Auto report: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    /// <summary>Frame reports sent or waiting today.</summary>
+    private static int PerfToday(State state)
+    {
+        var today = DateTimeOffset.Now.Date;
+        var count = 0;
+        foreach (var entry in state.Sent.Concat(state.Pending))
+        {
+            if (!string.Equals(entry.Kind, "perf", StringComparison.OrdinalIgnoreCase)) continue;
+            if (DateTimeOffset.TryParse(entry.At, out var at) && at.LocalDateTime.Date == today) count++;
+        }
+
+        return count;
     }
 
     /// <summary>
@@ -256,19 +339,6 @@ public static class AutoReport
         finally
         {
             lock (Gate) _sending = false;
-        }
-    }
-
-    /// <summary>How many reports are waiting, for the settings page to say plainly.</summary>
-    public static int PendingCount()
-    {
-        try
-        {
-            return Load().Pending.Count;
-        }
-        catch (Exception)
-        {
-            return 0;
         }
     }
 

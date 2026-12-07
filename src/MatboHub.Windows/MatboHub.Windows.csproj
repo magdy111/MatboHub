@@ -16,7 +16,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <Version>0.1.37</Version>
+    <Version>0.1.61</Version>
     <Product>MatboHub</Product>
     <Company>MatboHub</Company>
     <FileDescription>MatboHub</FileDescription>
@@ -28,9 +28,20 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.9457" />
+    <!-- The blur in the page transition. Windows has no built-in composition blur: the effect
+         classes come from Win2D's IGraphicsEffect, which is Microsoft's own package and travels
+         inside the installer, so nothing is installed on his machine. -->
+    <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The public half of the catalog signing key, embedded at build time. An empty file
+         means this build carries no key yet: the Hub then says the catalog is unsigned
+         instead of pretending it verified it. -->
+    <EmbeddedResource Include="Assets\catalog-public-key.pem"
+                      LogicalName="MatboHub.catalog-public-key.pem"
+                      Condition="Exists('Assets\catalog-public-key.pem')" />
+
     <Content Include="Assets\hub.ico">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
@@ -51,6 +62,18 @@
     <Content Include="Assets\hub-48.png" Condition="Exists('Assets\hub-48.png')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <!-- The interface's typefaces, bundled with the Hub under the SIL Open Font Licence: IBM
+         Plex Sans Arabic for the Arabic side and Quicksand for English, a file per weight
+         because one file cannot carry them, and each font's licence text beside them, which is
+         what the licence asks for when the font ships. -->
+    <Content Include="Assets\Fonts\*.ttf" Condition="Exists('Assets\Fonts')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="Assets\Fonts\OFL*.txt" Condition="Exists('Assets\Fonts')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
     <!-- The Premiere panel. Written to %APPDATA%\Adobe\UXP\Plugins\External at every
          start, so these files have to travel with the exe in both build and publish. -->
     <Content Include="Panel\**\*">
@@ -59,6 +82,15 @@
     </Content>
     <!-- The Resolve panel. Written to ProgramData\Blackmagic Design\DaVinci Resolve\
          Support\Workflow Integration Plugins at every start. -->
+    <!-- The shared UI: one copy of /ui at the repo root, loaded by this shell and by the Mac
+         shell. It has to travel with the exe in both build and publish, and the shell looks
+         for it beside the exe at ui\index.html. -->
+    <Content Include="..\..\ui\**\*">
+      <Link>ui\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+
     <Content Include="Panel.Resolve\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>

@@ -31,12 +31,52 @@ public partial class App : Application
     public static TrayIcon? Tray { get; private set; }
     public static UpdateService Updates { get; } = new();
 
+    /// <summary>The last thing a transfer told the tray, so a quiet transfer touches nothing.</summary>
+    private static string _lastTransferNote = "";
+
+    /// <summary>
+    /// The icon's words: what is in flight when something is, otherwise what the last check
+    /// found. A download says how far it has got, because that is the question a person asks
+    /// of an icon that is doing something.
+    /// </summary>
+    private static string TrayTooltip()
+    {
+        if (TransferService.Current is { Running: true } state)
+        {
+            // The Hub updating itself would otherwise read "MatboHub - MatboHub 0.1.41".
+            var name = string.IsNullOrWhiteSpace(state.Version)
+                ? state.AppName
+                : string.Equals(state.AppName, "MatboHub", StringComparison.OrdinalIgnoreCase)
+                    ? state.Version
+                    : $"{state.AppName} {state.Version}";
+
+            return state.Stage == TransferStage.Downloading && state.Total > 0
+                ? $"MatboHub - {name} {(int)Math.Round(state.Fraction * 100)}%"
+                : $"MatboHub - {TransferWords.Title(state)}";
+        }
+
+        if (Updates.IsOffline)
+        {
+            return Updates.LastGoodCheck is { } when
+                ? $"MatboHub - offline, last check {when:HH:mm}"
+                : "MatboHub - offline";
+        }
+
+        return Updates.UpdateCount > 0
+            ? $"MatboHub - {Updates.UpdateCount} update(s) available"
+            : $"MatboHub - {Updates.StatusText}";
+    }
+
     public App()
     {
         ApplyStateOverride(Environment.GetCommandLineArgs());
         // Before the first log line: opening the log creates the new data folder, and the move
         // from the old one only runs when that folder is absent.
         Legacy.MigrateData();
+        // The rename of the file copier from Transfer to Teleport is not in this build: the app
+        // it renames has not shipped under its new name yet, and moving the install record to an
+        // id no release carries would leave the Hub listing an installed app as not installed.
+        // Legacy.MigrateRenamedApp() ships with that app's own release, and is tested either way.
         Log.Info("App: constructor, loading application resources");
         try
         {
@@ -98,10 +138,24 @@ public partial class App : Application
 
             if (!TakeSingleInstance())
             {
+                // A second launch is someone asking for the Hub, not a request for a second Hub:
+                // the copy that owns the lock brings its window forward, and this one leaves.
                 Log.Info("OnLaunched: another copy of the Hub is already running, this one exits");
+                if (!args.Arguments.Contains("--tray", StringComparison.OrdinalIgnoreCase))
+                {
+                    SingleInstance.Raise();
+                }
                 Environment.Exit(0);
                 return;
             }
+
+            // The copy that owns the lock is the one that can answer a second launch.
+            var ui = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+            SingleInstance.Listen(() =>
+            {
+                if (ui is null) return;
+                ui.TryEnqueue(ShowMainWindow);
+            });
 
             InstallService.AdoptIfInstallerCopy("matbo-hub");
             // Files are per machine, the installed list per user: record what another user installed.
@@ -178,18 +232,32 @@ public partial class App : Application
             Tray.Show("MatboHub - Windows apps");
             Log.Info("OnLaunched: tray icon done");
 
+            // CI's eyes: render the pages to PNGs and exit. Nothing else about the app changes,
+            // and a normal start never takes this path.
+            if (CaptureMode.FolderFrom(Environment.GetCommandLineArgs()) is { } captureFolder)
+            {
+                Log.Info("OnLaunched: capture mode, the window is being rendered for CI");
+                if (Main is { } captureWindow) _ = CaptureMode.RunAsync(captureWindow, captureFolder);
+            }
+
             Updates.StateChanged += (_, _) =>
             {
-                var tooltip = Updates.IsOffline
-                    ? (Updates.LastGoodCheck is { } when
-                        ? $"MatboHub - offline, last check {when:HH:mm}"
-                        : "MatboHub - offline")
-                    : Updates.UpdateCount > 0
-                        ? $"MatboHub - {Updates.UpdateCount} update(s) available"
-                        : $"MatboHub - {Updates.StatusText}";
-
-                Tray?.SetTooltip(tooltip);
+                Tray?.SetTooltip(TrayTooltip());
                 Tray?.SetUpdateAvailable(Updates.UpdateCount > 0);
+            };
+
+            // A transfer in flight reaches the tray too. The window can be closed to the tray
+            // while the Hub updates itself, and then the icon's own words are the only sign
+            // that anything is happening. Only a change of words touches the icon.
+            TransferService.Changed += () =>
+            {
+                var note = TransferService.Current is { Running: true } live
+                    ? $"{TransferWords.Title(live)} {(int)Math.Round(live.Fraction * 100)}"
+                    : "";
+                if (note == _lastTransferNote) return;
+                _lastTransferNote = note;
+
+                Main?.DispatcherQueue?.TryEnqueue(() => Tray?.SetTooltip(TrayTooltip()));
             };
 
             Log.Info("OnLaunched: done");
@@ -253,6 +321,20 @@ public partial class App : Application
     /// itself: its own exe is the one being replaced, and the new build has to start after
     /// this one is gone, not before it.
     /// </summary>
+    /// <summary>No window yet (a start with Windows) or a window hidden in the tray: nothing is on screen.</summary>
+    private static bool IsInTray()
+    {
+        try
+        {
+            return Main is null || !Main.AppWindow.IsVisible;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Update: the window state could not be read ({ex.Message})");
+            return false;
+        }
+    }
+
     public static bool StartUpdateHandoff(string id, string newExe, string newVersion, string previousVersion)
     {
         if (string.IsNullOrEmpty(newExe) || !File.Exists(newExe))
@@ -260,6 +342,9 @@ public partial class App : Application
             Log.Warn($"Update: there is no exe at '{newExe}'");
             return false;
         }
+
+        var inTray = IsInTray();
+        Log.Info($"Update: the Hub is {(inTray ? "in the tray, the new copy will stay there" : "on screen, the new copy opens its window")}");
 
         // Written before the launcher starts, so the new build clearing it is proof it came up.
         PendingMarker.Write(id, newVersion, previousVersion);
@@ -282,6 +367,10 @@ public partial class App : Application
             startInfo.ArgumentList.Add(id);
             startInfo.ArgumentList.Add(newVersion);
             startInfo.ArgumentList.Add(previousVersion);
+
+            // Whether the Hub was out of sight when the update began, read before anything hides it.
+            // The new copy is started with --tray in that case and opens no window.
+            if (inTray) startInfo.ArgumentList.Add("--tray");
 
             var launcher = Process.Start(startInfo);
             if (launcher is null)
@@ -347,7 +436,8 @@ public partial class App : Application
                 args[launchIndex + 2],
                 args[launchIndex + 3],
                 args[launchIndex + 4],
-                args[launchIndex + 5]);
+                args[launchIndex + 5],
+                Array.Exists(args, a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase)));
 
             Environment.Exit(code);
             return true;
@@ -598,6 +688,7 @@ public partial class App : Application
         _shuttingDown = true;
 
         Log.Info("MatboHub shutting down");
+        SingleInstance.Stop();
         try
         {
             _instanceMutex?.ReleaseMutex();

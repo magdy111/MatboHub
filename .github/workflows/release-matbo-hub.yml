@@ -16,6 +16,11 @@ on:
         description: 'Version to publish, without the tag (for example 0.1.32)'
         required: true
         type: string
+      full_release:
+        description: 'Promote this tag to a full release and publish it to the catalog'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -89,6 +94,19 @@ jobs:
           "version=$version" >> $env:GITHUB_OUTPUT
           "tag=matbo-hub-v$version" >> $env:GITHUB_OUTPUT
           Write-Host "Publishing $version"
+
+      - name: The report key
+        shell: pwsh
+        env:
+          REPORT_KEY: ${{ secrets.REPORT_KEY }}
+        run: |
+          # The key is a credential, so it is not in the repository. It is written into the
+          # build here, from the Actions secret, and it never reaches a log or an artifact.
+          if (-not $env:REPORT_KEY) { Write-Error 'The REPORT_KEY secret is not set'; exit 1 }
+          $file = 'src/MatboHub.Windows/Services/ReportKey.g.cs'
+          $text = "namespace MatboHub.Services;`n`ninternal static class ReportKeyStore`n{`n    public const string Key = `"$($env:REPORT_KEY)`";`n}`n"
+          Set-Content -Path $file -Value $text -Encoding utf8
+          Write-Host "report key written for this build ($($env:REPORT_KEY.Length) characters)"
 
       - name: Restore
         shell: pwsh
@@ -306,6 +324,134 @@ jobs:
           if (-not $setup) { throw 'no setup exe in dist' }
           & tools/upgrade-check.ps1 -OldSetupUrl "https://github.com/${{ github.repository }}/releases/download/v0.1.31/AppsHub-Setup-0.1.31.exe" -NewSetup $setup.FullName
 
+      - name: Capture the pages
+        id: capture
+        timeout-minutes: 14
+        # A prerelease is a test build and is published even when the pictures do not come out;
+        # a full release is never published on a failed capture, because catalog.json and the
+        # README are what every installed Hub reads. The step below says so out loud.
+        continue-on-error: ${{ inputs.full_release != true }}
+        shell: pwsh
+        run: |
+          # The Hub renders its own pages and exits. A green build says nothing about whether a
+          # page looks right, so the pictures are the check: they are uploaded below and read
+          # before anything is tagged. If this step fails the run stops here and no release is
+          # made, which is the point.
+          $out = Join-Path $env:RUNNER_TEMP 'capture'
+          New-Item -ItemType Directory -Force $out | Out-Null
+
+          # The Builder page only exists on an unlocked machine, and this runner is not his.
+          $data = Join-Path $env:LOCALAPPDATA 'MatboHub'
+          New-Item -ItemType Directory -Force $data | Out-Null
+          Set-Content -Path (Join-Path $data 'builder.unlock') -Value 'ci'
+
+          # One Hub per session: anything the upgrade check left running would make this copy
+          # exit on the single-instance check before it rendered a single page.
+          Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+
+          $exe = Join-Path $PWD 'publish/MatboHub.exe'
+          if (-not (Test-Path $exe)) { Write-Error 'publish/MatboHub.exe is missing, so nothing can be rendered'; exit 1 }
+
+          # Which tree is being photographed, and whether the pages beside the exe are that tree.
+          # Two days of identical pictures from different fixes is what a stale copy looks like,
+          # so the log says both out loud before a single page is rendered.
+          Write-Host "capture: commit $(git rev-parse --short HEAD)"
+          Write-Host "capture: card hover in the published pages: $(Select-String -Path 'publish/ui/css/motion.css' -Pattern 'card:hover' -Quiet)"
+          Write-Host "capture: page script beside the exe: $(Test-Path 'publish/ui/js/app.js')"
+
+          Write-Host '== capture: rendering the pages =='
+          # The Hub's own log stops the moment a native fault kills the process, so the fault's
+          # own text is taken from the process's error stream and kept beside the pictures.
+          $err = Join-Path $out 'hub-stderr.txt'
+          $p = Start-Process -FilePath $exe -ArgumentList '--capture', $out -PassThru -RedirectStandardError $err
+          if (-not $p.WaitForExit(240000)) {
+            Write-Host 'capture did not finish in four minutes, stopping it'
+            try { $p.Kill() } catch { }
+          }
+          Write-Host "capture exited $($p.ExitCode)"
+          # A page that could not be drawn is a failed run, not a missing picture: five of the
+          # nine pages once came out as copies of the first and the step still went green.
+          if ($p.ExitCode -ne 0) {
+            Write-Host '--- log tail ---'
+            $logDir = Join-Path $env:LOCALAPPDATA 'MatboHub\logs'
+            if (Test-Path $logDir) { Get-ChildItem $logDir -Filter *.log | ForEach-Object { Get-Content $_.FullName -Tail 60 } }
+            Write-Error "The capture pass failed: $($p.ExitCode) page(s) were not drawn"
+            exit 1
+          }
+
+          # The same pages with Windows' animation setting switched off. That is a real state -
+          # the one a person turns off - and it proves two things at once: the pages still come
+          # up when no animation runs, and the whole motion set really does follow the setting.
+          Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public static class HubAnim { [DllImport("user32.dll", SetLastError=true)] public static extern bool SystemParametersInfo(int a, int b, ref int c, int d); }'
+          $off = 0
+          [HubAnim]::SystemParametersInfo(0x1042, 0, [ref]$off, 3) | Out-Null
+          try {
+            Write-Host '== capture: animations off =='
+            $q = Start-Process -FilePath $exe -ArgumentList '--capture', $out, '--capture-quick', '--capture-prefix', 'nomotion-' -PassThru -RedirectStandardError (Join-Path $out 'hub-stderr-nomotion.txt')
+            if (-not $q.WaitForExit(150000)) {
+              Write-Host 'the no-motion capture did not finish, stopping it'
+              try { $q.Kill() } catch { }
+            }
+            Write-Host "no-motion capture exited $($q.ExitCode)"
+          } finally {
+            $on = 1
+            [HubAnim]::SystemParametersInfo(0x1042, 0, [ref]$on, 3) | Out-Null
+          }
+
+          Write-Host '== capture: what was written =='
+          Get-ChildItem $out -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  $($_.Name)  $($_.Length) bytes" }
+
+          $png = @(Get-ChildItem $out -Filter *.png -ErrorAction SilentlyContinue)
+          if ($png.Count -eq 0) {
+            Write-Host '--- log tail ---'
+            $log = Join-Path $env:LOCALAPPDATA 'MatboHub\logs'
+            if (Test-Path $log) { Get-ChildItem $log -Filter *.log | ForEach-Object { Get-Content $_.FullName -Tail 40 } }
+            Write-Error 'The Hub rendered no page, so there is nothing to look at'
+            exit 1
+          }
+          Write-Host "capture: $($png.Count) page(s) rendered"
+
+      - name: Hub log tail
+        if: always()
+        shell: pwsh
+        run: |
+          # A page that cannot be opened is caught by the capture pass and written to the Hub's
+          # own log, not to this one, so the tail is printed here to be readable from the run.
+          $log = Join-Path $env:LOCALAPPDATA 'MatboHub\logs'
+          $out = Join-Path $env:RUNNER_TEMP 'capture'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          if (Test-Path $log) {
+            Get-ChildItem $log -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object {
+              Write-Host "== $($_.Name)"
+              Get-Content $_.FullName -Tail 150
+              Copy-Item $_.FullName (Join-Path $out ('hub-' + $_.Name)) -Force
+            }
+          } else { Write-Host 'no Hub log folder on this runner' }
+
+      - name: Upload the page renders
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: page-renders
+          path: |
+            ${{ runner.temp }}/capture/*.png
+            ${{ runner.temp }}/capture/*.txt
+            ${{ runner.temp }}/capture/hub-*.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Say plainly when the capture failed
+        if: always() && steps.capture.outcome == 'failure'
+        shell: pwsh
+        run: |
+          # Loud on purpose: a blank capture must never pass quietly into a real release.
+          $line = 'The capture pass failed. This is a prerelease, so it is published anyway; the pictures that ship in its notes were rendered from this same tree, and the blank render artifact is attached to this run.'
+          Write-Host "::warning::$line"
+          '## Capture failed' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          $line | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          if ('${{ inputs.full_release }}' -eq 'true') { exit 1 }
+
       - name: Create the release
         if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
@@ -322,10 +468,29 @@ jobs:
           $head = if ($notes) { Get-Content $notes -Raw -Encoding utf8 } else { "# MatboHub ${{ steps.v.outputs.version }}`n" }
           $instr = Get-Content 'docs/INSTRUCTIONS.md' -Raw -Encoding utf8
           Set-Content -Path $body -Value ($head.TrimEnd() + "`n`n---`n`n" + $instr) -Encoding utf8
-          gh release create $tag @files --title "MatboHub ${{ steps.v.outputs.version }}" --notes-file $body
+
+          # A build is published as a prerelease unless this run was asked for the real thing.
+          # A prerelease is never offered as an update and never reaches the catalog below, so
+          # a build that is only half way there cannot reach anyone but him.
+          $full = '${{ inputs.full_release }}' -eq 'true'
+          if ($full) {
+            $existing = gh release view $tag --json isPrerelease --jq '.isPrerelease' 2>$null
+            if ($LASTEXITCODE -eq 0) {
+              gh release edit $tag --prerelease=false --title "MatboHub ${{ steps.v.outputs.version }}" --notes-file $body
+              Write-Host "promoted $tag to a full release"
+            } else {
+              gh release create $tag @files --title "MatboHub ${{ steps.v.outputs.version }}" --notes-file $body
+              Write-Host "created $tag as a full release"
+            }
+          } else {
+            gh release create $tag @files --title "MatboHub ${{ steps.v.outputs.version }}" --notes-file $body --prerelease
+            Write-Host "created $tag as a prerelease: it is not offered as an update and does not reach the catalog"
+          }
 
       - name: Publish the catalog
-        if: startsWith(github.ref, 'refs/tags/')
+        # Only a full release: catalog.json and the README are what every installed Hub reads,
+        # so a prerelease written there would be offered to him as an update.
+        if: startsWith(github.ref, 'refs/tags/') && inputs.full_release == true
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

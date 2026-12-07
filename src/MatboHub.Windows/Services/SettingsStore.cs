@@ -39,6 +39,9 @@ public sealed class HubSettings
     /// </summary>
     public bool AutoUpdate { get; set; } = true;
 
+    /// <summary>The Hub's animation, intro and transitions. On unless it is switched off.</summary>
+    public bool HubAnimation { get; set; } = true;
+
     /// <summary>
     /// The releases the Hub already tried to install by itself, as "id@version". One download
     /// attempt per release: a release that failed is not tried again until the next one.
@@ -48,6 +51,14 @@ public sealed class HubSettings
     /// <summary>The first-run line was shown once. It never comes back, and it is also gone
     /// as soon as an app exists on the machine.</summary>
     public bool FirstRunHintSeen { get; set; }
+
+    /// <summary>
+    /// The page he chose: "dark", "light", or "tint:&lt;app&gt;:light". The colour it was made from
+    /// is kept beside it, so a tint survives a launch without a network.
+    /// </summary>
+    public string Theme { get; set; } = "dark";
+    public string ThemeSeed { get; set; } = "";
+    public string ThemeApp { get; set; } = "";
 
     /// <summary>The window comes back the size it was left, on the screen it opens on.</summary>
     public int WindowWidth { get; set; } = 1120;
@@ -96,6 +107,15 @@ public static class SettingsStore
     {
         try
         {
+            // A channel is only ever what he chose. If the object being saved carries nothing, or
+            // something unknown, the value on disk wins - an automatic update writing its attempt
+            // counters must not put the machine back on stable as a side effect.
+            if (settings.Channel is not ("beta" or "stable"))
+            {
+                var onDisk = Load();
+                settings.Channel = onDisk.Channel is "beta" or "stable" ? onDisk.Channel : "stable";
+            }
+
             Directory.CreateDirectory(Log.DataDirectory);
             SafeFile.WriteAll(FilePath, JsonSerializer.Serialize(settings, Options));
             Log.Info("Settings saved");

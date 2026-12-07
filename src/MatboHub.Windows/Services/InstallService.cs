@@ -64,7 +64,16 @@ public static class InstallService
         try
         {
             var folder = VersionFolder(id, version);
-            if (!Directory.Exists(folder)) return "";
+            if (!Directory.Exists(folder))
+            {
+                // An app that was renamed keeps its earlier builds under the old id. They are
+                // not moved: the new build lands in its own folder and this stops mattering,
+                // but until then the copy already on the machine still has to be launchable.
+                var legacy = Legacy.OldVersionFolder(id, version);
+                if (legacy is null) return "";
+                folder = legacy;
+            }
+
             return FindExe(folder, id) ?? "";
         }
         catch (Exception ex)
@@ -636,7 +645,54 @@ public static class InstallService
 
     private static bool IsVersionName(string name) => DiskVersions.IsVersionName(name);
 
-    /// <summary>True only when the earlier version is really on disk, so the button tells the truth.</summary>
+    /// <summary>
+    /// The version a rollback would land on: the one recorded as previous, and only while its
+    /// folder is still on the machine. Empty when there is no honest target.
+    /// </summary>
+    public static string PreviousVersionOf(string id)
+    {
+        try
+        {
+            var all = InstalledStore.Load();
+            if (!all.TryGetValue(id, out var state) || string.IsNullOrEmpty(state.PreviousVersion)) return "";
+            return Directory.Exists(VersionFolder(id, state.PreviousVersion)) ? state.PreviousVersion : "";
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Rollback: could not read the previous version of {id} ({ex.Message})");
+            return "";
+        }
+    }
+
+    /// <summary>
+    /// Opens the app that is installed on this machine. It returns false when there is nothing
+    /// on disk to open, so the caller can say so or send the person to the app's page instead.
+    /// Every Open the Hub draws goes through here, so no two of them can mean different things.
+    /// </summary>
+    public static bool OpenInstalled(string id, out string error)
+    {
+        error = "";
+        try
+        {
+            var all = InstalledStore.Load();
+            if (!all.TryGetValue(id, out var state) || string.IsNullOrEmpty(state.Path) || !File.Exists(state.Path))
+            {
+                Log.Info($"Open: nothing installed to open for {id}");
+                return false;
+            }
+
+            Process.Start(new ProcessStartInfo { FileName = state.Path, UseShellExecute = true });
+            Log.Info($"Open: started {id} from {state.Path}");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            Log.Warn($"Open: {id} did not start ({ex.Message})");
+            return false;
+        }
+    }
+
     public static bool CanRollback(string id)
     {
         try

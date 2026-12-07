@@ -1,0 +1,16 @@
+<Page
+    x:Class="MatboHub.Pages.WhatsNewPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,24,28,24">
+        <StackPanel Spacing="{StaticResource SpaceM}" MaxWidth="980" HorizontalAlignment="Left">
+            <TextBlock x:Name="Title" Tag="loc:whatsnew.title" Text="What's new"
+                       Style="{StaticResource TextHeadlineStyle}" />
+            <TextBlock Tag="loc:whatsnew.subtitle" TextWrapping="Wrap"
+                       Style="{StaticResource TextCaptionStyle}" Opacity="0.75"
+                       Text="Every app's latest version and what changed in it, read from the catalog the Hub already carries. Nothing opens a browser." />
+            <StackPanel x:Name="Host" Spacing="{StaticResource SpaceM}" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -16,6 +16,10 @@ const bad = [];
 if (/File\.WriteAllText\(PointerFile\(/.test(src)) bad.push('the version pointer is written in place');
 if (/File\.WriteAllText\(PathFor\(/.test(fs.readFileSync(path.join(dir, 'PendingMarker.cs'), 'utf8'))) bad.push('the pending-update marker is written in place');
 if (/File\.WriteAllText\(statePath/.test(fs.readFileSync(path.join(dir, 'DownloadService.cs'), 'utf8'))) bad.push('the download resume state is written in place');
-if (!/IdleRead\.ReadAsync/.test(fs.readFileSync(path.join(dir, 'DownloadService.cs'), 'utf8'))) bad.push('downloads read without an idle timeout');
+// The transfer moved out of DownloadService into DownloadEngine, so the rule follows it:
+// whatever file holds the network reads, those reads go through the idle timeout.
+const engine = path.join(dir, 'DownloadEngine.cs');
+const transfer = fs.existsSync(engine) ? fs.readFileSync(engine, 'utf8') : fs.readFileSync(path.join(dir, 'DownloadService.cs'), 'utf8');
+if (!/IdleRead\.ReadAsync/.test(transfer)) bad.push('downloads read without an idle timeout');
 if (bad.length) { console.error('FAIL\n  ' + bad.join('\n  ')); process.exit(1); }
 console.log('ok: state is written whole, downloads have an idle timeout');

@@ -150,11 +150,11 @@ public sealed class BuildRunner
         }
         else
         {
-            var sdk = await RunAsync("dotnet", "--version", _project.Folder, token);
+            var sdk = await RunAsync(DotnetSdk.Exe, "--version", _project.Folder, token);
             if (sdk.Cancelled) return Cancel(started);
             Write($"dotnet --version  {sdk.FirstLine}");
 
-            var restore = await RunAsync("dotnet", $"restore \"{csproj}\"", _project.Folder, token);
+            var restore = await RunAsync(DotnetSdk.Exe, $"restore \"{csproj}\"", _project.Folder, token);
             if (restore.Cancelled) return Cancel(started);
             if (restore.ExitCode != 0) return Fail(1, $"Restore failed · exit code {restore.ExitCode}", started, token);
             Set(1, BuildStepState.Done);

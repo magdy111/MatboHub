@@ -1,0 +1,17 @@
+{
+  "name": "teleport",
+  "productName": "Teleport",
+  "version": "1.0.4",
+  "description": "Copy files and folders with a queue that resumes, verifies every file, and asks before it fixes anything.",
+  "main": "main.js",
+  "license": "MIT",
+  "scripts": {
+    "test": "node test/engine.js && node test/classify.js && node test/applog.js && node test/pastehook.js && node test/i18n.js && node test/bilingual.js && node scripts/build-instructions.mjs --out build/HOW-TO-AR-EN.txt",
+    "build:native": "node-gyp rebuild -C native/winpaste",
+    "tokens": "node scripts/sync-tokens.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
+    "electron": "^33.2.0"
+  }
+}

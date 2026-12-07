@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
@@ -90,11 +92,108 @@ public static class Localization
         try
         {
             ApplyNode(root);
+            NameButtons(root);
+            // Each interface wears its own typeface - IBM Plex Sans Arabic, Quicksand for
+            // English - put on here so a page load and a language switch both end up with it.
+            HubType.Apply(root);
         }
         catch (Exception ex)
         {
             Log.Warn($"Language: the page text could not be applied ({ex.Message})");
         }
+    }
+
+    /// <summary>
+    /// A button whose content is a panel (an icon over a label, an icon next to one) has no name
+    /// the screen reader can say: Windows only reads a button's name from its content when the
+    /// content is text. Every such button is named from its own label here, in the language on
+    /// screen, so the rail, the language switch and the back arrow are all spoken.
+    ///
+    /// A name set in XAML is left alone: only the names this method wrote are ever replaced.
+    /// </summary>
+    private static void NameButtons(DependencyObject root)
+    {
+        foreach (var button in Buttons(root))
+        {
+            var name = NameFor(button);
+            if (string.IsNullOrWhiteSpace(name)) continue;
+
+            var current = AutomationProperties.GetName(button);
+            if (!string.IsNullOrWhiteSpace(current) && !_named.TryGetValue(button, out _)) continue;
+
+            AutomationProperties.SetName(button, name);
+            _named.Remove(button);
+            _named.Add(button, string.Empty);
+        }
+    }
+
+    private static readonly ConditionalWeakTable<DependencyObject, string> _named = new();
+
+    private static IEnumerable<DependencyObject> Buttons(DependencyObject node)
+    {
+        if (node is Button or ToggleButton or HyperlinkButton) yield return node;
+
+        var count = VisualTreeHelper.GetChildrenCount(node);
+        for (var i = 0; i < count; i++)
+        {
+            foreach (var found in Buttons(VisualTreeHelper.GetChild(node, i))) yield return found;
+        }
+    }
+
+    /// <summary>The words already on the button, in the language on screen.</summary>
+    private static string NameFor(DependencyObject button)
+    {
+        if (button is not FrameworkElement element) return "";
+
+        if (element.Tag is string tag && tag.StartsWith("loc:", StringComparison.Ordinal))
+        {
+            return T(tag.Substring(4));
+        }
+
+        if (element is ContentControl { Content: string text } && !string.IsNullOrWhiteSpace(text))
+        {
+            return text.Trim();
+        }
+
+        var label = Label(element);
+        if (!string.IsNullOrWhiteSpace(label)) return label;
+
+        return ToolTipService.GetToolTip(element) as string ?? "";
+    }
+
+    private static string Label(DependencyObject node)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(node);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(node, i);
+
+            if (child is TextBlock { Tag: string tag } && tag.StartsWith("loc:", StringComparison.Ordinal))
+            {
+                return T(tag.Substring(4));
+            }
+
+            var deeper = Label(child);
+            if (!string.IsNullOrWhiteSpace(deeper)) return deeper;
+        }
+
+        // Second pass: a label with no loc: tag still says what the button does.
+        return Text(node);
+    }
+
+    private static string Text(DependencyObject node)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(node);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(node, i);
+            if (child is TextBlock block && !string.IsNullOrWhiteSpace(block.Text)) return block.Text.Trim();
+
+            var deeper = Text(child);
+            if (!string.IsNullOrWhiteSpace(deeper)) return deeper;
+        }
+
+        return "";
     }
 
     private static void ApplyNode(DependencyObject node)
@@ -140,6 +239,18 @@ public static class Localization
         ["nav.updates"] = ("Updates", "التحديثات"),
         ["nav.builder"] = ("Builder", "Builder"),
         ["nav.settings"] = ("Settings", "الإعدادات"),
+        ["nav.themes"] = ("Themes", "الثيمات"),
+        ["themes.title"] = ("Themes", "الثيمات"),
+        ["themes.sub"] = ("Pick how the Hub looks. Every page follows, and the choice is remembered.",
+                          "اختار شكل الهَب. كل الصفحات بتتبع الاختيار، والاختيار بيتحفظ."),
+        ["themes.page"] = ("The page", "الصفحة"),
+        ["themes.dark"] = ("Dark", "غامق"),
+        ["themes.light"] = ("Light", "فاتح"),
+        ["themes.active"] = ("In use", "شغّال"),
+        ["themes.accent"] = ("Accent", "لون التمييز"),
+        ["themes.fromapp"] = ("Colour from an app's card", "لون من كارت برنامج"),
+        ["themes.fromapp.note"] = ("The whole page takes the colour of that app's card picture. A colour too faint to read on goes back to the default page instead of a page you cannot read.",
+                                   "الصفحة كلها بتاخد لون صورة الكارت بتاعة البرنامج. ولو اللون فاتح لدرجة مش مقروء عليها، بترجع للصفحة الافتراضية بدل صفحة مش هتتقري."),
         ["shell.search"] = ("Search apps", "البحث عن تطبيق"),
         ["shell.checked"] = ("Checked today {0}", "آخر فحص اليوم {0}"),
         ["shell.never"] = ("Not checked yet", "لم يتم الفحص بعد"),
@@ -177,6 +288,8 @@ public static class Localization
         ["home.title"] = ("Home", "الرئيسية"),
         ["home.sub"] = ("Everything you build or install on this PC, in one place.", "كل ما تبنيه أو تثبّته على هذا الجهاز في مكان واحد."),
         ["home.featured"] = ("Featured", "مميّز"),
+        ["home.section.updates"] = ("Updates available", "تحديثات متاحة"),
+        ["home.section.installed"] = ("Installed on this PC", "مثبّت على هذا الجهاز"),
         ["home.yourapps"] = ("Your apps", "تطبيقاتك"),
         ["home.seeall"] = ("See all", "عرض الكل"),
         ["home.uptodate"] = ("Everything is up to date", "كل شيء محدّث"),
@@ -212,30 +325,47 @@ public static class Localization
         ["state.installed"] = ("Installed", "مثبّت"),
         ["state.uptodate"] = ("Up to date", "محدّث"),
         ["state.updateavailable"] = ("Update available", "يتوفر تحديث"),
-        ["state.nobuild"] = ("No Windows build yet", "لا يوجد إصدار Windows بعد"),
         ["state.notavailable"] = ("Not available yet", "غير متاح بعد"),
 
         // detail page
         ["detail.back"] = ("Apps", "التطبيقات"),
-        ["detail.publisher"] = ("MatboHub", "MatboHub"),
-        ["detail.whatsnew"] = ("What's new", "ما الجديد"),
+        ["detail.back.name"] = ("Back", "رجوع"),
+        ["detail.features"] = ("Features", "المزايا"),
+        ["detail.whatsnew"] = ("What's new in this version", "ما الجديد في هذه النسخة"),
         ["detail.shots"] = ("Screenshots", "لقطات الشاشة"),
         ["detail.shots.empty"] = ("No screenshots for this app yet.", "لا توجد لقطات لهذا التطبيق بعد."),
+        ["detail.shots.next"] = ("More screenshots", "لقطات أكثر"),
+        ["detail.description"] = ("Description", "الوصف"),
+        ["detail.showmore"] = ("Show more", "عرض المزيد"),
+        ["detail.showless"] = ("Show less", "عرض أقل"),
+        ["detail.share"] = ("Copy the release link", "نسخ رابط الإصدار"),
+        ["detail.shared"] = ("Link copied", "نُسخ الرابط"),
+        ["detail.shared.body"] = ("The release page is on your clipboard.", "صفحة الإصدار في الحافظة."),
+        ["detail.facts"] = ("Additional information", "معلومات إضافية"),
+        ["detail.discover"] = ("Discover more", "اكتشف المزيد"),
+        ["detail.publishedby"] = ("Published by", "الناشر"),
+        ["detail.releasedate"] = ("Release date", "تاريخ الإصدار"),
+        ["detail.category"] = ("Category", "الفئة"),
+        ["detail.approxsize"] = ("Approximate size", "الحجم التقريبي"),
+        ["detail.install"] = ("Installation", "طريقة التثبيت"),
+        ["detail.price"] = ("Price", "السعر"),
+        ["detail.free"] = ("Free", "مجاني"),
+        ["detail.owned"] = ("Installed", "مثبّت"),
+        ["detail.updatelabel"] = ("Update", "تحديث"),
         ["detail.shot"] = ("screenshot", "صورة"),
         ["detail.reqs"] = ("System requirements", "متطلبات النظام"),
-        ["detail.details"] = ("Details", "التفاصيل"),
+        ["detail.req.os"] = ("Windows 10 version 2004 (build 19041) or later", "ويندوز 10 إصدار 2004 (بناء 19041) أو أحدث"),
+        ["detail.req.arch"] = ("64-bit (x64)", "64 بت (x64)"),
+        ["detail.req.runtime"] = ("Windows App Runtime 2.7 and the .NET 10 desktop runtime, both installed by Setup", "Windows App Runtime 2.7 ووقت تشغيل .NET 10 لسطح المكتب، ويثبّتهما ملف التثبيت"),
+        ["detail.arch"] = ("Architecture", "المعمارية"),
+        ["detail.runtime"] = ("Runtime", "وقت التشغيل"),
         ["detail.os"] = ("OS", "نظام التشغيل"),
-        ["detail.cpu"] = ("Processor", "المعالج"),
-        ["detail.disk"] = ("Disk", "مساحة القرص"),
-        ["detail.publisher.key"] = ("Publisher", "الناشر"),
         ["detail.version"] = ("Version", "النسخة"),
         ["detail.size"] = ("Size", "الحجم"),
-        ["detail.updated"] = ("Updated", "آخر تحديث"),
         ["detail.source"] = ("Source", "المصدر"),
-        ["detail.privatesource"] = ("private repository", "مستودع خاص"),
-        ["detail.installnote"] = ("The download is checked against its SHA-256 before it installs. Installs under C:\\Program Files.", "يُفحص الملف بـ SHA-256 بعد التحميل قبل التثبيت. التثبيت في C:\\Program Files."),
-        ["detail.report"] = ("Report a problem", "الإبلاغ عن مشكلة"),
         ["detail.rollback"] = ("Roll back", "الرجوع إلى النسخة السابقة"),
+        ["detail.rollback.confirm"] = ("Roll back to {0}? Press again to do it", "أرجع إلى {0}؟ اضغط مرة أخرى للتنفيذ"),
+        ["detail.rollback.none"] = ("There is no earlier version on this machine to go back to.", "لا يوجد إصدار أقدم على هذا الجهاز للرجوع إليه."),
         // panel installs
         ["detail.panels"] = ("Panels in your editor", "اللوحات في برنامج المونتاج"),
         ["detail.panels.hint"] = ("Installs the panel into the editor that is already on this machine. One permission prompt, then everything else is automatic.",
@@ -266,9 +396,6 @@ public static class Localization
         ["detail.published"] = ("Published", "تاريخ النشر"),
         ["detail.loading"] = ("Loading", "جارٍ التحميل"),
         ["detail.nonotes"] = ("No notes for this release.", "لا توجد ملاحظات لهذا الإصدار."),
-        ["detail.reportsaved"] = ("Report saved", "تم حفظ التقرير"),
-        ["detail.reportsaved.body"] = ("Saved to:\n{0}\n\nNothing was sent anywhere.", "حُفظ في:\n{0}\n\nلم يُرسل أي شيء إلى أي مكان."),
-        ["detail.showfile"] = ("Show the file", "عرض الملف"),
         ["detail.close"] = ("Close", "إغلاق"),
         ["detail.reportfailed"] = ("The report was not written", "لم يُكتب التقرير"),
         ["detail.sendreport"] = ("Send a report", "إرسال تقرير"),
@@ -340,6 +467,11 @@ public static class Localization
         ["update.available.one"] = ("{0} update available", "يوجد تحديث واحد"),
         ["update.available.many"] = ("{0} updates available", "توجد {0} تحديثات"),
         ["update.offline.saved"] = ("Offline, showing the catalog the Hub saved", "لا يوجد اتصال، وتُعرض القائمة المحفوظة"),
+        ["builder.sdk.install"] = ("Install the .NET SDK", "تثبيت .NET SDK"),
+        ["catalog.trust.signed"] = ("Catalog signed and verified", "الكتالوج موقّع ومُتحقَّق منه"),
+        ["catalog.trust.unsigned"] = ("Official catalog, not signed yet", "الكتالوج الرسمي، غير موقّع بعد"),
+        ["catalog.trust.pasted"] = ("Your own catalog address, checksums only", "رابط كتالوج خاص بك، التحقق بالبصمات فقط"),
+        ["catalog.trust.unverified"] = ("Catalog could not be verified, showing the last copy that was", "تعذّر التحقق من الكتالوج، وتُعرض آخر نسخة موثوقة"),
         ["update.offline.at"] = ("Offline, showing what was checked at {0}", "لا يوجد اتصال، وتُعرض نتيجة الفحص عند {0}"),
         ["update.row.norepo"] = ("Waiting on the repository name", "بانتظار اسم المستودع"),
         ["update.row.notinstalled"] = ("Not installed, {0} available", "غير مثبّت، والإصدار {0} متاح"),
@@ -361,21 +493,39 @@ public static class Localization
         ["detail.rolledback.at"] = ("Now on the earlier version, in {0}", "الآن على النسخة السابقة، في {0}"),
         ["detail.rolledback.failed"] = ("The earlier version did not start", "لم تبدأ النسخة السابقة"),
         ["detail.rolledback.failed.body"] = ("Close the Hub and open it again to run the earlier version.", "أغلق Hub وافتحه مرة أخرى لتشغيل النسخة السابقة."),
-        ["detail.collecting"] = ("Collecting the log...", "جارٍ جمع السجل..."),
-        ["detail.progress"] = ("{0}% of {1}", "{0}% من {1}"),
+        ["transfer.busy"] = ("Another update is already running. It finishes first.", "ثمّة تحديث آخر قيد التنزيل. سيكتمل أولًا."),
+        ["transfer.cancelled"] = ("Download cancelled.", "أُلغي التنزيل."),
+        ["transfer.cancelling"] = ("Cancelling...", "جارٍ الإلغاء..."),
+        ["transfer.cancel"] = ("Cancel", "إلغاء"),
+        ["transfer.toolate.title"] = ("This step cannot be cancelled", "هذه الخطوة لا يمكن إلغاؤها"),
+        ["transfer.toolate"] = ("The file is already downloaded and the install is running. Closing the Hub now would not stop it; the previous version is put back if it fails.", "الملف تم تنزيله والتثبيت جارٍ. إغلاق الهاب الآن لن يوقفه، وتُعاد النسخة السابقة إذا فشل."),
+        ["transfer.rate"] = ("{0} of {1} · {2}/s · {3} left", "{0} من {1} · {2}/ث · باقٍ {3}"),
+        ["transfer.rate.unknown"] = ("{0} of {1}", "{0} من {1}"),
+        ["transfer.stage.downloading"] = ("Downloading", "جارٍ التنزيل"),
+        ["transfer.stage.checking"] = ("Checking the file", "جارٍ فحص الملف"),
+        ["transfer.stage.publisher"] = ("Checking the publisher", "جارٍ التحقق من الناشر"),
+        ["transfer.stage.unpacking"] = ("Unpacking", "جارٍ فك الضغط"),
+        ["transfer.stage.installing"] = ("Installing", "جارٍ التثبيت"),
+        ["transfer.stage.done"] = ("Done", "تم"),
+        ["transfer.stage.failed"] = ("Stopped", "توقّف"),
+        ["transfer.stage.cancelled"] = ("Cancelled", "أُلغي"),
         ["updates.couldnot"] = ("Could not check for updates", "تعذّر التحقق من التحديثات"),
         ["updates.norelease"] = ("No release yet", "لا يوجد إصدار بعد"),
         ["updates.betaonly"] = ("Only a beta release so far", "لا يوجد سوى إصدار تجريبي حتى الآن"),
         ["detail.checking"] = ("Checking GitHub Releases...", "جارٍ التحقق من إصدارات GitHub..."),
-        ["detail.showing"] = ("Show the file", "عرض الملف"),
 
         // builder page status lines
         ["builder.notbuilt"] = ("Not built yet", "لم يُبنَ بعد"),
         ["builder.builtlocal"] = ("Built locally, {0}", "بُني محليًا، {0}"),
-        ["shell.tray"] = ("MatboHub is still running in the tray. Exit from the tray icon stops it.", "لا يزال MatboHub يعمل في شريط المهام. الإنهاء من أيقونة الشريط هو ما يوقفه."),
 
         // updates page
-        ["updates.title"] = ("Updates", "التحديثات"),
+        ["updates.title"] = ("Updates and downloads", "التحديثات والتنزيلات"),
+        ["updates.checkall"] = ("Check for updates", "التحقق من التحديثات"),
+        ["updates.action.moreinfo"] = ("More info", "مزيد من المعلومات"),
+        ["updates.action.checkone"] = ("Check for updates now", "التحقق من التحديثات الآن"),
+        ["updates.action.release"] = ("Open the release page", "فتح صفحة الإصدار"),
+        ["updates.menu"] = ("More options", "خيارات أخرى"),
+        ["updates.modified"] = ("Installed {0}", "مثبّت {0}"),
         ["updates.line"] = ("Updates come straight from the repository's own releases. Nothing is sent anywhere.", "تأتي التحديثات من إصدارات المستودع نفسه. ولا يُرسل أي شيء إلى أي مكان."),
         ["updates.empty"] = ("Nothing to list yet. Once a source is set, the apps from the catalog show up here.", "لا يوجد ما يُعرض بعد. بعد تحديد المصدر، ستظهر تطبيقات الكتالوج هنا."),
         ["updates.nosource"] = ("No update source set yet", "لم يُحدَّد مصدر تحديثات"),
@@ -384,7 +534,6 @@ public static class Localization
         ["updates.offline"] = ("Offline", "دون اتصال"),
         ["updates.offline.body"] = ("Everything here comes from the last check that worked.", "كل ما هنا من آخر فحص ناجح."),
         ["updates.opensettings"] = ("Open Settings", "فتح الإعدادات"),
-        ["updates.openrelease"] = ("Open the release page", "فتح صفحة الإصدار"),
         ["updates.never"] = ("Never checked", "لم يتم الفحص مطلقًا"),
 
         // sent page
@@ -399,6 +548,23 @@ public static class Localization
         ["settings.fallback"] = ("Fallback source, used when the first one fails", "مصدر بديل، يُستخدم إذا فشل الأول"),
         ["settings.channel"] = ("Channel", "القناة"),
         ["settings.helper"] = ("Elevated helper", "المساعد بصلاحيات مرتفعة"),
+        ["nav.whatsnew"] = ("What's new", "ما الجديد"),
+        ["whatsnew.title"] = ("What's new", "ما الجديد"),
+        ["whatsnew.subtitle"] = ("Every app's latest version and what changed in it, read from the catalog the Hub already carries. Nothing opens a browser.", "أحدث نسخة من كل تطبيق وما تغيّر فيها، مقروءة من الكتالوج الذي يحمله الهَب. لا يفتح شيء متصفحًا."),
+        ["whatsnew.empty"] = ("No release notes yet. Check for updates, then come back.", "لا ملاحظات إصدار بعد. تحقّق من التحديثات ثم عُد."),
+        ["updates.whatsnew"] = ("What's new in the apps", "ما الجديد في التطبيقات"),
+        ["report.title"] = ("Send a report", "إرسال تقرير"),
+        ["report.hint"] = ("Gathers the log of every app, the facts about this machine and the build, and the crash file, into one report. Nothing is sent until you have seen what is inside and pressed Send.", "يجمع سجل كل تطبيق، ووقائع هذا الجهاز والبناء، وملف العطل، في تقرير واحد. لا يُرسل شيء حتى ترى ما داخله وتضغط إرسال."),
+        ["report.build"] = ("Build the report", "تجهيز التقرير"),
+        ["report.dialog.title"] = ("What will be sent", "ما سيُرسل"),
+        ["report.dialog.body"] = ("The report carries these parts:", "يحمل التقرير هذه الأجزاء:"),
+        ["report.dialog.size"] = ("Size:", "الحجم:"),
+        ["report.dialog.chars"] = ("characters", "حرفًا"),
+        ["report.dialog.send"] = ("Send", "إرسال"),
+        ["report.dialog.cancel"] = ("Cancel", "إلغاء"),
+        ["report.sent"] = ("Report sent", "أُرسل التقرير"),
+        ["report.sent.body"] = ("It arrived. Its number is", "وصل التقرير. رقمه"),
+        ["report.failed"] = ("The report did not go", "لم يُرسل التقرير"),
         ["settings.save"] = ("Save", "حفظ"),
         ["settings.opendata"] = ("Open the data folder", "فتح مجلد البيانات"),
         ["settings.copy"] = ("Copy settings", "نسخ الإعدادات"),
@@ -408,10 +574,20 @@ public static class Localization
         ["settings.copied.body"] = ("A summary of the settings is on the clipboard, ready to paste.", "ملخص الإعدادات في الحافظة، جاهز للصق."),
         ["settings.copyfailed"] = ("Could not copy", "تعذّر النسخ"),
         ["home.loading"] = ("Loading the apps on this PC...", "جارٍ تحميل التطبيقات على هذا الجهاز..."),
+        ["hero.prev"] = ("Previous app", "التطبيق السابق"),
+        ["hero.next"] = ("Next app", "التطبيق التالي"),
+        ["shell.restart"] = ("Version {0} is installed. Quit the Hub from its icon beside the clock, then open it again to finish the update.", "الإصدار {0} مثبّت. أغلق الهب من أيقونته بجانب الساعة ثم افتحه من جديد لإتمام التحديث."),
+        ["settings.anim.windows"] = ("Windows is the one turning animation off. Turn on Animation effects in Windows Settings, Accessibility, Visual effects.", "ويندوز هو الذي يوقف الحركة. شغّل «تأثيرات الحركة» من إعدادات ويندوز، تسهيلات الاستخدام، التأثيرات البصرية."),
+        ["hero.slide"] = ("Slide {0} of {1}", "الشريحة {0} من {1}"),
+        ["hero.current"] = ("current", "الحالية"),
+        ["settings.anim"] = ("Animation", "الحركة"),
+        ["settings.anim.hint"] = (
+            "Soft movement when pages and apps open. Off, everything appears at once. Windows' own animation setting is always respected.",
+            "حركة هادئة عند فتح الصفحات والتطبيقات. عند الإيقاف يظهر كل شيء دفعة واحدة. إعداد الحركة في ويندوز محترم دائمًا."),
         ["settings.autoreport"] = ("Send a report by itself when something fails", "إرسال تقرير تلقائيًا عند حدوث خطأ"),
         ["settings.autoreport.hint"] = (
-            "Only when an app fails to install, or the Hub stops, or a new build does not start. One report per problem, three a day at most, and the same log the button sends: no file names, nothing about your work.",
-            "يُرسَل فقط عند فشل تثبيت تطبيق، أو توقف التطبيق الرئيسي، أو عدم تشغيل نسخة جديدة. تقرير واحد لكل مشكلة، وثلاثة تقارير في اليوم كحد أقصى، وهو السجل نفسه الذي يرسله الزر: بلا أسماء ملفات وبلا أي شيء عن عملك."),
+            "Only when an app fails to install, or the Hub stops, or a new build does not start. One report per problem, three a day at most, and the same log the button sends: no file names, nothing about your work. This switch covers the Hub only; Transfer and Project Archiver each have their own, in their own settings.",
+            "يُرسَل فقط عند فشل تثبيت تطبيق، أو توقف التطبيق الرئيسي، أو عدم تشغيل نسخة جديدة. تقرير واحد لكل مشكلة، وثلاثة تقارير في اليوم كحد أقصى، وهو السجل نفسه الذي يرسله الزر: بلا أسماء ملفات وبلا أي شيء عن عملك. هذا المفتاح يخصّ التطبيق الرئيسي وحده؛ ولكل من Transfer وProject Archiver مفتاحه في إعداداته."),
 
         // builder lines that were built in code and never switched
         ["builder.building"] = ("Building", "جارٍ البناء"),
@@ -449,9 +625,18 @@ public static class Localization
         // a notice left for the next launch: stored as a key, worded when it is shown
         ["health.still"] = ("{0} did not start, so you are still on {1}.", "{0} لم تبدأ، فأنت لا تزال على {1}."),
 
+        // the poster on a card: a small all-caps kicker, a large title, one line under it
+        ["card.eyebrow.project-archiver"] = ("KEEP EVERYTHING", "احتفظ بكل حاجة"),
+        ["card.title.project-archiver"] = ("Your archive, rebuilt", "أرشيفك، مبني من جديد"),
+        ["card.sub.project-archiver"] = ("Archive a project and restore it in one pass.", "أرشفة المشروع واسترجاعه مرة واحدة."),
+        ["card.eyebrow.video-assets"] = ("EVERY CLIP IN PLACE", "كل مقطع في مكانه"),
+        ["card.title.video-assets"] = ("Find it before you need it", "لاقيه قبل ما تحتاجه"),
+        ["card.sub.video-assets"] = ("Scenes, notes and media, kept together.", "مشاهد وملاحظات ووسائط، مع بعض."),
+        ["card.eyebrow.matbo-hub"] = ("ONE PLACE", "مكان واحد"),
+        ["card.title.matbo-hub"] = ("Every app, one place", "كل التطبيقات في مكان واحد"),
+        ["card.sub.matbo-hub"] = ("Install, update and open from a single window.", "ثبّت، حدّث، وافتح من نافذة واحدة."),
+
         // language switch entry
         ["lang.row"] = ("Interface language", "لغة الواجهة"),
-        ["lang.english"] = ("English", "الإنجليزية"),
-        ["lang.arabic"] = ("Arabic", "العربية"),
     };
 }

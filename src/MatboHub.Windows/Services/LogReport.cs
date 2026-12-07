@@ -74,10 +74,11 @@ public sealed class LogReportAttempt
 public static class LogReport
 {
     /// <summary>
-    /// The filter the Worker checks. It is compiled into the app, so it keeps scanners out and
-    /// is not a secret: the Worker's own caps and limits are what actually protect it.
+    /// The key the Worker checks on a report. It is not written here: it comes from the
+    /// REPORT_KEY Actions secret, written into ReportKey.g.cs at build time, so the value
+    /// never sits in a public repository or in a log.
     /// </summary>
-    private const string ReportKey = "3c78af211d33a70c879309d379ab8fbc2dfed1e4";
+    private static string ReportKey => ReportKeyStore.Key;
 
     /// <summary>
     /// Baked in so the button works with no setup. Empty means the server path is off and the

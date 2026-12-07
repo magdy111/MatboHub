@@ -125,7 +125,9 @@ public static class AutoUpdate
         Status = string.Format(Localization.T("auto.installing"), row.Title, release.Version);
         Log.Info($"Auto: downloading {asset.Name} for {row.Id} {release.Version}");
 
-        var download = await DownloadService.DownloadAndVerifyAsync(release, asset, temp, null, CancellationToken.None);
+        // Through the transfer service, so a silent update and a clicked one are never two
+        // writers on one set of part files, and so the pages can show what is happening.
+        var download = await TransferService.StartAsync(row.Id, row.Title, release.Version, release, asset, temp);
         if (!download.Ok || string.IsNullOrEmpty(download.FilePath))
         {
             // Not a reason to give up on this version: it is tried again after a pause.

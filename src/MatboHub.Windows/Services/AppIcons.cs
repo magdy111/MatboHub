@@ -23,29 +23,54 @@ public static class AppIcons
 {
     private static readonly Dictionary<string, ImageSource> Cache = new();
     private static readonly HashSet<string> Logged = new(StringComparer.OrdinalIgnoreCase);
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
+    private static readonly HttpClient Http = CreateHttp();
+
+    private static HttpClient CreateHttp()
+    {
+        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("MatboHub-Windows/0.1");
+        return client;
+    }
 
     public static void Fill(Border host, AppRow row)
     {
-        var key = row.Id + "|" + row.InstalledVersion + "|" + row.IconUrl;
-        if (Cache.TryGetValue(key, out var cached))
+        if (Cache.TryGetValue(Key(row), out var cached))
         {
             Show(host, cached);
             return;
         }
 
-        _ = Load(host, row, key);
+        _ = Load(host, row);
     }
 
-    private static async Task Load(Border host, AppRow row, string key)
+    /// <summary>
+    /// The picture Fill would put on a card, for a surface that places it itself: the hero art
+    /// draws the mark on a canvas of its own. Same memory cache, same file on disk, same three
+    /// sources in the same order, so the hero and the tile can never show different pictures.
+    /// A URL that cannot be reached is null, never an error, and the caller keeps what it drew.
+    /// </summary>
+    public static async Task<ImageSource?> SourceForAsync(AppRow row)
+    {
+        var key = Key(row);
+        if (Cache.TryGetValue(key, out var cached)) return cached;
+
+        var (source, from) = await ForRow(row);
+        Note(row, from);
+        if (source is null) return null;
+
+        Cache[key] = source;
+        return source;
+    }
+
+    private static string Key(AppRow row) => row.Id + "|" + row.InstalledVersion + "|" + row.IconUrl;
+
+    private static async Task Load(Border host, AppRow row)
     {
         try
         {
-            var (source, from) = await ForRow(row);
-            Note(row, from);
+            var source = await SourceForAsync(row);
             if (source is null) return;
 
-            Cache[key] = source;
             Show(host, source);
         }
         catch (Exception ex)
@@ -57,6 +82,12 @@ public static class AppIcons
 
     private static async Task<(ImageSource? Source, string From)> ForRow(AppRow row)
     {
+        // The app's own published icon comes first, installed or not, so a card always shows
+        // the picture the app was given. The shell's picture of the Start menu shortcut is next
+        // (an exe with no icon of its own shows a generic one there), then the drawn tile.
+        var published = await FromPublished(row);
+        if (published is not null) return (published, "the icon published with the release");
+
         if (!string.IsNullOrEmpty(row.InstalledVersion))
         {
             var link = string.Equals(row.Id, "matbo-hub", StringComparison.OrdinalIgnoreCase)
@@ -65,12 +96,7 @@ public static class AppIcons
 
             var fromShell = await FromShortcut(link);
             if (fromShell is not null) return (fromShell, "the Start menu shortcut");
-
-            // Installed, but the shell gave nothing: the published icon comes next, not the letter.
         }
-
-        var published = await FromPublished(row);
-        if (published is not null) return (published, "the icon published with the release");
 
         return (null, "the drawn placeholder");
     }
@@ -109,33 +135,67 @@ public static class AppIcons
     {
         if (string.IsNullOrWhiteSpace(row.IconUrl)) return null;
         if (!Uri.TryCreate(row.IconUrl, UriKind.Absolute, out var uri)) return null;
+        return await FetchAsync(row.Id, row.IconUrl, uri);
+    }
 
+    /// <summary>
+    /// Any picture the catalog points at, fetched once and kept on disk: the icon a release
+    /// published, and the card art that lives in the repository. The file name carries a hash of
+    /// the URL, so a new picture is a new file and one that never changes is never fetched twice,
+    /// and a picture that cannot be reached is null rather than an error.
+    /// </summary>
+    public static async Task<ImageSource?> ImageForAsync(string id, string url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return null;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return null;
+        return await FetchAsync(id, url, uri);
+    }
+
+    private static async Task<ImageSource?> FetchAsync(string id, string url, Uri uri)
+    {
         try
         {
-            var path = CachePath(row.Id, row.IconUrl);
+            var path = CachePath(id, url);
             if (!File.Exists(path))
             {
                 Directory.CreateDirectory(CacheFolder);
                 var data = await Http.GetByteArrayAsync(uri);
 
-                // A 256 px icon is a few kilobytes. Anything far larger is not an icon, and is
-                // not written to his disk.
-                if (data.Length < 64 || data.Length > 2 * 1024 * 1024)
+                // An icon is a few kilobytes and a card is a few hundred. Anything far larger is
+                // not a picture, and is not written to his disk.
+                if (data.Length < 64 || data.Length > 4 * 1024 * 1024)
                 {
-                    Log.Warn($"Icon: {row.Id} published {data.Length} bytes, which is not an icon");
+                    Log.Warn($"Image: {id} published {data.Length} bytes, which is not a picture");
                     return null;
                 }
 
                 await File.WriteAllBytesAsync(path, data);
-                Trim(row.Id, path);
-                Log.Info($"Icon: {row.Id} fetched {data.Length} bytes from the published icon");
+                Trim(id, path);
+                Log.Info($"Image: {id} fetched {data.Length} bytes from the catalog");
             }
 
-            return new BitmapImage { UriSource = new Uri(path) };
+            // Decoded from the bytes rather than from a file address, so an unpackaged app has
+            // nothing to resolve. A file that does not decode is removed and fetched next time.
+            try
+            {
+                var bytes = await File.ReadAllBytesAsync(path);
+                using var stream = new Windows.Storage.Streams.InMemoryRandomAccessStream();
+                await stream.WriteAsync(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(bytes));
+                stream.Seek(0);
+                var image = new BitmapImage();
+                await image.SetSourceAsync(stream);
+                return image;
+            }
+            catch (Exception decode)
+            {
+                Log.Warn($"Image: {id} file did not decode ({decode.Message}), removed");
+                try { File.Delete(path); } catch { }
+                return null;
+            }
         }
         catch (Exception ex)
         {
-            Log.Warn($"Icon: {row.Id} could not use the published icon ({ex.Message})");
+            Log.Warn($"Image: {id} could not use {url} ({ex.Message})");
             return null;
         }
     }

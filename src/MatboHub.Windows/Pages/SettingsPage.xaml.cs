@@ -14,6 +14,9 @@ public sealed partial class SettingsPage : Page
     public SettingsPage()
     {
         InitializeComponent();
+
+        // The whole page follows the language, not only its words.
+        FlowDirection = Localization.Direction;
         Loaded += (_, _) =>
         {
             Localization.Apply(this);
@@ -89,7 +92,10 @@ public sealed partial class SettingsPage : Page
         PrimaryBox.Text = settings.PrimarySource;
         FallbackBox.Text = settings.FallbackSource;
         ChannelBox.SelectedIndex = string.Equals(settings.Channel, "beta", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+        ChannelBox.SelectionChanged += Channel_Changed;
         AutoReportToggle.IsOn = settings.AutoReport;
+        AnimToggle.IsOn = settings.HubAnimation;
+        AnimWindowsHint.Visibility = Motion.WindowsAllows ? Visibility.Collapsed : Visibility.Visible;
         AutoUpdateToggle.IsOn = settings.AutoUpdate && !BuildInfo.IsPublic;
 
         // The public build has no automatic install, so the switch is replaced by a button.
@@ -136,6 +142,7 @@ public sealed partial class SettingsPage : Page
 
         settings.CheckIntervalMinutes = minutes;
         SettingsStore.Save(settings);
+        Motion.Refresh();
         App.Updates.Restart();
         SavedBar.Title = Localization.T("settings.saved");
         SavedBar.Message = Localization.T("settings.saved.body");
@@ -163,6 +170,33 @@ public sealed partial class SettingsPage : Page
         _startupLoaded = true;
     }
 
+    /// <summary>
+    /// The channel saves the moment it moves. It used to be written only by the Save button at the
+    /// bottom of the page, so a switch he made looked applied, was never stored, and was gone the
+    /// next time the page opened. A choice about which builds he gets should not need a second press.
+    /// </summary>
+    private void Channel_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        try
+        {
+            var wanted = ChannelBox.SelectedIndex == 1 ? "beta" : "stable";
+            var settings = SettingsStore.Load();
+            if (string.Equals(settings.Channel, wanted, StringComparison.OrdinalIgnoreCase)) return;
+
+            settings.Channel = wanted;
+            SettingsStore.Save(settings);
+            App.Updates.Restart();
+
+            SavedBar.Title = Localization.T("settings.saved");
+            SavedBar.Message = Localization.T("settings.saved.body");
+            SavedBar.IsOpen = true;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Settings: the channel could not be saved ({ex.Message})");
+        }
+    }
+
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         // Read the file, change the three fields this page owns, write it back. Building a
@@ -173,6 +207,8 @@ public sealed partial class SettingsPage : Page
         settings.FallbackSource = FallbackBox.Text.Trim();
         settings.Channel = ChannelBox.SelectedIndex == 1 ? "beta" : "stable";
         settings.AutoReport = AutoReportToggle.IsOn;
+        settings.HubAnimation = AnimToggle.IsOn;
+        Motion.Refresh();
         settings.AutoUpdate = AutoUpdateToggle.IsOn && !BuildInfo.IsPublic;
         settings.CheckIntervalMinutes = Intervals[Math.Clamp(IntervalBox.SelectedIndex, 0, Intervals.Length - 1)];
 
@@ -289,6 +325,13 @@ public sealed partial class SettingsPage : Page
                 ? "nothing yet"
                 : string.Join(", ", installed.Select(pair => $"{pair.Key} {pair.Value.Version}"))));
 
+            var perf = PerfProbe.Summary();
+            if (perf.Length > 0)
+            {
+                text.AppendLine("Frame times:");
+                text.AppendLine(perf);
+            }
+
             var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
             package.SetText(text.ToString());
             Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
@@ -306,6 +349,78 @@ public sealed partial class SettingsPage : Page
             SavedBar.Message = ex.Message;
             SavedBar.Severity = InfoBarSeverity.Warning;
             SavedBar.IsOpen = true;
+        }
+    }
+
+    /// <summary>
+    /// The one report a person asks for. It is built here, shown as a list of what is inside,
+    /// and sent only if they press Send. Cancelling sends nothing.
+    /// </summary>
+    private async void FullReport_Click(object sender, RoutedEventArgs e)
+    {
+        FullReportButton.IsEnabled = false;
+        try
+        {
+            var report = await Task.Run(FullReport.Build);
+
+            var contents = new System.Text.StringBuilder();
+            contents.AppendLine(Localization.T("report.dialog.body"));
+            contents.AppendLine();
+            foreach (var line in report.Included)
+            {
+                contents.AppendLine("- " + line);
+            }
+            contents.AppendLine();
+            contents.Append(Localization.T("report.dialog.size") + " " + report.Characters.ToString("N0") +
+                            " " + Localization.T("report.dialog.chars"));
+
+            var dialog = new ContentDialog
+            {
+                Title = Localization.T("report.dialog.title"),
+                Content = new TextBlock
+                {
+                    Text = contents.ToString(),
+                    TextWrapping = TextWrapping.Wrap,
+                    IsTextSelectionEnabled = true
+                },
+                PrimaryButtonText = Localization.T("report.dialog.send"),
+                CloseButtonText = Localization.T("report.dialog.cancel"),
+                DefaultButton = ContentDialogButton.Close,
+                FlowDirection = Localization.Direction,
+                XamlRoot = XamlRoot
+            };
+
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+            var attempt = await FullReport.SendAsync(report);
+            if (attempt.Ok)
+            {
+                ReportBar.Severity = InfoBarSeverity.Success;
+                ReportBar.Title = Localization.T("report.sent");
+                ReportBar.Message = attempt.Number > 0
+                    ? Localization.T("report.sent.body") + " #" + attempt.Number
+                    : Localization.T("report.sent.body");
+            }
+            else
+            {
+                ReportBar.Severity = InfoBarSeverity.Warning;
+                ReportBar.Title = Localization.T("report.failed");
+                ReportBar.Message = attempt.Message;
+            }
+
+            ReportBar.IsOpen = true;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Report: the report could not be built ({ex.GetType().Name}: {ex.Message})");
+            ReportBar.Severity = InfoBarSeverity.Warning;
+            ReportBar.Title = Localization.T("report.failed");
+            ReportBar.Message = ex.Message;
+            ReportBar.IsOpen = true;
+        }
+        finally
+        {
+            FullReportButton.IsEnabled = true;
         }
     }
 
