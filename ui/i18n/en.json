@@ -97,5 +97,17 @@
   "notes_en": "English",
   "notes_ar": "العربية",
   "hero_prev": "Previous app",
-  "hero_next": "Next app"
+  "hero_next": "Next app",
+  "menu_more": "More",
+  "menu_app_folder": "Open app folder",
+  "menu_release_page": "Release page",
+  "menu_copy_repo": "Copy repo link",
+  "menu_logs_folder": "Open logs folder",
+  "menu_data_folder": "Open data folder",
+  "menu_about": "About",
+  "menu_nothing_here": "That is not there on this machine",
+  "menu_about_version": "Version",
+  "menu_about_commit": "Build",
+  "menu_about_log": "Log",
+  "menu_about_nocommit": "not recorded in this build"
 }

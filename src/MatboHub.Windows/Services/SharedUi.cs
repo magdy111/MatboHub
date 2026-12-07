@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
@@ -511,6 +513,83 @@ public static class SharedUi
                 _window?.Close();
                 return new JsonObject { ["ok"] = true };
 
+            // The "..." menus. Each one does the thing or says why it cannot: a menu item that
+            // opens nothing and closes on silence is worse than no menu at all.
+            case "shell:openFolder":
+            {
+                var which = p["which"]?.GetValue<string>() ?? "";
+                var id = p["id"]?.GetValue<string>();
+                var folder = which switch
+                {
+                    "logs" => Log.LogDirectory,
+                    "data" => Log.DataDirectory,
+                    "app" => string.IsNullOrEmpty(id) ? null : InstalledAppsService.DataFolder(id),
+                    _ => null
+                };
+
+                if (folder is null)
+                {
+                    Log.Warn($"Menu: asked for the {which} folder and there is none for it");
+                    return new JsonObject { ["ok"] = false, ["message"] = $"no {which} folder for this" };
+                }
+
+                if (!Directory.Exists(folder))
+                {
+                    Log.Warn($"Menu: the {which} folder is not there ({folder})");
+                    return new JsonObject { ["ok"] = false, ["message"] = $"not there: {folder}" };
+                }
+
+                Log.Info($"Menu: opening the {which} folder ({folder})");
+                Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true });
+                return new JsonObject { ["ok"] = true, ["path"] = folder };
+            }
+
+            case "shell:openUrl":
+            {
+                var url = p["url"]?.GetValue<string>() ?? "";
+                if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+                    (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+                {
+                    Log.Warn($"Menu: refused to open \"{url}\"");
+                    return new JsonObject { ["ok"] = false, ["message"] = "that is not a web address" };
+                }
+
+                Log.Info($"Menu: opening {uri}");
+                Process.Start(new ProcessStartInfo { FileName = uri.ToString(), UseShellExecute = true });
+                return new JsonObject { ["ok"] = true };
+            }
+
+            case "shell:copy":
+            {
+                var text = p["text"]?.GetValue<string>() ?? "";
+                if (text.Length == 0)
+                {
+                    Log.Warn("Menu: asked to copy nothing");
+                    return new JsonObject { ["ok"] = false, ["message"] = "there is nothing to copy" };
+                }
+
+                var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+                package.SetText(text);
+                Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+                Log.Info($"Menu: copied {text.Length} characters to the clipboard");
+                return new JsonObject { ["ok"] = true };
+            }
+
+            case "shell:about":
+            {
+                var assembly = typeof(App).Assembly;
+                var info = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
+                var plus = info.IndexOf('+');
+                Log.Info("Menu: the About panel was opened");
+                return new JsonObject
+                {
+                    ["version"] = assembly.GetName().Version?.ToString() ?? "",
+                    ["commit"] = plus >= 0 ? info[(plus + 1)..] : "",
+                    ["logPath"] = Log.LogFile,
+                    ["dataPath"] = Log.DataDirectory
+                };
+            }
+
             default:
                 throw new InvalidOperationException($"unknown method {method}");
         }
@@ -628,12 +707,18 @@ public static class SharedUi
                 ["notesAr"] = row.NotesAr,
                 ["published"] = Published(row.Id),
                 ["shots"] = Shots(row.Id),
-                ["history"] = History(row)
+                ["history"] = History(row),
+                ["repo"] = Repo(row.Id),
+                ["releaseUrl"] = Repo(row.Id) is { Length: > 0 } repo ? $"https://github.com/{repo}/releases" : ""
             });
         }
 
         return rows;
     }
+
+    /// <summary>The repository an app is released from, as the registry records it.</summary>
+    private static string Repo(string id) =>
+        AppRegistry.All.FirstOrDefault(e => string.Equals(e.Id, id, StringComparison.OrdinalIgnoreCase))?.Repo ?? "";
 
     /// <summary>The day the release the page is showing went out.</summary>
     private static string Published(string id)

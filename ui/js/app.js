@@ -63,6 +63,78 @@ function paintToolbar() {
   document.getElementById('more').innerHTML = icon('ellipsis', 14);
 }
 
+/* The two "..." menus. One panel for both: the app page's opens the things that belong to that
+   app, the toolbar's opens the Hub's own places. Escape closes it, a click anywhere else closes
+   it, and an item that cannot do its job says why inside the panel instead of closing on nothing. */
+let openMenuEl = null;
+
+function closeMenu() {
+  if (!openMenuEl) return;
+  openMenuEl.remove();
+  openMenuEl = null;
+}
+
+function menuItems(kind) {
+  return kind === 'app'
+    ? [['folder', i18n.t('menu_app_folder')], ['release', i18n.t('menu_release_page')],
+       ['copyrepo', i18n.t('menu_copy_repo')]]
+    : [['logs', i18n.t('menu_logs_folder')], ['data', i18n.t('menu_data_folder')],
+       ['about', i18n.t('menu_about')]];
+}
+
+function openMenu(kind, anchor) {
+  closeMenu();
+  const el = document.createElement('div');
+  el.className = 'menu';
+  el.innerHTML = menuItems(kind).map(([act, label]) =>
+    `<button type="button" class="mi" data-menu-act="${act}">${label}</button>`).join('') +
+    '<div class="mnote" hidden></div>';
+  document.body.appendChild(el);
+  const box = anchor.getBoundingClientRect();
+  const left = Math.max(8, Math.min(box.right - el.offsetWidth, window.innerWidth - el.offsetWidth - 8));
+  el.style.left = `${left}px`;
+  el.style.top = `${box.bottom + 6}px`;
+  anchor.setAttribute('aria-expanded', 'true');
+  openMenuEl = el;
+  el.querySelector('button')?.focus();
+}
+
+function menuNote(text) {
+  const note = openMenuEl?.querySelector('.mnote');
+  if (!note) return;
+  note.hidden = false;
+  note.textContent = text;
+}
+
+async function runMenuItem(act) {
+  const row = state.rows.find(r => r.id === state.app);
+  try {
+    if (act === 'about') {
+      const out = await invoke('shell:about');
+      const note = openMenuEl?.querySelector('.mnote');
+      if (!note) return;
+      note.hidden = false;
+      note.innerHTML = [
+        `${i18n.t('menu_about_version')}: <b class="ltr">${out?.version ?? ''}</b>`,
+        `${i18n.t('menu_about_commit')}: <b class="ltr">${out?.commit || i18n.t('menu_about_nocommit')}</b>`,
+        `${i18n.t('menu_about_log')}: <span class="ltr">${out?.logPath ?? ''}</span>`
+      ].join('<br>');
+      return;
+    }
+
+    let out;
+    if (act === 'folder') out = await invoke('shell:openFolder', { which: 'app', id: state.app });
+    else if (act === 'logs' || act === 'data') out = await invoke('shell:openFolder', { which: act });
+    else if (act === 'release') out = await invoke('shell:openUrl', { url: row?.releaseUrl ?? '' });
+    else if (act === 'copyrepo') out = await invoke('shell:copy', { text: row?.repo ? `github.com/${row.repo}` : '' });
+
+    if (!out?.ok) return void menuNote(out?.message ?? i18n.t('menu_nothing_here'));
+    closeMenu();
+  } catch (error) {
+    menuNote(error.message);
+  }
+}
+
 function paint() {
   const root = document.documentElement;
   root.dataset.palette = state.settings.palette ?? 'matbo';
@@ -164,8 +236,17 @@ async function save(patch) {
 
 document.addEventListener('click', async (event) => {
   const target = event.target.closest(
-    '[data-nav],[data-app],[data-open],[data-install],[data-palette-choice],[data-accent-choice],[data-lang],[data-action],[data-hero]');
+    '[data-nav],[data-app],[data-open],[data-install],[data-palette-choice],[data-accent-choice],[data-lang],[data-action],[data-hero],[data-menu],[data-menu-act]');
   if (!target) return;
+
+  if (target.dataset.menu) {
+    event.stopPropagation();
+    return void openMenu(target.dataset.menu, target);
+  }
+  if (target.dataset.menuAct) {
+    event.stopPropagation();
+    return void runMenuItem(target.dataset.menuAct);
+  }
 
   if (target.dataset.hero !== undefined) {
     home.setHero(state, target.dataset.hero);
@@ -260,6 +341,16 @@ function note(text) {
   clearTimeout(note.timer);
   note.timer = setTimeout(() => el.classList.remove('on'), 4200);
 }
+
+// A menu closes on Escape and on a click anywhere that is not the menu or its own control.
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeMenu();
+});
+document.addEventListener('click', (event) => {
+  if (!openMenuEl) return;
+  if (event.target.closest('.menu') || event.target.closest('[data-menu]')) return;
+  closeMenu();
+});
 
 document.getElementById('q').addEventListener('input', (event) => {
   state.query = event.target.value.trim().toLowerCase();

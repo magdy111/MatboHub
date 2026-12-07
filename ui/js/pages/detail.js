@@ -99,7 +99,8 @@ export function render(state) {
     <div class="acts">
       <button type="button" class="btn" data-action="check">${icon('refresh', 13)} ${t('check_again')}</button>
       <button type="button" class="btn" data-action="rollback">${icon('undo', 13)} ${t('roll_back')}</button>
-      <span class="circ">${icon('ellipsis', 14)}</span>
+      <button type="button" class="circ" data-menu="app" aria-haspopup="menu" aria-expanded="false"
+        aria-label="${t('menu_more')}">${icon('ellipsis', 14)}</button>
     </div>
   </div>
 

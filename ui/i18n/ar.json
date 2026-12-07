@@ -97,5 +97,17 @@
   "notes_en": "English",
   "notes_ar": "العربية",
   "hero_prev": "التطبيق السابق",
-  "hero_next": "التطبيق التالي"
+  "hero_next": "التطبيق التالي",
+  "menu_more": "المزيد",
+  "menu_app_folder": "فتح مجلد التطبيق",
+  "menu_release_page": "صفحة الإصدار",
+  "menu_copy_repo": "نسخ رابط المستودع",
+  "menu_logs_folder": "فتح مجلد السجلات",
+  "menu_data_folder": "فتح مجلد البيانات",
+  "menu_about": "حول",
+  "menu_nothing_here": "هذا غير موجود على هذا الجهاز",
+  "menu_about_version": "الإصدار",
+  "menu_about_commit": "البنية",
+  "menu_about_log": "السجل",
+  "menu_about_nocommit": "غير مسجَّل في هذه البنية"
 }
