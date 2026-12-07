@@ -15,14 +15,14 @@
   --motion-stagger: 110ms;
   --motion-intro: 1500ms;
   --motion-press: 160ms;
-  --ghost-blur: 18px;
-  --ghost-scale: .28;
+  --ghost-blur: 24px;
+  --ghost-scale: .55;
   --ghost-scale-end: .9;
 }
 
 /* A picture has to be of the page, not of its first frame: a render can ask for the pages
    without motion, and every arrival then lands instantly. */
-.no-motion .page-inner, .no-motion .reveal, .no-motion .intro { animation: none !important; }
+.no-motion .page-inner, .no-motion .reveal, .no-motion .intro, .no-motion .boot { animation: none !important; }
 
 /* A picture is of a page that has landed, so nothing travels at all when motion is off. */
 .no-motion *, .no-motion *::before, .no-motion *::after {
@@ -45,6 +45,17 @@
     --ghost-scale-end: 1;
   }
 }
+
+/* The launch: the whole window arrives, small and out of focus, and settles. Measured from
+   the approved walkthrough - it is still arriving a second in, and it settles at about 1.6s. */
+@keyframes window-in {
+  0%   { opacity: 0; filter: blur(var(--ghost-blur)); transform: scale(var(--ghost-scale)); }
+  12%  { opacity: 1; }
+  70%  { filter: blur(0); transform: scale(.93); }
+  100% { filter: blur(0); transform: scale(1); opacity: 1; }
+}
+
+.boot { animation: window-in var(--motion-intro) var(--ease) both; }
 
 /* A page arriving: the ghost. The blur closes as the size grows. */
 @keyframes page-in-ghost {

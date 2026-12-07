@@ -30,6 +30,7 @@ public static class SharedUi
     private static WebView2? _web;
     private static Window? _window;
     private static bool _ready;
+    private static int _captures;
     private static readonly TaskCompletionSource<bool> Up =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -142,7 +143,12 @@ public static class SharedUi
         core.NavigationCompleted += OnDone;
         try
         {
-            core.Navigate($"https://{Host}/{relative}");
+            // Every picture is a real navigation, never a change of hash. A hash change is a
+            // same-document move: no NavigationCompleted is raised for it, so the wait below
+            // would time out on a page that had already drawn, and five pages of every release
+            // came out as copies of the first one.
+            var separator = relative.Contains('?') ? '&' : '?';
+            core.Navigate($"https://{Host}/{relative}{separator}n={++_captures}");
             await Task.WhenAny(landed.Task, Task.Delay(15000));
             if (!landed.Task.IsCompletedSuccessfully || !landed.Task.Result)
             {
@@ -280,6 +286,24 @@ public static class SharedUi
                 if (p["autoReport"] is JsonNode autoReport) settings.AutoReport = autoReport.GetValue<bool>();
                 SettingsStore.Save(settings);
                 return new JsonObject { ["saved"] = true };
+            }
+
+            case "shell:facts":
+            {
+                // The five lines the app page prints about this machine, taken from the same
+                // reader the report uses so the page and the report never disagree.
+                var lines = Hardware.Lines();
+                string Pick(string prefix) => lines.FirstOrDefault(l => l.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) ?? "";
+
+                var rows = new JsonArray
+                {
+                    new JsonObject { ["k"] = "os", ["v"] = Environment.OSVersion.VersionString },
+                    new JsonObject { ["k"] = "machine", ["v"] = Pick("cpu: ").Replace("cpu: ", "") },
+                    new JsonObject { ["k"] = "memory", ["v"] = Pick("memory: ").Replace("memory: ", "") },
+                    new JsonObject { ["k"] = "graphics", ["v"] = Pick("gpu0: ").Replace("gpu0: ", "") },
+                    new JsonObject { ["k"] = "hub", ["v"] = LogReport.HubVersionText() }
+                };
+                return new JsonObject { ["rows"] = rows };
             }
 
             case "catalog:rows":
@@ -459,11 +483,66 @@ public static class SharedUi
                 ["canInstall"] = row.CanInstall,
                 ["size"] = row.Size > 0 ? Size(row.Size) : "",
                 ["notes"] = row.Notes,
-                ["notesAr"] = row.NotesAr
+                ["notesAr"] = row.NotesAr,
+                ["published"] = Published(row.Id),
+                ["shots"] = Shots(row.Id),
+                ["history"] = History(row)
             });
         }
 
         return rows;
+    }
+
+    /// <summary>The day the release the page is showing went out.</summary>
+    private static string Published(string id)
+    {
+        var entry = AppRegistry.All.FirstOrDefault(e => string.Equals(e.Id, id, StringComparison.OrdinalIgnoreCase));
+        if (entry is null) return "";
+
+        var at = ReleasesClient.CachedFor(entry, App.Updates.Channel)?.Release?.PublishedAt;
+        return at is null ? "" : at.Value.LocalDateTime.ToString("MMM d, yyyy");
+    }
+
+    /// <summary>The two pictures the page shows of the app, at the size it shows them.</summary>
+    private static JsonArray Shots(string id)
+    {
+        var shots = new JsonArray();
+        foreach (var kind in new[] { "card", "hero" })
+        {
+            var local = Local("img/" + id + "-" + kind + ".png");
+            if (local is not null) shots.Add(local);
+        }
+        return shots;
+    }
+
+    /// <summary>
+    /// The versions this machine knows about, newest first: the release the page is showing,
+    /// then what is installed. A version whose date is not known is listed without one rather
+    /// than with a date made up for it.
+    /// </summary>
+    private static JsonArray History(AppRow row)
+    {
+        var history = new JsonArray();
+        var entry = AppRegistry.All.FirstOrDefault(e => string.Equals(e.Id, row.Id, StringComparison.OrdinalIgnoreCase));
+        var release = entry is null ? null : ReleasesClient.CachedFor(entry, App.Updates.Channel)?.Release;
+
+        if (release is not null)
+        {
+            history.Add(new JsonObject
+            {
+                ["version"] = release.Version,
+                ["tag"] = "downloaded",
+                ["date"] = release.PublishedAt is { } at ? at.LocalDateTime.ToString("MMM d, yyyy") : ""
+            });
+        }
+
+        if (!string.IsNullOrWhiteSpace(row.InstalledVersion) &&
+            !string.Equals(row.InstalledVersion, release?.Version, StringComparison.OrdinalIgnoreCase))
+        {
+            history.Add(new JsonObject { ["version"] = row.InstalledVersion, ["tag"] = "installed", ["date"] = "" });
+        }
+
+        return history;
     }
 
     /// <summary>A file that ships inside ui/, addressed from the page's own origin.</summary>

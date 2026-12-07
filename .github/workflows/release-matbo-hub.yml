@@ -359,6 +359,15 @@ jobs:
             try { $p.Kill() } catch { }
           }
           Write-Host "capture exited $($p.ExitCode)"
+          # A page that could not be drawn is a failed run, not a missing picture: five of the
+          # nine pages once came out as copies of the first and the step still went green.
+          if ($p.ExitCode -ne 0) {
+            Write-Host '--- log tail ---'
+            $logDir = Join-Path $env:LOCALAPPDATA 'MatboHub\logs'
+            if (Test-Path $logDir) { Get-ChildItem $logDir -Filter *.log | ForEach-Object { Get-Content $_.FullName -Tail 60 } }
+            Write-Error "The capture pass failed: $($p.ExitCode) page(s) were not drawn"
+            exit 1
+          }
 
           # The same pages with Windows' animation setting switched off. That is a real state -
           # the one a person turns off - and it proves two things at once: the pages still come

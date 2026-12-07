@@ -26,6 +26,7 @@ const state = {
   query: '',
   rows: [],
   settings: { palette: 'matbo', lang: 'en', animation: true },
+  facts: [],
   version: ''
 };
 
@@ -245,6 +246,9 @@ on('update:result', (data) => {
   await i18n.load(state.settings.lang);
   state.rows = await rows();
 
+  // The app page prints what machine the app runs on, from the same reader the report uses.
+  try { state.facts = (await invoke('shell:facts'))?.rows ?? []; } catch { state.facts = []; }
+
   try {
     const metrics = await invoke('shell:metrics');
     state.version = metrics.version ?? '';
@@ -258,6 +262,14 @@ on('update:result', (data) => {
   }
 
   paint();
+
+  // The launch: the window arrives the way the approved walkthrough opens, and is handed over
+  // to the page once it has settled so nothing stays blurred behind a later repaint.
+  const win = document.getElementById('win');
+  if (win && !document.documentElement.classList.contains('no-motion') && state.settings.animation !== false) {
+    win.classList.add('boot');
+    setTimeout(() => win.classList.remove('boot'), 1700);
+  }
 
   for (const transfer of await transfers()) paintTransfer(transfer.id, transfer);
 })();
