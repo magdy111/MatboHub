@@ -91,14 +91,21 @@ function paint() {
   revealed = noMotion ? 0 : reveal(page.firstElementChild);
 }
 
-/* Numbers what arrives, in the order it is read: each block, and each card inside a row. */
+/* Numbers what arrives, in the order it is read: each block, and each card inside a row.
+   The first block is the page's billboard: it comes in on its own, and the rows and cards
+   follow once it has landed, the way the approved clip does it. */
 function reveal(root) {
   if (!root) return 0;
+  const css = getComputedStyle(document.documentElement);
+  const hero = parseFloat(css.getPropertyValue('--motion-hero')) || 400;
+  const stagger = parseFloat(css.getPropertyValue('--motion-stagger')) || 110;
   let i = 0;
   const step = (el) => {
     if (!el.classList) return;
+    const delay = i === 0 ? 0 : hero + (i - 1) * stagger;
     el.classList.add('reveal');
-    el.style.setProperty('--i', String(i++));
+    el.style.setProperty('--d', `${delay}ms`);
+    i++;
   };
 
   for (const child of root.children) {
@@ -299,6 +306,7 @@ on('update:result', (data) => {
     // an empty shell at 1.5s, and only then does the billboard come in.
     const css = getComputedStyle(document.documentElement);
     const stagger = parseFloat(css.getPropertyValue('--motion-stagger')) || 110;
+    const hero = parseFloat(css.getPropertyValue('--motion-hero')) || 400;
     const dur = parseFloat(css.getPropertyValue('--motion-reveal')) || 500;
     document.documentElement.style.setProperty('--boot-delay', '1500ms');
     // The wait comes off only once the last block has finished arriving: taking it off
@@ -306,7 +314,7 @@ on('update:result', (data) => {
     setTimeout(() => {
       win.classList.remove('boot');
       document.documentElement.style.removeProperty('--boot-delay');
-    }, 1500 + revealed * stagger + dur + 80);
+    }, 1500 + (revealed > 1 ? hero + (revealed - 2) * stagger : 0) + dur + 80);
   }
 
   for (const transfer of await transfers()) paintTransfer(transfer.id, transfer);

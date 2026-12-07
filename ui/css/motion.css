@@ -13,6 +13,7 @@
   --motion-page: 470ms;
   --motion-reveal: 500ms;
   --motion-stagger: 110ms;
+  --motion-hero: 400ms;
   --motion-intro: 1500ms;
   --motion-press: 160ms;
   --ghost-blur: 24px;
@@ -38,6 +39,7 @@
     --motion-page: 1ms;
     --motion-reveal: 1ms;
     --motion-stagger: 0ms;
+    --motion-hero: 1ms;
     --motion-intro: 1ms;
     --motion-press: 1ms;
     --ghost-blur: 0px;
@@ -79,7 +81,7 @@
   animation: reveal var(--motion-reveal) var(--ease) both;
   /* On the first paint the content waits for the window to land; after that it comes in
      straight away, one block and one card after another. */
-  animation-delay: calc(var(--boot-delay, 0ms) + var(--i, 0) * var(--motion-stagger));
+  animation-delay: calc(var(--boot-delay, 0ms) + var(--d, 0ms));
 }
 
 /* Nothing snaps into a new geometry: a reflow travels. */
