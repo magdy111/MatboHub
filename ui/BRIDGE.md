@@ -36,44 +36,55 @@ window.hubReceive({ event: "download.progress", data: { id: "transfer", pct: 42.
 
 ## Commands the UI sends
 
-This table is the first build's names. The pages shipped today call `catalog:rows`,
-`settings:get` / `settings:set`, `transfer:list`, `app:install`, `catalog:refresh`,
-`shell:metrics`, `report:preview`, `report:send`, `window:minimise` / `maximise` / `close`,
-`app:open` / `reveal` / `page` / `rollback` / `uninstall`, and the four menu calls further down.
-Both shells answer those.
+These are the calls the shipped pages make today, and both shells answer every one of them. A
+shell that answers only some of them is the bug, not a permitted difference.
 
-| cmd | args | answers with |
+| method | args | answers with |
 |---|---|---|
-| `shell.info` | none | `{platform, contract, appVersion}` |
-| `state.get` | none | `{apps: [...], hardware: {...}}` |
-| `catalog.refresh` | none | `{checkedAt}` |
-| `app.download` | `{id}` | `true` when it starts; progress arrives as events |
-| `download.cancel` | `{id}` | `true` |
-| `app.install` | `{id}` | `true` |
-| `app.open` | `{id}` | `true` |
-| `app.rollback` | `{id, version}` | `true` |
-| `app.uninstall` | `{id}` | `true` |
-| `settings.get` | none | `{palette, lang, animate, followSystem, autoReport}` |
-| `settings.set` | any of those keys | `true` |
-| `report.send` | `{id?}` | `true` |
-| `hardware.get` | none | `{os, machine, memory, graphics, hub}` |
+| `catalog:rows` | - | `{rows: [app, ...]}`, one app object each, see below |
+| `catalog:refresh` | - | `{rows}` and a `state.changed`; the page repaints on the event, not on the answer |
+| `settings:get` | - | `{palette, lang, animation, autoReport}`, and any of `accent`, `checkEvery`, `channel`, `followSystem` a shell keeps |
+| `settings:set` | any of those keys | `true` |
+| `transfer:list` | - | `{transfers: [...]}`, empty when nothing is copying |
+| `app:install` | `{id}` | `true`, then `update:started`, `transfer:progress`, `update:result` |
+| `report:preview` | - | `{included: [line, ...], characters}`, built but not sent |
+| `report:send` | `{id?}` | `{ok, message, number?}`, plus `path` on the Mac |
+| `shell:metrics` | - | `{version, titlebarInset}`, and `platform`, `minimumWidth`, `minimumHeight` when a shell knows them |
+| `shell:facts` | - | `{rows: [{k, v}]}` for `os`, `machine`, `memory`, `graphics`, `hub` |
+| `shell:openFolder` | `{which, id?}` | see the menus below |
+| `shell:openUrl` | `{url}` | see the menus below |
+| `shell:copy` | `{text}` | see the menus below |
+| `shell:about` | - | `{version, commit, logPath, dataPath}` |
+| `window:minimise` / `window:maximise` / `window:close` | - | `true` |
+
+`palette` is the key the page reads for the theme, and the page writes `palette` back. A shell
+that stores the same setting under another name has to answer `palette` anyway, or the choice
+does not survive a restart.
+
+The Mac engine also answers `app:open`, `app:reveal`, `app:page`, `app:rollback`,
+`app:uninstall`, `app:uninstall-info`, and the first build's names (`shell.info`, `state.get`,
+`settings.get`, `settings.set`, `catalog.refresh`, `app.download`, `download.cancel`,
+`hardware.get`). No page calls any of those; they stay for the older surface and are not part of
+this contract.
 
 ## Events the shell pushes
 
+These are the ones the pages listen to. Each carries `{event, data}` in the envelope above.
+
 | event | data |
 |---|---|
+| `catalog:rows` | `{rows}`, sent after a refresh finishes |
+| `update:started` | `{id, version}` |
+| `transfer:progress` | `{id, pct, text, bytes, total, rate, eta}` |
+| `update:result` | `{id, ok, cancelled?, message?}` |
 | `state.changed` | `{apps, hardware}` |
-| `download.progress` | `{id, pct, text, bytes, total, rate, eta}` |
-| `download.done` | `{id, version}` |
-| `download.failed` | `{id, message}` |
-| `install.progress` | `{id, pct, stage}` |
-| `install.done` | `{id, version}` |
-| `install.failed` | `{id, message}` |
-| `app.launched` | `{id}` |
-| `app.exited` | `{id}` |
 | `settings.changed` | `{key, value}` |
 | `system.appearance` | `"light"` or `"dark"` |
 | `toast` | `{message}` |
+
+The Mac engine also emits the first build's `download.progress`, `download.done`,
+`download.failed`, `install.progress`, `install.done` and `install.failed`. No page listens to
+them; they are not part of this contract.
 
 ## An app object
 
@@ -138,28 +149,9 @@ The shell sets `<html class="platform-mac">` or `platform-windows` and may set
 `--titlebar-inset-start` / `--titlebar-inset-end`. Nothing else branches by platform: no page,
 no component, no stylesheet.
 
-## Commands the Mac engine answers (build two)
-
-| command | args | result |
-| --- | --- | --- |
-| `state.get` | - | `{apps, hardware, hub:{inst,latest}}` |
-| `settings.get` / `settings.set` | palette, lang, animate, followSystem, autoReport, autoUpdate, checkEvery, channel | settings object |
-| `catalog.refresh` | - | `{checkedAt}` |
-| `app.open` | `{id}` | `true`, or an error if the bundle is not there |
-| `app.reveal` | `{id}` | `true` (selects the bundle in Finder) |
-| `app.download` | `{id}` | `true`, then `download.progress` / `download.done` / `download.failed` |
-| `download.cancel` | `{id}` | `true` |
-| `app.install` | `{id}` | `true`, then `install.progress` / `install.done` / `install.failed` |
-| `app.rollback` | `{id}` | `true`, then `install.done` (`rolledBack:true`) |
-| `app.uninstall` | `{id}` | `{trashed}`, then `install.done` (`removed:true`) |
-| `report.send` | `{id}` | `{path}` |
-| `hardware.get` | - | the hardware block |
-
-Events: `state.changed`, `download.progress {id,pct,text,bytes,total,rate}`,
-`download.done {id,version}`, `download.failed {id,message}`, `install.progress {id,pct,stage}`,
-`install.done {id,version,rolledBack?,removed?,restart?}`, `install.failed {id,message}`,
-`system.appearance`, `toast`.
+## What the Mac shell does with an install
 
 Install replaces the bundle and keeps the previous one in
 `~/Library/Application Support/MatboHub/Replaced Apps/<name>-<stamp>.app`. Removal moves the
-bundle to the Trash and touches no app data.
+bundle to the Trash and touches no app data. The first build's command names are still answered
+by the Mac engine for the older surface, but nothing in `ui/` calls them.
