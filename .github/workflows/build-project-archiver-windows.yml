@@ -1,8 +1,10 @@
 name: build-project-archiver-windows
 
-# Compiles the Windows rebuild on a Windows runner and runs the engine's tests. The window itself
-# is added to this workflow as it lands; until then this is the proof that the engine builds and
-# behaves the same on the machine it will ship to.
+# Compiles the Windows rebuild on a Windows runner and runs the engine's tests.
+#
+# The window is built before the tests run on purpose: the XAML and the WinUI code are the part
+# that cannot be compiled anywhere else, so a failing test must never be the thing that hides
+# whether the window compiles at all. One run should always answer both questions.
 
 on:
   push:
@@ -12,6 +14,7 @@ on:
       - 'src/ProjectArchiver.Core/**'
       - 'src/ProjectArchiver.Core.Tests/**'
       - 'src/ProjectArchiver.Windows/**'
+      - 'docs/encrypted-archive-format.md'
       - '.github/workflows/build-project-archiver-windows.yml'
   workflow_dispatch:
 
@@ -43,18 +46,18 @@ jobs:
         shell: pwsh
         run: dotnet build src/ProjectArchiver.Core/ProjectArchiver.Core.csproj -c Release --no-restore
 
-      - name: Test the engine
-        shell: pwsh
-        run: dotnet test src/ProjectArchiver.Core.Tests/ProjectArchiver.Core.Tests.csproj -c Release --no-restore --logger "console;verbosity=normal"
-
-      # The window can only be compiled on Windows, so this is the first and only real proof that
-      # the XAML, the glass and the pickers are right. It is built as an unpackaged win-x64 app,
-      # the same shape the Hub and Video Assets ship in.
+      # The first and only real proof that the XAML, the glass, the pickers and the tray are
+      # right. It is built as an unpackaged win-x64 app, the same shape the Hub and Video Assets
+      # ship in.
       - name: Build the window
         shell: pwsh
         run: dotnet build src/ProjectArchiver.Windows/ProjectArchiver.Windows.csproj -c Release --no-restore 2>&1 | Tee-Object -FilePath window-build.log
 
-      - name: Keep the build log if it failed
+      - name: Test the engine
+        shell: pwsh
+        run: dotnet test src/ProjectArchiver.Core.Tests/ProjectArchiver.Core.Tests.csproj -c Release --no-restore --logger "console;verbosity=normal"
+
+      - name: Keep the build log if anything failed
         if: failure()
         uses: actions/upload-artifact@v4
         with:

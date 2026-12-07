@@ -180,6 +180,16 @@ public class FormatsTests
         var outDir = Path.Combine(work, "xout");
         var restore = await ArchiveEngine.RestoreAsync(zip, outDir);
         Assert.Equal("done", restore.Status);
-        Assert.Contains(Path.Combine(outDir, "Media"), File.ReadAllText(restore.Project!));
+
+        // The rewritten file is JSON inside XML, so on Windows the new path appears with its
+        // separators doubled and a substring search for the plain path finds nothing. The rewrite
+        // is checked the way a reader would read it: parse the value back out and compare paths.
+        var rewritten = File.ReadAllText(restore.Project!);
+        var match = System.Text.RegularExpressions.Regex.Match(rewritten, "\"fullpath\":\"((?:[^\"\\\\]|\\\\.)*)\"");
+        Assert.True(match.Success, "the rewritten project has no fullpath any more");
+        var parsed = JsonSerializer.Deserialize<string>("\"" + match.Groups[1].Value + "\"");
+        Assert.NotNull(parsed);
+        Assert.StartsWith(Path.Combine(outDir, "Media"), parsed);
+        Assert.EndsWith("clip A.mov", parsed);
     }
 }
