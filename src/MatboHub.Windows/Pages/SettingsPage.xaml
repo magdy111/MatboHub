@@ -54,6 +54,12 @@
                 <TextBlock Tag="loc:settings.anim.hint" TextWrapping="Wrap"
                            Style="{StaticResource TextCaptionStyle}" Opacity="0.75"
                            Text="Soft movement when pages and apps open. Off, everything appears at once. Windows' own animation setting is always respected." />
+                <!-- Shown only when Windows itself is the one saying no: a switch that is on and
+                     does nothing is worse than no switch, so the page names the setting that has
+                     to change and where it lives. -->
+                <TextBlock x:Name="AnimWindowsHint" Tag="loc:settings.anim.windows" TextWrapping="Wrap"
+                           Style="{StaticResource TextCaptionStyle}" Opacity="0.75" Visibility="Collapsed"
+                           Text="Windows is the one turning animation off. Turn on Animation effects in Windows Settings, Accessibility, Visual effects." />
             </StackPanel>
 
             <StackPanel x:Name="AutoUpdatePanel" Spacing="{StaticResource SpaceS}">

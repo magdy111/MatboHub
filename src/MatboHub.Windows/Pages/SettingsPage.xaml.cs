@@ -95,6 +95,7 @@ public sealed partial class SettingsPage : Page
         ChannelBox.SelectionChanged += Channel_Changed;
         AutoReportToggle.IsOn = settings.AutoReport;
         AnimToggle.IsOn = settings.HubAnimation;
+        AnimWindowsHint.Visibility = Motion.WindowsAllows ? Visibility.Collapsed : Visibility.Visible;
         AutoUpdateToggle.IsOn = settings.AutoUpdate && !BuildInfo.IsPublic;
 
         // The public build has no automatic install, so the switch is replaced by a button.
@@ -207,6 +208,7 @@ public sealed partial class SettingsPage : Page
         settings.Channel = ChannelBox.SelectedIndex == 1 ? "beta" : "stable";
         settings.AutoReport = AutoReportToggle.IsOn;
         settings.HubAnimation = AnimToggle.IsOn;
+        Motion.Refresh();
         settings.AutoUpdate = AutoUpdateToggle.IsOn && !BuildInfo.IsPublic;
         settings.CheckIntervalMinutes = Intervals[Math.Clamp(IntervalBox.SelectedIndex, 0, Intervals.Length - 1)];
 

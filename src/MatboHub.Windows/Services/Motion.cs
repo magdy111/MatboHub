@@ -22,10 +22,14 @@ public static class Motion
     /// <summary>The Settings switch for the Hub's animation. Read once, re-read after a save.</summary>
     public static void Refresh() => _setting = null;
 
-    private static bool SettingOn => _setting ??= SettingsStore.Load().HubAnimation;
+    public static bool SettingOn => _setting ??= SettingsStore.Load().HubAnimation;
 
     /// <summary>Windows' own reduced-motion setting and the Settings switch. Both must allow it.</summary>
     public static bool Enabled => SystemEnabled && SettingOn;
+
+    /// <summary>Whether Windows itself allows animation. Public so the app can say who turned
+    /// motion off instead of leaving a switch that looks on and does nothing.</summary>
+    public static bool WindowsAllows => SystemEnabled;
 
     private static bool SystemEnabled
     {
@@ -306,6 +310,34 @@ public static class Motion
         catch (Exception ex)
         {
             Log.Warn($"Motion: the app intro did not run ({ex.Message})");
+        }
+    }
+
+    /// <summary>
+    /// The same intro without any movement: the mark and the name are put up and taken away.
+    /// Used when Windows asks for no animation but the Hub's own switch is on, so opening an app
+    /// still says which app it is instead of the Hub going silent on a machine that has Windows'
+    /// animation effects turned off.
+    /// </summary>
+    public static void AppIntroStill(FrameworkElement layer)
+    {
+        try
+        {
+            layer.Opacity = 1;
+            var timer = layer.DispatcherQueue?.CreateTimer();
+            if (timer is null) return;
+            timer.Interval = TimeSpan.FromMilliseconds(900);
+            timer.IsRepeating = false;
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                layer.Opacity = 0;
+            };
+            timer.Start();
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Motion: the still intro did not run ({ex.Message})");
         }
     }
 

@@ -173,7 +173,7 @@ public static class CardStyles
             card.Background = HomeSections.TileGradient();
         }
 
-        Motion.Lift(card, 1.05, 4, Motion.Slow, above: true);
+        Motion.Lift(card, 1.08, 4, Motion.Slow, above: true);
 
         card.PointerPressed += (_, _) => open(row);
         return card;

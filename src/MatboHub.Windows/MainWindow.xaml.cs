@@ -90,6 +90,8 @@ public sealed partial class MainWindow : Window
         };
         Localization.Changed += (_, _) => OnLanguageChanged();
         App.Updates.StateChanged += (_, _) => DispatcherQueue.TryEnqueue(UpdateCheckState);
+        App.Updates.StateChanged += (_, _) => DispatcherQueue.TryEnqueue(UpdateRestartNote);
+        Loaded += (_, _) => UpdateRestartNote();
         ApplyLanguage();
 
         // The first page is put in here, not from Activated. On his machine a copy started by the
@@ -410,21 +412,72 @@ public sealed partial class MainWindow : Window
     /// <summary>How deep the page on screen sits: the rail's pages are one, an app page is two.</summary>
     private int _depth;
 
-    /// <summary>The intro that plays when an app is opened from the Hub.</summary>
+    /// <summary>
+    /// The intro that plays when an app is opened from the Hub: the app's mark and name over a
+    /// dim layer for a moment. It plays on every open, not once: it is the Hub saying which app
+    /// is about to appear. The Hub's own switch is what turns it off; Windows' animation setting
+    /// only decides whether it moves or is simply shown and taken away.
+    /// </summary>
     private void PlayAppIntro(string? id)
     {
         try
         {
-            if (!Motion.Enabled) return;
             var row = App.Updates.Rows.FirstOrDefault(r => r.Id == id);
-            if (row is null) return;
-            AppIcons.Fill(IntroMark, row);
-            IntroName.Text = row.Title;
-            Motion.AppIntro(IntroLayer, IntroMark);
+            var name = row?.Title ?? id ?? "";
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                Log.Info("Window: the app intro had no app to name, so nothing played");
+                return;
+            }
+
+            if (row is not null) AppIcons.Fill(IntroMark, row);
+            IntroName.Text = name;
+
+            if (!Motion.SettingOn)
+            {
+                Log.Info($"Window: the app intro is off in Settings, {id} opened without it");
+                return;
+            }
+
+            if (Motion.WindowsAllows)
+            {
+                Motion.AppIntro(IntroLayer, IntroMark);
+            }
+            else
+            {
+                Log.Info($"Window: Windows has its animation effects off, so the intro for {id} is shown still");
+                Motion.AppIntroStill(IntroLayer);
+            }
         }
         catch (Exception ex)
         {
             Log.Warn($"Window: the app intro could not start ({ex.Message})");
+        }
+    }
+
+    /// <summary>
+    /// A line under the title bar when a newer version is installed than the one running. The
+    /// updater unpacks the new build beside the old one and hands over, but a handoff that does
+    /// not land leaves the window on the previous build, and until now nothing said so.
+    /// </summary>
+    private void UpdateRestartNote()
+    {
+        try
+        {
+            var installed = InstallService.CurrentVersion("matbo-hub");
+            var running = InstallService.RunningVersion("matbo-hub");
+            var differs = !string.IsNullOrEmpty(installed) && !string.IsNullOrEmpty(running) &&
+                          !string.Equals(installed, running, StringComparison.OrdinalIgnoreCase);
+
+            RestartNote.Visibility = differs ? Visibility.Visible : Visibility.Collapsed;
+            if (!differs) return;
+
+            RestartNoteText.Text = string.Format(Localization.T("shell.restart"), installed);
+            Log.Info($"Window: {installed} is installed and {running} is running, so the restart line is up");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Window: the restart line could not be worked out ({ex.Message})");
         }
     }
 

@@ -377,7 +377,7 @@ internal static class AppCard
         // The lift under the pointer and the give on press, the same movement the Store uses,
         // a touch stronger than the other surfaces so the whole card answers. Nothing waits on
         // it: the click opens the app first.
-        Motion.Lift(border, 1.05, 4, Motion.Slow, above: true);
+        Motion.Lift(border, 1.08, 4, Motion.Slow, above: true);
 
         // The three states, all of them short and none of them moving the card's own box: hover
         // lifts the card (the transform above) and brightens the art a little, press pushes it

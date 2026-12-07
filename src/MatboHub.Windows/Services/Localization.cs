@@ -571,6 +571,8 @@ public static class Localization
         ["home.loading"] = ("Loading the apps on this PC...", "جارٍ تحميل التطبيقات على هذا الجهاز..."),
         ["hero.prev"] = ("Previous app", "التطبيق السابق"),
         ["hero.next"] = ("Next app", "التطبيق التالي"),
+        ["shell.restart"] = ("Version {0} is installed. Quit the Hub from its icon beside the clock, then open it again to finish the update.", "الإصدار {0} مثبّت. أغلق الهب من أيقونته بجانب الساعة ثم افتحه من جديد لإتمام التحديث."),
+        ["settings.anim.windows"] = ("Windows is the one turning animation off. Turn on Animation effects in Windows Settings, Accessibility, Visual effects.", "ويندوز هو الذي يوقف الحركة. شغّل «تأثيرات الحركة» من إعدادات ويندوز، تسهيلات الاستخدام، التأثيرات البصرية."),
         ["hero.slide"] = ("Slide {0} of {1}", "الشريحة {0} من {1}"),
         ["hero.current"] = ("current", "الحالية"),
         ["settings.anim"] = ("Animation", "الحركة"),
