@@ -233,7 +233,7 @@ final class Engine {
     /// One row per app, in the shape ui/js/pages reads. Nothing is invented: a version is the
     /// one the release carries, and "installed" is what the bundle on disk says about itself.
     func rowsV1() -> [[String: Any]] {
-        var rows = apps.map { app in
+        var rows: [[String: Any]] = apps.map { app -> [String: Any] in
             let id = app["id"] as? String ?? ""
             let name = app["name"] as? String ?? id
             let installed = app["inst"] as? String ?? ""
@@ -273,7 +273,7 @@ final class Engine {
         // disk, nothing to download, and the row says where it came from.
         for built in LocalApps.load() where !apps.contains(where: { ($0["id"] as? String) == built.id }) {
             let installed = installer.installedVersion(appName: built.name) ?? ""
-            rows.append([
+            var local: [String: Any] = [
                 "id": built.id,
                 "title": built.name,
                 "subtitle": built.description,
@@ -297,7 +297,8 @@ final class Engine {
                 "folder": built.folder,
                 "builtAt": built.builtAt,
                 "duration": built.duration
-            ])
+            ]
+            rows.append(local)
         }
         return rows
     }
