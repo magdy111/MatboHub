@@ -274,6 +274,29 @@ public static class CaptureMode
             failed += await DocShotAsync(window, folder, "docs-03-apps", () => window.CaptureNavigate("apps"));
             failed += await DocShotAsync(window, folder, "docs-04-updates", () => window.CaptureNavigate("updates"));
 
+            // The Arabic interface, at the width a desktop uses and at a narrow one. It wears a
+            // different family with its own metrics, so the headings, the line height and the
+            // wrapping have to be looked at in the language that wears it, not inferred from
+            // the English pages.
+            Localization.Set(HubLanguage.Arabic);
+            window.CaptureSize(1440, 960);
+            await SettleAsync(1200);
+            failed += await ShotAsync(window, folder, "26-ar-home", () => window.CaptureNavigate("home"));
+            failed += await ShotAsync(window, folder, "27-ar-app",
+                () => window.CaptureOpenApp("project-archiver"), 2800);
+            failed += await ShotAsync(window, folder, "28-ar-apps", () => window.CaptureNavigate("apps"));
+            failed += await ShotAsync(window, folder, "29-ar-whatsnew", () => window.CaptureNavigate("whatsnew"));
+
+            window.CaptureSize(760, 900);
+            await SettleAsync(900);
+            failed += await ShotAsync(window, folder, "30-ar-home-narrow", () => window.CaptureNavigate("home"));
+            failed += await ShotAsync(window, folder, "31-ar-app-narrow",
+                () => window.CaptureOpenApp("project-archiver"), 2800);
+
+            Localization.Set(HubLanguage.English);
+            window.CaptureSize(1440, 960);
+            await SettleAsync(600);
+
 
         }
         catch (Exception ex)

@@ -93,6 +93,9 @@ public static class Localization
         {
             ApplyNode(root);
             NameButtons(root);
+            // The Arabic interface wears its own typeface, put on here so a page load and a
+            // language switch both end up with it, and taken off again for English.
+            ArabicType.Apply(root);
         }
         catch (Exception ex)
         {
