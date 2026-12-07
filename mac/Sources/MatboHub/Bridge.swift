@@ -35,6 +35,14 @@ final class Bridge: NSObject, WKScriptMessageHandler {
             } else {
                 self.push(["id": id, "result": data ?? NSNull()])
             }
+            // The motion switch is the shell's to apply: the page keeps its own state, and one
+            // class on the root is what turns the shared animations off.
+            if method == "settings:get", let d = data as? [String: Any], let on = d["animation"] as? Bool {
+                self.setMotion(on)
+            }
+            if method == "settings:set", let on = args["animation"] as? Bool {
+                self.setMotion(on)
+            }
         }
     }
 
@@ -69,6 +77,15 @@ final class Bridge: NSObject, WKScriptMessageHandler {
             push("catalog:rows", ["rows": engine.rowsV1()])
         default:
             push(event, data)
+        }
+    }
+
+    /// The page's own class, the same one it sets for a preview with motion=off.
+    private func setMotion(_ on: Bool) {
+        guard let web = web else { return }
+        DispatchQueue.main.async {
+            web.evaluateJavaScript("document.documentElement.classList.toggle('no-motion', \(!on));",
+                                   completionHandler: nil)
         }
     }
 

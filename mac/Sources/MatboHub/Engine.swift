@@ -130,6 +130,8 @@ final class Engine {
             installFlow(appId: args["id"] as? String, done: done)
         case "catalog:refresh":
             refresh { _, error in done(["rows": self.rowsV1()], error) }
+        case "report:send":
+            report(appId: args["id"] as? String, done: done)
         case "shell:metrics":
             done(["version": hubVersion, "titlebarInset": 0], nil)
         default:

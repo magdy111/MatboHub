@@ -29,6 +29,9 @@ final class WebHost: NSObject {
 
         web = WKWebView(frame: .zero, configuration: config)
         web.setValue(false, forKey: "drawsBackground")
+        // Layer-backed so the page is composited by the GPU, the same path the Windows shell
+        // uses, rather than redrawn by the CPU.
+        web.wantsLayer = true
         web.allowsBackForwardNavigationGestures = false
         web.allowsMagnification = false
         if #available(macOS 12.0, *) { web.underPageBackgroundColor = .clear }
