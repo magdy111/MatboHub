@@ -1,0 +1,10 @@
+{
+  "name": "MatboHub UI",
+  "version": "0.1.0",
+  "bridge": "hub.bridge.v1",
+  "entry": "index.html",
+  "log": {
+    "contract": "hub.log.v1",
+    "doc": "../docs/log-contract.md"
+  }
+}

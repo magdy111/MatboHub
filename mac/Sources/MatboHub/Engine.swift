@@ -21,6 +21,7 @@ final class Engine {
     private var releasesByRepo: [String: [[String: Any]]] = [:]
     private var latestRelease: [String: [String: Any]] = [:]
     private var cancelled: Set<String> = []
+    private var installAfterDownload: Set<String> = []
     private var timer: Timer?
     private let apiBase = "https://api.github.com/repos/"
 
@@ -113,8 +114,90 @@ final class Engine {
             report(appId: args["id"] as? String, done: done)
         case "hardware.get":
             done(hardware(), nil)
+
+        // The shared UI's contract, hub.bridge.v1: the same three calls the Windows shell
+        // answers, so one Updates page and one progress strip work on both platforms.
+        case "catalog:rows":
+            done(["rows": rowsV1()], nil)
+        case "settings:get":
+            done(["palette": settings()["palette"] as Any, "lang": settings()["lang"] as Any,
+                  "animation": settings()["animate"] as Any, "accent": defaults.string(forKey: "accent") ?? ""], nil)
+        case "settings:set":
+            saveSettings(args); done(true, nil)
+        case "transfer:list":
+            done(["transfers": []], nil)
+        case "app:install":
+            installFlow(appId: args["id"] as? String, done: done)
+        case "catalog:refresh":
+            refresh { _, error in done(["rows": self.rowsV1()], error) }
+        case "shell:metrics":
+            done(["version": hubVersion, "titlebarInset": 0], nil)
         default:
             done(nil, "Unknown command: \(cmd)")
+        }
+    }
+
+    // MARK: the shared UI's rows and the Update press
+
+    /// One row per app, in the shape ui/js/pages reads. Nothing is invented: a version is the
+    /// one the release carries, and "installed" is what the bundle on disk says about itself.
+    func rowsV1() -> [[String: Any]] {
+        return apps.map { app in
+            let id = app["id"] as? String ?? ""
+            let name = app["name"] as? String ?? id
+            let installed = app["inst"] as? String ?? ""
+            let latest = app["latest"] as? String ?? ""
+            return [
+                "id": id,
+                "title": name,
+                "subtitle": app["desc"] as? String ?? "",
+                "icon": "img/\(id)-256.png",
+                "card": "img/\(id)-card.png",
+                "hero": "img/\(id)-hero.png",
+                "version": latest,
+                "installed": installed,
+                "update": app["update"] as? Bool ?? false,
+                "size": app["size"] as? String ?? "",
+                "category": app["category"] as? String ?? "",
+                "notes": app["notes"] as? String ?? "",
+                "notesAr": app["notesAr"] as? String ?? "",
+                "canInstall": !latest.isEmpty
+            ]
+        }
+    }
+
+    /// Press Update: transfer first when nothing is on disk yet, then install, then the rows
+    /// are pushed again so the card loses its Update pill. One line comes back either way.
+    func installFlow(appId id: String?, done: @escaping (Any?, String?) -> Void) {
+        guard let id = id, appIndex(id) != nil else { done(nil, "Unknown app"); return }
+        let begin: () -> Void = { [weak self] in
+            guard let self = self else { return }
+            if self.archives[id] != nil {
+                self.startInstall(id: id)
+                done(true, nil)
+                return
+            }
+            self.installAfterDownload.insert(id)
+            self.download(appId: id) { _, error in
+                if let error = error {
+                    self.installAfterDownload.remove(id)
+                    done(nil, error)
+                } else {
+                    done(true, nil)
+                }
+            }
+        }
+        if latestRelease[id] == nil {
+            refresh { [weak self] _, _ in
+                guard let self = self else { return }
+                if self.latestRelease[id] == nil {
+                    done(nil, "There is no Mac download for this app yet.")
+                } else {
+                    begin()
+                }
+            }
+        } else {
+            begin()
         }
     }
 
@@ -395,6 +478,7 @@ final class Engine {
             self.archives[id] = file
             self.log("download finished \(id) \(version)")
             self.emit("download.done", ["id": id, "version": version])
+            if self.installAfterDownload.remove(id) != nil { self.startInstall(id: id) }
         })
         done(true, nil)
     }
@@ -411,12 +495,19 @@ final class Engine {
     // MARK: install, rollback, remove
 
     private func install(appId: String?, done: @escaping (Any?, String?) -> Void) {
-        guard let id = appId, let index = appIndex(id) else { done(nil, "Unknown app"); return }
-        guard let archive = archives[id] else { done(nil, "Download it first."); return }
+        guard let id = appId, appIndex(id) != nil else { done(nil, "Unknown app"); return }
+        guard archives[id] != nil else { done(nil, "Download it first."); return }
+        done(true, nil)
+        startInstall(id: id)
+    }
+
+    /// The install itself, after the archive is on disk.
+    private func startInstall(id: String) {
+        guard let index = appIndex(id) else { return }
+        guard let archive = archives[id] else { return }
         let appName = (apps[index]["name"] as? String) ?? id
         let version = apps[index]["latest"] as? String ?? ""
         let isHub = (id == "matbo-hub")
-        done(true, nil)
 
         DispatchQueue.global(qos: .userInitiated).async {
             do {

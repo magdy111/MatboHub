@@ -1,0 +1,206 @@
+import { invoke, on, platform } from './bridge.js';
+import { rows, settings as readSettings, transfers } from './data.js';
+import * as i18n from './i18n.js';
+import { icon } from './icons.js';
+import { paintTransfer } from './components/card.js';
+
+import * as home from './pages/home.js';
+import * as apps from './pages/apps.js';
+import * as updates from './pages/updates.js';
+import * as themes from './pages/themes.js';
+import * as detail from './pages/detail.js';
+import * as settings from './pages/settings.js';
+
+const NAV = [
+  { id: 'home', key: 'nav_home', icon: 'home' },
+  { id: 'apps', key: 'nav_apps', icon: 'grid' },
+  { id: 'updates', key: 'nav_updates', icon: 'download' },
+  { id: 'themes', key: 'nav_themes', icon: 'palette' }
+];
+
+const PAGES = { home, apps, updates, themes, detail, settings };
+
+const state = {
+  route: 'home',
+  app: null,
+  query: '',
+  rows: [],
+  settings: { palette: 'matbo', lang: 'en', animation: true },
+  version: ''
+};
+
+const page = document.getElementById('page');
+
+function navRow(item, active, badge) {
+  const on = item.id === active ? ' on' : '';
+  const b = badge ? `<span class="badge">${badge}</span>` : '';
+  return `<div class="row${on}" data-nav="${item.id}">${icon(item.icon, 15)}<span>${i18n.t(item.key)}</span>${b}</div>`;
+}
+
+function paintSidebar() {
+  const active = state.route === 'detail' ? 'apps' : state.route;
+  const pending = state.rows.filter(r => r.update).length;
+  const badge = pending ? String(pending) : '';
+
+  document.getElementById('sidebar').innerHTML = `
+    <div class="nav">${NAV.map(n => navRow(n, active, n.id === 'updates' ? badge : '')).join('')}</div>
+    <div class="side-bottom">
+      ${navRow({ id: 'settings', key: 'nav_settings', icon: 'sliders' }, active)}
+      <div class="side-sep"></div>
+      <div class="row" data-lang="${state.settings.lang === 'ar' ? 'en' : 'ar'}">
+        ${icon('globe', 15)}<span>${i18n.t('other_lang')}</span>
+      </div>
+    </div>`;
+}
+
+function paintToolbar() {
+  document.getElementById('tb-left').textContent = 'MatboHub';
+  document.getElementById('search-icon').innerHTML = icon('search', 13);
+  document.getElementById('q').placeholder = i18n.t('search');
+  document.getElementById('checked').textContent = i18n.t('checked');
+  document.getElementById('more').innerHTML = icon('ellipsis', 14);
+}
+
+function paint() {
+  const root = document.documentElement;
+  root.dataset.palette = state.settings.palette ?? 'matbo';
+  if (state.settings.accent) root.style.setProperty('--accent', state.settings.accent);
+  else root.style.removeProperty('--accent');
+
+  const rtl = state.settings.lang === 'ar';
+  root.lang = rtl ? 'ar' : 'en';
+  root.dir = rtl ? 'rtl' : 'ltr';
+  root.classList.toggle('ar', rtl);
+  root.classList.toggle('platform-mac', platform === 'mac');
+
+  paintSidebar();
+  paintToolbar();
+
+  const view = PAGES[state.route] ?? home;
+  // The content is wrapped so the arrival animation has something of its own to move: the
+  // scroll box stays where it is and only what is inside it comes in.
+  page.innerHTML = `<div class="page-inner">${view.render(state)}</div>`;
+  page.scrollTop = 0;
+}
+
+function go(route, appId = null) {
+  state.route = route;
+  state.app = appId;
+  history.replaceState(null, '', appId ? `#${route}/${appId}` : `#${route}`);
+  paint();
+}
+
+async function save(patch) {
+  state.settings = { ...state.settings, ...patch };
+  try { await invoke('settings:set', patch); } catch { /* no shell */ }
+  paint();
+}
+
+document.addEventListener('click', async (event) => {
+  const target = event.target.closest(
+    '[data-nav],[data-app],[data-open],[data-install],[data-palette-choice],[data-accent-choice],[data-lang],[data-action]');
+  if (!target) return;
+
+  if (target.dataset.paletteChoice) return void save({ palette: target.dataset.paletteChoice });
+  if (target.dataset.accentChoice) return void save({ accent: target.dataset.accentChoice });
+  if (target.dataset.lang) {
+    await i18n.load(target.dataset.lang);
+    return void save({ lang: target.dataset.lang });
+  }
+  if (target.dataset.install) {
+    event.stopPropagation();
+    try { await invoke('app:install', { id: target.dataset.install }); }
+    catch (error) { note(error.message); }
+    return;
+  }
+  if (target.dataset.open) {
+    event.stopPropagation();
+    return void go('detail', target.dataset.open);
+  }
+  if (target.dataset.nav) return void go(target.dataset.nav);
+  if (target.dataset.app) return void go('detail', target.dataset.app);
+  if (target.dataset.action === 'check') {
+    note(i18n.t('checking'));
+    try { await invoke('catalog:refresh'); } catch { /* no shell */ }
+    return;
+  }
+  if (target.dataset.action === 'update-all') {
+    // One at a time: two installs at once would fight over the same pointer.
+    for (const row of state.rows.filter(r => r.update && r.canInstall !== false)) {
+      try { await invoke('app:install', { id: row.id }); }
+      catch (error) { note(error.message); break; }
+    }
+    return;
+  }
+});
+
+/* One line, said once, for something that did not work. */
+function note(text) {
+  let el = document.querySelector('.toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'toast';
+    document.body.append(el);
+  }
+  el.textContent = text;
+  el.classList.add('on');
+  clearTimeout(note.timer);
+  note.timer = setTimeout(() => el.classList.remove('on'), 4200);
+}
+
+document.getElementById('q').addEventListener('input', (event) => {
+  state.query = event.target.value.trim().toLowerCase();
+  if (state.route !== 'apps') go('apps');
+  else paint();
+});
+
+on('transfer:progress', (transfer) => paintTransfer(transfer.id, transfer));
+
+// The shell answers a check or a finished install with the rows it now believes, so the page
+// is redrawn from that rather than from a guess about what changed.
+on('catalog:rows', (data) => {
+  if (!Array.isArray(data?.rows) || !data.rows.length) return;
+  state.rows = data.rows;
+  paint();
+});
+
+on('update:started', (data) => {
+  const row = state.rows.find(r => r.id === data?.id);
+  note(`${i18n.t('installing')} ${row?.title ?? data?.id ?? ''} ${data?.version ?? ''}`.trim());
+});
+
+on('update:result', (data) => {
+  if (data?.ok) note(i18n.t('installed_ok'));
+  else if (data?.cancelled) note(i18n.t('cancelled'));
+  else note(`${i18n.t('install_failed')}${data?.message ? ': ' + data.message : ''}`);
+});
+
+(async function boot() {
+  state.settings = await readSettings();
+
+  // A preview can ask for a language or a palette in the URL, which is how a render of the
+  // Arabic page or the light palette is taken without a shell to change the setting.
+  const asked = new URLSearchParams(location.search);
+  if (asked.get('motion') === 'off') document.documentElement.classList.add('no-motion');
+  if (asked.get('lang')) state.settings.lang = asked.get('lang');
+  if (asked.get('palette')) state.settings.palette = asked.get('palette');
+
+  await i18n.load(state.settings.lang);
+  state.rows = await rows();
+
+  try {
+    const metrics = await invoke('shell:metrics');
+    state.version = metrics.version ?? '';
+    document.documentElement.style.setProperty('--titlebar-inset', `${metrics.titlebarInset ?? 0}px`);
+  } catch { /* no shell */ }
+
+  const [route, appId] = location.hash.replace(/^#/, '').split('/');
+  if (route && PAGES[route]) {
+    state.route = route;
+    state.app = appId || null;
+  }
+
+  paint();
+
+  for (const transfer of await transfers()) paintTransfer(transfer.id, transfer);
+})();

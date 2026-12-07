@@ -19,6 +19,11 @@ final class WebHost: NSObject {
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(handler, forURLScheme: scheme)
         config.userContentController.add(bridge, name: "hub")
+        // The shared UI asks the document which platform it is on before any script of its own
+        // runs, and the Mac shell answers here rather than in the page.
+        let platform = WKUserScript(source: "document.documentElement.classList.add('platform-mac');",
+                                    injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        config.userContentController.addUserScript(platform)
         config.preferences.setValue(true, forKey: "developerExtrasEnabled")
         config.mediaTypesRequiringUserActionForPlayback = []
 

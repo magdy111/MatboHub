@@ -1,0 +1,46 @@
+import { t } from '../i18n.js';
+import { icon } from '../icons.js';
+
+/* One card, exactly as the mockup draws it: artwork on top, the app's own strip under it,
+   and one pill that says what pressing it does. */
+export function card(a, index = 0) {
+  const act = a.update
+    ? `<span class="pill up" data-install="${a.id}">${t('update')}</span>`
+    : `<span class="pill op" data-open="${a.id}">${icon('arrowUpRight', 12)} ${t('open')}</span>`;
+
+  const ver = a.update
+    ? `<span class="ltr">${a.installed} \u2192 ${a.version}</span>`
+    : `<span class="ltr">${a.version}</span><span>· ${t('uptodate')}</span>`;
+
+  return `<div class="card reveal" style="--i:${index}" data-app="${a.id}">
+    <div class="art" style="background-image:url(${a.card})"><div class="veil"></div>
+      <div class="cprog" data-prog="${a.id}" hidden><div class="cbar"><div class="cin"></div></div><div class="ctxt"></div></div>
+    </div>
+    <div class="strip"><img src="${a.icon}" alt="" />
+      <div><div class="nm">${a.title}</div><div class="ver">${ver}</div></div>
+      <div class="act">${act}</div>
+    </div>
+  </div>`;
+}
+
+export function grid(list) {
+  return `<div class="grid2">${list.map((a, i) => card(a, i)).join('')}</div>`;
+}
+
+/* A running transfer, drawn from the same numbers on the card and nowhere else. */
+export function paintTransfer(id, transfer) {
+  const line = `${transfer.percent}% · ${transfer.moved} of ${transfer.total} · ${transfer.rate}/s`;
+
+  const holder = document.querySelector(`[data-prog="${id}"]`);
+  if (holder) {
+    holder.hidden = false;
+    holder.querySelector('.cin').style.width = `${transfer.percent}%`;
+    holder.querySelector('.ctxt').textContent = line;
+  }
+
+  // The app page draws the same transfer as a bar with a line of text under it.
+  const bar = document.querySelector(`[data-prog-in="${id}"]`);
+  if (bar) bar.style.width = `${transfer.percent}%`;
+  const text = document.querySelector(`[data-prog-text="${id}"]`);
+  if (text) text.textContent = line;
+}
