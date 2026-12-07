@@ -278,7 +278,13 @@ public sealed partial class ThemesPage : Page
         spec.Accent = PaletteMath.ToHex(chosen.Accent);
         spec.AccentInk = chosen.Ink;
         spec.Id = Palette.IsLight ? ThemeStore.Light : ThemeStore.Dark;
-        ThemeStore.Choose(SettingsStore.Load(), spec.Id, "", "");
+        // The colour is remembered, not just drawn: this page is the fallback the shared UI
+        // never reaches, and a pick here that is gone on the next launch is the same bug the
+        // web page already avoids. Picking a colour also switches it on, as it does there.
+        var settings = SettingsStore.Load();
+        settings.Accent = hex;
+        settings.AccentOn = true;
+        ThemeStore.Choose(settings, spec.Id, "", "");
         App.Main?.ApplyTheme(spec);
     }
 
