@@ -52,6 +52,14 @@ public sealed class HubSettings
     /// as soon as an app exists on the machine.</summary>
     public bool FirstRunHintSeen { get; set; }
 
+    /// <summary>
+    /// The page he chose: "dark", "light", or "tint:&lt;app&gt;:light". The colour it was made from
+    /// is kept beside it, so a tint survives a launch without a network.
+    /// </summary>
+    public string Theme { get; set; } = "dark";
+    public string ThemeSeed { get; set; } = "";
+    public string ThemeApp { get; set; } = "";
+
     /// <summary>The window comes back the size it was left, on the screen it opens on.</summary>
     public int WindowWidth { get; set; } = 1120;
     public int WindowHeight { get; set; } = 740;

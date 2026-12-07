@@ -65,6 +65,15 @@
                                            HorizontalAlignment="Center" />
                             </StackPanel>
                         </Button>
+                        <Button x:Name="ThemesNav" Tag="themes" Click="Nav_Click" Background="Transparent"
+                                BorderThickness="0" Padding="0" Height="72" HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center">
+                            <StackPanel Spacing="5">
+                                <FontIcon x:Name="ThemesIcon" Glyph="&#xE790;" FontSize="26" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="ThemesLabel" Tag="loc:nav.themes" Text="Themes" FontSize="13"
+                                           HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                         <Button x:Name="BuilderNav" Tag="builder" Click="Nav_Click" Background="Transparent"
                                 BorderThickness="0" Padding="0" Height="72" HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Center">

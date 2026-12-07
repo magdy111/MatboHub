@@ -88,9 +88,9 @@ internal static class UpdateRow
         // dark ink on it, so the one action that matters looks the same on every surface.
         if (row.HasUpdate || (row.CanInstall && string.IsNullOrEmpty(row.InstalledVersion)))
         {
-            action.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF));
-            action.Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x1B, 0x1B, 0x1B));
-            action.BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF));
+            action.Background = new SolidColorBrush(Palette.ButtonFace);
+            action.Foreground = new SolidColorBrush(Palette.ButtonInk);
+            action.BorderBrush = new SolidColorBrush(Palette.ButtonFace);
         }
 
         var captured = row;

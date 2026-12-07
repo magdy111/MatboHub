@@ -51,11 +51,44 @@ public static class IconColours
         return colour;
     }
 
-    private static async Task<byte[]?> BytesAsync(AppRow row)
+    private static async Task<byte[]?> BytesAsync(AppRow row) => await BytesAsync(row.IconUrl);
+
+    private static async Task<byte[]?> BytesAsync(string? address)
     {
-        if (string.IsNullOrWhiteSpace(row.IconUrl)) return null;
-        if (!Uri.TryCreate(row.IconUrl, UriKind.Absolute, out var uri)) return null;
+        if (string.IsNullOrWhiteSpace(address)) return null;
+        if (!Uri.TryCreate(address, UriKind.Absolute, out var uri)) return null;
         return await Http.GetByteArrayAsync(uri);
+    }
+
+    /// <summary>
+    /// The colour of the app's card picture. The card is what a page is tinted from, because it is
+    /// the picture he actually sees; the icon is only used where there is no card.
+    /// </summary>
+    public static async Task<Color?> OfCardAsync(AppRow row)
+    {
+        var key = row.Id + "|card|" + row.CardUrl;
+        lock (Cache)
+        {
+            if (Cache.TryGetValue(key, out var known)) return known;
+        }
+
+        Color? colour = null;
+        try
+        {
+            var bytes = await BytesAsync(row.CardUrl);
+            if (bytes is not null && bytes.Length > 0) colour = await AverageAsync(bytes);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Theme: the colour of {row.Id}'s card could not be read ({ex.Message})");
+        }
+
+        lock (Cache)
+        {
+            Cache[key] = colour;
+        }
+
+        return colour;
     }
 
     private static async Task<Color?> AverageAsync(byte[] bytes)
