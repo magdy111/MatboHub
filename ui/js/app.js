@@ -1,4 +1,4 @@
-import { invoke, on, platform } from './bridge.js';
+import { invoke, on, notify, platform } from './bridge.js';
 import { rows, facts, settings as readSettings, transfers } from './data.js';
 import * as i18n from './i18n.js';
 import { icon } from './icons.js';
@@ -89,6 +89,10 @@ function paint() {
   // each row, then each card in turn. The order is the page's own reading order, so nothing
   // has to be numbered by hand in every page.
   revealed = noMotion ? 0 : reveal(page.firstElementChild);
+
+  // The shell takes a picture of this page for a release, and it needs to know when the page has
+  // drawn rather than guess with a timer. One word, after the content is in place.
+  notify('ui:painted', { route: state.route });
 }
 
 /* Numbers what arrives, in the order it is read: each block, and each card inside a row.

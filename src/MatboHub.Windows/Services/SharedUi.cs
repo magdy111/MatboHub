@@ -124,6 +124,14 @@ public static class SharedUi
         return IsUp;
     }
 
+    /// <summary>
+    /// Set while a picture is being taken. The page says when it has drawn its content, and the
+    /// picture waits for that word instead of a stopwatch: a slow runner draws late, and a timer
+    /// then photographs an empty shell - which is exactly what happened, nine blank pages, while
+    /// the run reported "0 page(s) failed".
+    /// </summary>
+    private static TaskCompletionSource<bool>? _painted;
+
     /// <summary>True once the web view has loaded the shared UI and is drawing it.</summary>
     public static bool IsUp => _ready && _web?.CoreWebView2 is not null;
 
@@ -138,6 +146,8 @@ public static class SharedUi
         if (core is null) return false;
 
         var landed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var painted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _painted = painted;
         void OnDone(object? sender, CoreWebView2NavigationCompletedEventArgs args) => landed.TrySetResult(args.IsSuccess);
 
         core.NavigationCompleted += OnDone;
@@ -159,9 +169,19 @@ public static class SharedUi
                 return false;
             }
 
-            // The page's own work: fonts, the art, the reveal. A picture taken mid-reveal would
-            // be a picture of an animation.
-            await Task.Delay(1400);
+            // The page's own work: fonts, the art, the rows and cards. A picture taken before
+            // that is a picture of the shell. The page says when it has drawn; if the word never
+            // comes the picture is a failure, not a blank file that reports success.
+            await Task.WhenAny(painted.Task, Task.Delay(12000));
+            if (!painted.Task.IsCompletedSuccessfully)
+            {
+                Log.Warn($"Capture: {relative} never said it had drawn");
+                return false;
+            }
+
+            // The word is said when the content is in the DOM; this lets the compositor put it
+            // on the screen before the picture is taken.
+            await Task.Delay(350);
 
             using var buffer = new InMemoryRandomAccessStream();
             await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, buffer);
@@ -183,6 +203,7 @@ public static class SharedUi
         finally
         {
             core.NavigationCompleted -= OnDone;
+            _painted = null;
         }
     }
 
@@ -238,6 +259,13 @@ public static class SharedUi
         catch { return; }
 
         if (message is null) return;
+
+        // A page saying it has drawn is not asking for anything, so it carries no id.
+        if (message["event"]?.GetValue<string>() == "ui:painted")
+        {
+            _painted?.TrySetResult(true);
+            return;
+        }
 
         var id = message["id"]?.GetValue<string>();
         var method = message["method"]?.GetValue<string>() ?? "";
