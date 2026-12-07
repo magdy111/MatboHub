@@ -82,6 +82,19 @@ final class Bridge: NSObject, WKScriptMessageHandler {
                 "total": bytesText(total),
                 "rate": bytesText(rate)
             ])
+        case "install.progress":
+            // The same strip, in its install phase. The percent is the install's own, and the
+            // byte fields are written the way the Windows shell writes them when there are no
+            // bytes to count, so the line reads the same on both platforms.
+            let d = data as? [String: Any] ?? [:]
+            push("transfer:progress", [
+                "id": d["id"] as? String ?? "",
+                "percent": Int((number(d["pct"])).rounded()),
+                "moved": bytesText(0),
+                "total": bytesText(0),
+                "rate": bytesText(0),
+                "stage": d["stage"] as? String ?? ""
+            ])
         case "install.done":
             let d = data as? [String: Any] ?? [:]
             push("update:result", ["ok": true, "id": d["id"] as? String ?? ""])

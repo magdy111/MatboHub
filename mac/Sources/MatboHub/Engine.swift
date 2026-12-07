@@ -636,9 +636,19 @@ final class Engine {
             do {
                 _ = try self.installer.install(archive: archive, appName: appName, newVersion: version) { pct, stage in
                     self.emit("install.progress", ["id": id, "pct": pct * 100, "stage": stage])
+                    // The strip keeps its place through the install: the transfer entry stays,
+                    // with the stage named and no byte counts, which is what the Windows shell
+                    // sends in the same phase.
+                    let live: [String: Any] = ["id": id, "title": appName,
+                                               "percent": Int((pct * 100).rounded()),
+                                               "moved": self.sizeText(0), "total": self.sizeText(0),
+                                               "rate": self.sizeText(0),
+                                               "stage": stage, "running": true]
+                    DispatchQueue.main.async { self.transfers[id] = live }
                 }
                 DispatchQueue.main.async {
                     self.archives[id] = nil
+                    self.transfers[id] = nil
                     self.probeInstalled()
                     self.log("installed \(appName) \(version)")
                     self.emit("install.done", ["id": id, "version": version, "restart": isHub])
@@ -647,6 +657,7 @@ final class Engine {
                 }
             } catch {
                 self.log("install failed \(appName): \(error.localizedDescription)")
+                DispatchQueue.main.async { self.transfers[id] = nil }
                 AutoReport.failure(kind: "install", appId: id,
                                    detail: "install failed for \(appName) \(version): \(error.localizedDescription)",
                                    hub: self.hubVersion)
