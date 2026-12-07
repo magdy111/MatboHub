@@ -147,8 +147,11 @@ public static class SharedUi
             // same-document move: no NavigationCompleted is raised for it, so the wait below
             // would time out on a page that had already drawn, and five pages of every release
             // came out as copies of the first one.
-            var separator = relative.Contains('?') ? '&' : '?';
-            core.Navigate($"https://{Host}/{relative}{separator}n={++_captures}");
+            var hashAt = relative.IndexOf('#');
+            var path = hashAt < 0 ? relative : relative[..hashAt];
+            var hash = hashAt < 0 ? "" : relative[hashAt..];
+            var separator = path.Contains('?') ? '&' : '?';
+            core.Navigate($"https://{Host}/{path}{separator}n={++_captures}{hash}");
             await Task.WhenAny(landed.Task, Task.Delay(15000));
             if (!landed.Task.IsCompletedSuccessfully || !landed.Task.Result)
             {
@@ -223,7 +226,12 @@ public static class SharedUi
         return unit == 0 ? $"{value:0} {units[unit]}" : $"{value:0.#} {units[unit]}";
     }
 
-    private static async void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
+    private static void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
+        // Everything the page says is handled on a task of its own: an exception escaping an
+        // async void handler stops the process, and a page must never be able to do that.
+        => _ = HandleAsync(args);
+
+    private static async Task HandleAsync(CoreWebView2WebMessageReceivedEventArgs args)
     {
         JsonObject? message;
         try { message = JsonNode.Parse(args.WebMessageAsJson) as JsonObject; }

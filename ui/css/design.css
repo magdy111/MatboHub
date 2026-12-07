@@ -230,3 +230,8 @@ html,body{width:auto;height:100%;overflow:hidden;background:var(--content)}
 .rlist ul{margin:0;padding-inline-start:16px;font-size:12px;color:var(--text2);line-height:1.7}
 .rfoot{display:flex;align-items:center;gap:8px;margin-top:10px}
 .rfoot .rmeta{margin-inline-end:auto;font-size:11.5px;color:var(--text3)}
+
+/* Support: the one thing a person does when something is wrong, next to what it carries. */
+.support{display:flex;align-items:center;gap:14px;border-radius:12px;background:var(--fill);padding:11px 13px}
+.support .stxt{font-size:12px;line-height:1.55;color:var(--text2)}
+.support .btn{margin-inline-start:auto;flex:0 0 auto}
