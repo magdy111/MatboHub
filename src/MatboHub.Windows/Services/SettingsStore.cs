@@ -58,6 +58,15 @@ public sealed class HubSettings
     /// </summary>
     public string Theme { get; set; } = "dark";
     public string ThemeSeed { get; set; } = "";
+
+    /// <summary>The accent he picked, "#RRGGBB". Empty means the palette's own accent.</summary>
+    public string Accent { get; set; } = "";
+
+    /// <summary>Whether the chosen accent is used at all. Off leaves the palette's own colour.</summary>
+    public bool AccentOn { get; set; } = true;
+
+    /// <summary>How large the shared UI is drawn: 1 is 100%. One of the sizes the settings page offers.</summary>
+    public double Zoom { get; set; } = 1.0;
     public string ThemeApp { get; set; } = "";
 
     /// <summary>The window comes back the size it was left, on the screen it opens on.</summary>

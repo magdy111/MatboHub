@@ -14,6 +14,8 @@ export const PALETTES = [
 
 export const ACCENTS = ['#C8703D', '#4C8DFF', '#3AAE7A', '#D9538A', '#8B6BE0', '#A9B0BC', '#D9503F'];
 
+const toggle = (on) => `<div class="tog${on ? ' on' : ''}"><div class="kn"></div></div>`;
+
 function tile(p, current) {
   const fg = p.light ? 'rgba(0,0,0,.35)' : 'rgba(255,255,255,.32)';
   const now = p.key === current ? `<span class="now">${icon('check', 11)} ${t('current')}</span>` : '';
@@ -33,6 +35,7 @@ function tile(p, current) {
 
 export function render(state) {
   const current = state.settings.palette ?? 'matbo';
+  const accentOn = state.settings.accentOn !== false;
   const accent = state.settings.accent ?? ACCENTS[0];
 
   const accents = ACCENTS.map(c =>
@@ -42,8 +45,8 @@ export function render(state) {
   <div class="page-title">${t('themes_title')}</div>
   <div class="page-sub">${t('themes_sub')}</div>
   <div class="tgrid">${PALETTES.map(p => tile(p, current)).join('')}</div>
-  <div class="accents"><span class="lab">${t('accent')}</span>${accents}
-    <span class="right">${t('accent_toggle')}<div class="tog on"><div class="kn"></div></div></span>
+  <div class="accents${accentOn ? '' : ' off'}"><span class="lab">${t('accent')}</span>${accents}
+    <span class="right">${t('accent_toggle')}<div data-action="toggle-accent">${toggle(accentOn)}</div></span>
   </div>
   <div class="pvwrap"><div class="pvlabel">${t('preview')}</div>
     <div class="pv">

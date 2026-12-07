@@ -1095,6 +1095,20 @@ public sealed partial class MainWindow : Window
     /// Put a page in force while the window is open: paint the shell with it and rebuild the page
     /// that is showing, because a page reads the palette once while it builds.
     /// </summary>
+    /// <summary>
+    /// The frame and the title bar follow a palette picked in the shared UI. The XAML pages are
+    /// hidden while the web view is up, so this paints what is still native without rebuilding
+    /// the page tree behind the web view.
+    /// </summary>
+    public void ApplyThemeChrome(ThemeSpec spec)
+    {
+        Palette.Use(spec);
+        RootGrid.RequestedTheme = spec.Light ? ElementTheme.Light : ElementTheme.Dark;
+        RootGrid.Background = new SolidColorBrush(Palette.Bg);
+        TryExtendTitleBar();
+        ThemeStore.Publish(spec);
+    }
+
     public void ApplyTheme(ThemeSpec spec)
     {
         Palette.Use(spec);

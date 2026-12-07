@@ -102,6 +102,9 @@ public static class SharedUi
                 }
 
                 _ready = true;
+                // The size he chose is applied once the page is there: set before the first
+                // navigation the engine can reset it, set here it stays for every page.
+                SetZoom(SettingsStore.Load().Zoom);
                 Up.TrySetResult(true);
                 Post(new JsonObject
                 {
@@ -154,6 +157,30 @@ public static class SharedUi
 
     /// <summary>True once the web view has loaded the shared UI and is drawing it.</summary>
     public static bool IsUp => _ready && _web?.CoreWebView2 is not null;
+
+    /// <summary>The smallest and largest interface size the settings page offers, so a hand-edited
+    /// settings file cannot make the Hub unreadable.</summary>
+    public static double ClampZoom(double factor) =>
+        double.IsNaN(factor) || factor < 0.8 ? 0.8 : factor > 1.5 ? 1.5 : Math.Round(factor, 2);
+
+    /// <summary>
+    /// The interface size, applied to the page the shell is showing. The page asks for it through
+    /// settings and this is the only place that touches the web view, so the size survives a
+    /// restart by being in settings rather than in the view.
+    /// </summary>
+    public static void SetZoom(double factor)
+    {
+        try
+        {
+            if (_web is null) return;
+            _web.ZoomFactor = ClampZoom(factor);
+            Log.Info($"UI zoom: {ClampZoom(factor):0.##}");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"UI zoom could not be applied ({ex.Message})");
+        }
+    }
 
     /// <summary>
     /// A picture of one page of the shared UI, taken from the web view itself. This is what the
@@ -424,18 +451,41 @@ public static class SharedUi
                     ["theme"] = settings.Theme,
                     ["lang"] = settings.Language,
                     ["animation"] = settings.HubAnimation,
-                    ["autoReport"] = settings.AutoReport
+                    ["autoReport"] = settings.AutoReport,
+                    ["accent"] = settings.Accent,
+                    ["accentOn"] = settings.AccentOn,
+                    ["zoom"] = settings.Zoom
                 };
             }
 
             case "settings:set":
             {
                 var settings = SettingsStore.Load();
-                if ((p["palette"] ?? p["theme"])?.GetValue<string>() is { Length: > 0 } theme) settings.Theme = theme;
+                var look = false;
+                if ((p["palette"] ?? p["theme"])?.GetValue<string>() is { Length: > 0 } theme) { settings.Theme = theme; look = true; }
+                if (p["accent"] is JsonNode accent) { settings.Accent = accent.GetValue<string>() ?? ""; look = true; }
+                if (p["accentOn"] is JsonNode accentOn) { settings.AccentOn = accentOn.GetValue<bool>(); look = true; }
                 if (p["lang"]?.GetValue<string>() is { Length: > 0 } lang) settings.Language = lang;
                 if (p["animation"] is JsonNode animation) settings.HubAnimation = animation.GetValue<bool>();
                 if (p["autoReport"] is JsonNode autoReport) settings.AutoReport = autoReport.GetValue<bool>();
+
+                var zoom = false;
+                if (p["zoom"] is JsonNode zoomNode &&
+                    double.TryParse(zoomNode.ToString(), System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out var zoomValue))
+                {
+                    settings.Zoom = ClampZoom(zoomValue);
+                    zoom = true;
+                }
+
                 SettingsStore.Save(settings);
+
+                // The page has already painted itself. The frame, the title bar and anything the
+                // XAML side draws follow the same choice from here, and the interface size is
+                // handed to the web view in the same breath.
+                if (look) App.Main?.ApplyThemeChrome(ThemeStore.Resolve(settings));
+                if (zoom) SetZoom(settings.Zoom);
+
                 return new JsonObject { ["saved"] = true };
             }
 

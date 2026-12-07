@@ -16,21 +16,67 @@ public static class ThemeStore
     public const string Dark = "dark";
     public const string Light = "light";
 
+    /// <summary>
+    /// The shared UI's six palettes, by the name the page sends. The frame, the title bar and
+    /// anything the XAML side still draws are painted with these, so a palette picked on the
+    /// Themes page is the same colour everywhere in the window instead of falling back to dark.
+    /// </summary>
+    private static readonly Dictionary<string, (string Bg, string Card, string Accent, bool Light)> Palettes = new()
+    {
+        ["matbo"] = ("#202020", "#262626", "#C8703D", false),
+        ["midnight"] = ("#101827", "#18223A", "#5B8CFF", false),
+        ["graphite"] = ("#232326", "#2C2C31", "#A9B0BC", false),
+        ["amber"] = ("#211A12", "#2C2317", "#E0A33E", false),
+        ["ink"] = ("#0D1416", "#142023", "#38B2A3", false),
+        ["paper"] = ("#F4F1EC", "#FFFFFF", "#B4622F", true)
+    };
+
     public static ThemeSpec Resolve(HubSettings settings)
     {
         var id = settings.Theme ?? "";
-        if (string.IsNullOrWhiteSpace(id) || id == Dark) return ThemeSpec.Dark;
-        if (id == Light) return ThemeSpec.LightDefault;
+        if (string.IsNullOrWhiteSpace(id) || id == Dark) return WithAccent(ThemeSpec.Dark, settings);
+        if (id == Light) return WithAccent(ThemeSpec.LightDefault, settings);
 
         if (id.StartsWith("tint:", StringComparison.Ordinal))
         {
             var light = id.EndsWith(":light", StringComparison.Ordinal);
             var seed = PaletteMath.Parse(settings.ThemeSeed);
             var fallback = light ? ThemeSpec.LightDefault : ThemeSpec.Dark;
-            return PaletteMath.TintOrFallback(seed, light, fallback);
+            return WithAccent(PaletteMath.TintOrFallback(seed, light, fallback), settings);
         }
 
-        return ThemeSpec.Dark;
+        if (Palettes.TryGetValue(id, out var palette))
+        {
+            var spec = palette.Light ? ThemeSpec.LightDefault.Clone() : ThemeSpec.Dark.Clone();
+            spec.Id = id;
+            spec.Light = palette.Light;
+            spec.Bg = palette.Bg;
+            spec.Card = palette.Card;
+            var own = PaletteMath.AccentAndInk(PaletteMath.Parse(palette.Accent), PaletteMath.Parse(palette.Bg), palette.Light);
+            spec.Accent = PaletteMath.ToHex(own.Accent);
+            spec.AccentInk = own.Ink;
+            return WithAccent(spec, settings);
+        }
+
+        return WithAccent(ThemeSpec.Dark, settings);
+    }
+
+    /// <summary>
+    /// The accent he picked, when he has one and it is switched on. Off, or nothing chosen,
+    /// leaves the palette's own accent, which is what the page shows in the same state.
+    /// </summary>
+    private static ThemeSpec WithAccent(ThemeSpec spec, HubSettings settings)
+    {
+        if (!settings.AccentOn) return spec;
+
+        var hex = settings.Accent ?? "";
+        if (string.IsNullOrWhiteSpace(hex)) return spec;
+
+        var chosen = PaletteMath.AccentAndInk(PaletteMath.Parse(hex), PaletteMath.Parse(spec.Bg), spec.Light);
+        var copy = spec.Clone();
+        copy.Accent = PaletteMath.ToHex(chosen.Accent);
+        copy.AccentInk = chosen.Ink;
+        return copy;
     }
 
     public static void Apply(HubSettings settings) => Palette.Use(Resolve(settings));

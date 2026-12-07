@@ -1,6 +1,6 @@
 {
   "accent": "Accent",
-  "accent_toggle": "Take each app's colour from its artwork",
+  "accent_toggle": "Use the accent colour",
   "anim": "Animate the Hub",
   "anim_hint": "The intro, the reveals, the cards under the pointer. Off means everything happens at once.",
   "apps_word": "apps",
@@ -146,5 +146,7 @@
   "err_no_mac_asset": "that release has no Mac download yet",
   "err_bad_release": "that release is not shaped the way the Hub expects",
   "err_not_installed": "that app is not in Applications, so there is nothing to remove",
-  "err_download_failed": "the download did not finish"
+  "err_download_failed": "the download did not finish",
+  "zoom_label": "Interface size",
+  "zoom_hint": "How large the Hub is drawn, from 80% to 125%. The choice is remembered."
 }

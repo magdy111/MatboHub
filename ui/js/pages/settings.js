@@ -32,6 +32,9 @@ export function render(state) {
   <div class="gt">${t('g_look')}</div>
   <div class="sgroup">
     ${row(t('themes_row'), '', `<span class="select" data-nav="themes">${t('palette_' + (s.palette ?? 'matbo'))} ${icon('chevR', 11, 'mirror')}</span>`)}
+    ${row(t('zoom_label'), t('zoom_hint'),
+      `<div class="seg">${[0.8, 0.9, 1, 1.1, 1.25].map(z =>
+        `<div class="s${Math.abs((Number(s.zoom) || 1) - z) < 0.001 ? ' on' : ''}" data-zoom="${z}">${Math.round(z * 100)}%</div>`).join('')}</div>`)}
     ${row(t('anim'), t('anim_hint'), `<div data-action="toggle-animation">${toggle(s.animation !== false)}</div>`)}
     ${row(t('follow_sys'), '', toggle(s.followSystem !== false))}
   </div>

@@ -165,7 +165,9 @@ async function runMenuItem(act) {
 function paint() {
   const root = document.documentElement;
   root.dataset.palette = state.settings.palette ?? 'matbo';
-  if (state.settings.accent) root.style.setProperty('--accent', state.settings.accent);
+  // The accent he picked is his, and it is used only while its switch is on. Off, the palette's
+  // own accent is what every page already has in its stylesheet.
+  if (state.settings.accentOn !== false && state.settings.accent) root.style.setProperty('--accent', state.settings.accent);
   else root.style.removeProperty('--accent');
 
   const rtl = state.settings.lang === 'ar';
@@ -263,7 +265,7 @@ async function save(patch) {
 
 document.addEventListener('click', async (event) => {
   const target = event.target.closest(
-    '[data-nav],[data-app],[data-open],[data-install],[data-palette-choice],[data-accent-choice],[data-lang],[data-action],[data-hero],[data-menu],[data-menu-act]');
+    '[data-nav],[data-app],[data-open],[data-install],[data-palette-choice],[data-accent-choice],[data-lang],[data-action],[data-hero],[data-menu],[data-menu-act],[data-zoom]');
   if (!target) return;
 
   if (target.dataset.menu) {
@@ -280,7 +282,9 @@ document.addEventListener('click', async (event) => {
     return void transition(paint);
   }
   if (target.dataset.paletteChoice) return void save({ palette: target.dataset.paletteChoice });
-  if (target.dataset.accentChoice) return void save({ accent: target.dataset.accentChoice });
+  // Picking a colour is a request to see it: the switch comes on with the pick.
+  if (target.dataset.accentChoice) return void save({ accent: target.dataset.accentChoice, accentOn: true });
+  if (target.dataset.zoom) return void save({ zoom: Number(target.dataset.zoom) });
   if (target.dataset.lang) {
     await i18n.load(target.dataset.lang);
     return void save({ lang: target.dataset.lang });
@@ -312,6 +316,9 @@ document.addEventListener('click', async (event) => {
   }
   if (target.dataset.action === 'toggle-report') {
     return void save({ autoReport: state.settings.autoReport === false });
+  }
+  if (target.dataset.action === 'toggle-accent') {
+    return void save({ accentOn: state.settings.accentOn === false });
   }
   if (target.dataset.action === 'report') {
     // Nothing is sent until the person has seen what is inside: the report is built, listed
