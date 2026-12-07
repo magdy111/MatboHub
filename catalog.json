@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T21:10:43.027Z",
+  "generated": "2026-12-07T05:41:10.246Z",
   "apps": [
     {
       "id": "appshub",
@@ -41,31 +41,31 @@
     },
     {
       "id": "matbo-hub",
-      "version": "0.1.55",
-      "tag": "matbo-hub-v0.1.55",
+      "version": "0.1.56",
+      "tag": "matbo-hub-v0.1.56",
       "platforms": [
         "windows-x64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.1.55.zip",
-          "size": 12392026,
-          "sha256": "e958e6f1563471e4329f42b2010b5d5d292cec8014ec9c7b2e0df4554ada9a6b",
-          "setup": "MatboHub-Setup-0.1.55.exe",
-          "setupSize": 9487171,
-          "setupSha256": "52f60553401b4b7cec7f1327562291497dd7e50b05e843235f08503021aecc7a"
+          "asset": "matbohub-win-x64-0.1.56.zip",
+          "size": 12392554,
+          "sha256": "256035937e799203dbc88ab76695ebabfaf1515a68bb7bb7ad48835902f42366",
+          "setup": "MatboHub-Setup-0.1.56.exe",
+          "setupSize": 9505111,
+          "setupSha256": "df54b15ba42531c87ee9d0e7057428fca233a61df2b5fb6ce6dc54aab3d8a5f7"
         }
       },
-      "asset": "matbohub-win-x64-0.1.55.zip",
-      "size": 12392026,
-      "sha256": "e958e6f1563471e4329f42b2010b5d5d292cec8014ec9c7b2e0df4554ada9a6b",
+      "asset": "matbohub-win-x64-0.1.56.zip",
+      "size": 12392554,
+      "sha256": "256035937e799203dbc88ab76695ebabfaf1515a68bb7bb7ad48835902f42366",
       "publicAsset": "",
       "publicSize": 0,
       "publicSha256": "",
       "prerelease": false,
-      "published": "2026-12-06T21:10:40Z",
-      "notes": "- A card no longer appears as an empty shape while its picture is on its way. The app's letter is on the card from the moment it is drawn, on the same neutral field, and the art replaces it as soon as it arrives.\n- This also covers a picture that is missing or cannot be reached: the card keeps its tile and its name instead of going blank.\n- A card whose name has not arrived yet shows the app's id in the band rather than an empty line.",
-      "notesAr": "- لم تعد البطاقة تظهر شكلًا فارغًا أثناء وصول صورتها. يظهر حرف التطبيق على البطاقة من لحظة رسمها على الحقل المحايد نفسه، وتحل الصورة محله بمجرد وصولها.\n- يشمل ذلك صورة مفقودة أو تعذّر الوصول إليها: تحتفظ البطاقة ببلاطتها واسمها بدل أن تفرغ.\n- البطاقة التي لم يصل اسمها بعد تُظهر معرّف التطبيق في الشريط بدل سطر فارغ.",
+      "published": "2026-12-07T05:41:07Z",
+      "notes": "- The billboard on Home is taller, with an arrow on each side that steps back or forward and wraps at both ends.\n- The dots are back, centred under the billboard. Each dot jumps to its slide, the current slide's dot is brighter and wider, and a screen reader says which slide a dot leads to and which one is showing.\n- The dots and the arrows follow the language: in Arabic the panel mirrors and the arrow glyphs swap sides with it.",
+      "notesAr": "- صار البانر في الرئيسية أطول، وعلى كل جانب سهم ينتقل للخلف أو للأمام ويلتف عند الطرفين.\n- عادت النقاط، في وسط أسفل البانر. كل نقطة تنقلك إلى شريحتها، ونقطة الشريحة الحالية أفتح وأعرض، وقارئ الشاشة يقول إلى أي شريحة تنقل النقطة وأيها معروضة.\n- تتبع النقاط والأسهم اتجاه اللغة: في العربية ينعكس اللوح وتتبادل الأسهم مواضعها معه.",
       "screenshots": [],
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png",
       "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-card.png",
