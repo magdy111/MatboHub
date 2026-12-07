@@ -13,16 +13,35 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
-# The UI sits next to this script when the Mac sources are on their own (mac/ui), and one
-# level up when they sit beside the shared ui/ folder. Either layout builds the same app.
-if [ -d "$DIR/ui" ]; then UI_DIR="$DIR/ui"; else UI_DIR="$DIR/../ui"; fi
-VERSION="$(tr -d '[:space:]' < "$DIR/VERSION" 2>/dev/null || tr -d '[:space:]' < "$DIR/../VERSION" 2>/dev/null || echo 0.0.0)"
+UI_DIR="$DIR/../ui"
+# mac/VERSION is the one the workflow writes and the one this build stamps; the root VERSION
+# is still read when a checkout keeps it there.
+VERSION="$(tr -d '[:space:]' < "$DIR/VERSION" 2>/dev/null || true)"
+if [ -z "$VERSION" ]; then
+  VERSION="$(tr -d '[:space:]' < "$DIR/../VERSION" 2>/dev/null || true)"
+fi
 [ -n "$VERSION" ] || VERSION="0.0.0"
 NAME="MatboHub"
 BUILD="$DIR/build"
 APP="$BUILD/$NAME.app"
 LOG="$BUILD/build-log.txt"
 mkdir -p "$BUILD"
+
+# The report key comes from the environment, never from this repository, which is public.
+# The file it lives in ships empty; this puts the key in for the length of one build and puts
+# the empty one back afterwards. With no key the build still works: the app logs and keeps a
+# copy of a report on disk, and only the upload is skipped.
+KEY_FILE="$DIR/Sources/MatboHub/ReportKey.swift"
+KEY_BACKUP="$(mktemp)"
+cp "$KEY_FILE" "$KEY_BACKUP"
+restore_key() { cp "$KEY_BACKUP" "$KEY_FILE"; rm -f "$KEY_BACKUP"; }
+trap restore_key EXIT
+if [ -n "${MATBOHUB_REPORT_KEY:-}" ]; then
+  printf 'import Foundation\n\nenum ReportKey {\n    static let value = "%s"\n}\n' "$MATBOHUB_REPORT_KEY" > "$KEY_FILE"
+  echo "== report key: present for this build (kept out of the repository)"
+else
+  echo "== report key: none in the environment, reports stay on disk and are not uploaded"
+fi
 
 echo "== 1/6 Checking for Swift"
 if ! command -v swift >/dev/null 2>&1; then
@@ -75,7 +94,7 @@ echo "   $APP  (version $VERSION)"
 du -sh "$APP" | awk '{print "   size: "$1}'
 
 if [ "${1:-}" = "--dist" ]; then
-  DIST="$(cd "$DIR/.." && pwd)/dist"
+  DIST="$DIR/../dist"
   BASE="MatboHub-$VERSION-mac"
   rm -rf "$DIST"; mkdir -p "$DIST"
 

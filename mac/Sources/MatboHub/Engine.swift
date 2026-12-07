@@ -21,7 +21,6 @@ final class Engine {
     private var releasesByRepo: [String: [[String: Any]]] = [:]
     private var latestRelease: [String: [String: Any]] = [:]
     private var cancelled: Set<String> = []
-    private var logLines: [String] = []
     private var timer: Timer?
     private let apiBase = "https://api.github.com/repos/"
 
@@ -31,6 +30,8 @@ final class Engine {
         probeInstalled()
         log("engine started, hub \(hubVersion), \(apps.count) apps in the catalog")
         startTimer()
+        // Anything that failed last time and could not go then goes now, once.
+        DispatchQueue.global(qos: .utility).async { AutoReport.drain(hub: self.hubVersion) }
     }
 
     var hubVersion: String {
@@ -432,6 +433,9 @@ final class Engine {
                 }
             } catch {
                 self.log("install failed \(appName): \(error.localizedDescription)")
+                AutoReport.failure(kind: "install", appId: id,
+                                   detail: "install failed for \(appName) \(version): \(error.localizedDescription)",
+                                   hub: self.hubVersion)
                 self.emit("install.failed", ["id": id, "message": error.localizedDescription])
             }
         }
@@ -462,6 +466,9 @@ final class Engine {
                 }
             } catch {
                 self.log("rollback failed \(appName): \(error.localizedDescription)")
+                AutoReport.failure(kind: "install", appId: id,
+                                   detail: "rollback failed for \(appName): \(error.localizedDescription)",
+                                   hub: self.hubVersion)
                 self.emit("install.failed", ["id": id, "message": error.localizedDescription])
             }
         }
@@ -488,35 +495,25 @@ final class Engine {
 
     // MARK: reports
 
+    /// The button: the copy stays on disk, and the same report goes to the logs worker the
+    /// Windows shell posts to. One log, one route, the same fields on both platforms.
     private func report(appId: String?, done: @escaping (Any?, String?) -> Void) {
-        let name = appId ?? "matbohub"
-        do {
-            let url = try installer.writeReport(appName: name, hardware: hardware(), log: logLines.joined(separator: "\n"))
-            log("report written \(url.lastPathComponent)")
-            if let issue = issueURL(name: name, body: reportBody(name: name)) {
-                NSWorkspace.shared.open(issue)
+        let id = appId ?? "matbo-hub"
+        let app = apps.first(where: { ($0["id"] as? String) == id })
+        let name = (app?["name"] as? String) ?? "MatboHub"
+        let version = (app?["installed"] as? String) ?? (id == "matbo-hub" ? hubVersion : "not installed")
+        let onDisk = (app?["installed"] as? String) ?? ""
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            let outcome = LogReport.send(appName: name, appId: id, appVersion: version, hub: self.hubVersion,
+                                         kind: "report", detail: "Report from \(name) \(version)",
+                                         onDisk: onDisk, keepCopy: true)
+            DispatchQueue.main.async {
+                self.log("report for \(name): \(outcome.ok ? "sent \(outcome.message)" : outcome.message)")
+                done(["path": outcome.path, "sent": outcome.ok, "number": outcome.number,
+                      "url": outcome.issueURL, "message": outcome.message], nil)
             }
-            done(["path": url.path], nil)
-        } catch {
-            done(nil, "The report could not be written: \(error.localizedDescription)")
         }
-    }
-
-    private func reportBody(name: String) -> String {
-        var text = "**What happened**\n\n\n\n**What the Hub knows**\n\n"
-        for (key, value) in hardware().sorted(by: { $0.key < $1.key }) {
-            text += "- \(key): \(value)\n"
-        }
-        let tail = logLines.suffix(40).joined(separator: "\n")
-        text += "\n**Last 40 lines of the log**\n\n```\n\(tail)\n```\n"
-        return String(text.prefix(4000))
-    }
-
-    private func issueURL(name: String, body: String) -> URL? {
-        var parts = URLComponents(string: "https://github.com/magdy111/MatboHub/issues/new")
-        parts?.queryItems = [URLQueryItem(name: "title", value: "MatboHub report: \(name)"),
-                             URLQueryItem(name: "body", value: body)]
-        return parts?.url
     }
 
     // MARK: hardware
@@ -545,9 +542,9 @@ final class Engine {
 
     private func emit(_ event: String, _ data: Any) { onEmit?(event, data) }
 
+    /// One log, the contract's format, the file a report is built from.
     private func log(_ line: String) {
-        logLines.append("[\(Date())] \(line)")
-        if logLines.count > 300 { logLines.removeFirst(logLines.count - 300) }
+        Log.info(line)
         NSLog("MatboHub: \(line)")
     }
 }

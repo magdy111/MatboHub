@@ -131,9 +131,9 @@ final class Installer {
     func uninstall(appName: String) throws -> URL {
         let target = destinationFolder().appendingPathComponent(appName + ".app")
         guard fm.fileExists(atPath: target.path) else { throw HubError.notInstalled }
-        var trashed: URL?
+        var trashed: NSURL?
         try fm.trashItem(at: target, resultingItemURL: &trashed)
-        return trashed ?? target
+        return (trashed as URL?) ?? target
     }
 
     /// The version of the bundle that is actually in place, read from its own Info.plist.
