@@ -28,6 +28,8 @@ public static class SharedUi
     private static WebView2? _web;
     private static Window? _window;
     private static bool _ready;
+    private static readonly TaskCompletionSource<bool> Up =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>The folder holding the shared UI, or null when this build did not ship one.</summary>
     public static string? Folder
@@ -77,6 +79,7 @@ public static class SharedUi
                 }
 
                 _ready = true;
+                Up.TrySetResult(true);
                 Post(new JsonObject
                 {
                     ["event"] = "shell:hello",
@@ -99,9 +102,23 @@ public static class SharedUi
             // No WebView2 runtime, or a profile that cannot be created: the XAML UI stays,
             // and the reason is in the log rather than in a window that will not open.
             Log.Error("Could not start the shared UI", ex);
+            Up.TrySetResult(false);
             _web = null;
             return false;
         }
+    }
+
+    /// <summary>
+    /// Waits for the shared UI to finish loading. A caller that has to decide something the
+    /// moment the window exists - the capture pass, which photographs whichever UI is up -
+    /// cannot look at <see cref="IsUp"/> before the web view has had its first navigation.
+    /// </summary>
+    public static async Task<bool> WaitUpAsync(int seconds)
+    {
+        if (IsUp) return true;
+        if (!Available) return false;
+        await Task.WhenAny(Up.Task, Task.Delay(TimeSpan.FromSeconds(seconds)));
+        return IsUp;
     }
 
     /// <summary>True once the web view has loaded the shared UI and is drawing it.</summary>

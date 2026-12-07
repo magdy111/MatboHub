@@ -62,6 +62,12 @@ public static class CaptureMode
             Directory.CreateDirectory(folder);
             Log.Info($"Capture: writing the pages to {folder}");
 
+            // The window exists before the web view has finished loading, so this waits for
+            // the shared UI rather than deciding on the first instant of the window's life.
+            // Without the wait the pass photographs the XAML tree that has just been hidden,
+            // and every page comes out as one flat colour.
+            if (SharedUi.Available) await SharedUi.WaitUpAsync(25);
+
             // With the shared UI the pages live in the web view, so the pass photographs the
             // web view instead of the XAML tree. A page that cannot be drawn fails the run
             // here rather than shipping a build nobody has looked at.
