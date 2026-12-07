@@ -172,8 +172,11 @@ public static class SharedUi
     {
         try
         {
-            if (_web is null) return;
-            _web.ZoomFactor = ClampZoom(factor);
+            // The zoom lives on the controller, not on the control: the control is the XAML
+            // surface, the controller is the browser engine under it.
+            var controller = _web?.CoreWebView2?.Controller;
+            if (controller is null) return;
+            controller.ZoomFactor = ClampZoom(factor);
             Log.Info($"UI zoom: {ClampZoom(factor):0.##}");
         }
         catch (Exception ex)
