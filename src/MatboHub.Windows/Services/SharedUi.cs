@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using MatboHub.Models;
 using Microsoft.Web.WebView2.Core;
 using Windows.Storage.Streams;
 
@@ -225,7 +226,9 @@ public static class SharedUi
 
         var id = message["id"]?.GetValue<string>();
         var method = message["method"]?.GetValue<string>() ?? "";
-        var parameters = message["params"] as JsonObject ?? new JsonObject();
+        // The UI sends `args`; the shell used to read `params`. Both are read so the two
+        // sides never have to be released in lockstep.
+        var parameters = message["params"] as JsonObject ?? message["args"] as JsonObject ?? new JsonObject();
 
         if (id is null) return;
 
@@ -249,6 +252,7 @@ public static class SharedUi
                 return new JsonObject
                 {
                     ["platform"] = "windows",
+                    ["version"] = LogReport.HubVersionText(),
                     ["titlebarInset"] = 0,
                     ["minimumWidth"] = 1100,
                     ["minimumHeight"] = 760
@@ -286,10 +290,18 @@ public static class SharedUi
             }
 
             case "app:install":
-                // The install path still runs through the XAML app page, which owns the
-                // release lookup and the elevation handshake. The shared UI reports it
-                // rather than pretending to install.
-                throw new InvalidOperationException("installing from the shared UI is not wired yet");
+            {
+                // The button in the page installs for real: the same transfer and the same
+                // elevation handshake the XAML app page used, so there is one install path and
+                // one progress strip, whichever surface started it.
+                var id = p["id"]?.GetValue<string>() ?? "";
+                return StartInstall(id);
+            }
+
+            case "catalog:refresh":
+                // "Check again" and the page that lists updates both land here.
+                StartCheck();
+                return new JsonObject { ["started"] = true };
 
             case "window:minimize":
                 if (_window?.AppWindow?.Presenter is Microsoft.UI.Windowing.OverlappedPresenter min) min.Minimize();
@@ -310,6 +322,82 @@ public static class SharedUi
             default:
                 throw new InvalidOperationException($"unknown method {method}");
         }
+    }
+
+    /// <summary>
+    /// Starts an install and answers at once, so the page is not left waiting on a download.
+    /// Everything after that is reported as events: the transfer's own progress, then the
+    /// result. A failure is reported rather than thrown, because the person is looking at a
+    /// button they pressed, not at a console.
+    /// </summary>
+    private static JsonObject StartInstall(string id)
+    {
+        var entry = AppRegistry.All.FirstOrDefault(e => string.Equals(e.Id, id, StringComparison.OrdinalIgnoreCase))
+                    ?? throw new InvalidOperationException($"no app called {id}");
+
+        var release = ReleasesClient.CachedFor(entry, App.Updates.Channel)?.Release;
+        var asset = release?.AppAsset(entry.Id);
+        if (release is null || asset is null)
+            throw new InvalidOperationException("no release to install for " + id);
+
+        Log.Info($"Shared UI: install {id} {release.Version}");
+
+        _ = Task.Run(async () =>
+        {
+            Post(new JsonObject
+            {
+                ["event"] = "update:started",
+                ["data"] = new JsonObject { ["id"] = id, ["version"] = release.Version }
+            });
+
+            InstallOutcome outcome;
+            try
+            {
+                outcome = await InstallFlow.RunAsync(entry, release, asset);
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"Shared UI: install {id} {release.Version} failed", ex);
+                outcome = new InstallOutcome { Message = ex.Message };
+            }
+
+            Post(new JsonObject
+            {
+                ["event"] = "update:result",
+                ["data"] = new JsonObject
+                {
+                    ["id"] = id,
+                    ["version"] = release.Version,
+                    ["ok"] = outcome.Ok,
+                    ["cancelled"] = outcome.Cancelled,
+                    ["message"] = outcome.Message
+                }
+            });
+
+            // The rows carry the installed version, so they are asked again before the page
+            // draws the card without its update pill.
+            Post(new JsonObject { ["event"] = "catalog:rows", ["data"] = new JsonObject { ["rows"] = Rows() } });
+        });
+
+        return new JsonObject { ["started"] = true, ["version"] = release.Version };
+    }
+
+    /// <summary>Asks GitHub for the releases again, then hands the page the new rows.</summary>
+    private static void StartCheck()
+    {
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await App.Updates.CheckAsync(force: true);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Shared UI: the update check failed", ex);
+            }
+
+            Post(new JsonObject { ["event"] = "catalog:rows", ["data"] = new JsonObject { ["rows"] = Rows() } });
+        });
     }
 
     private static JsonArray Rows()

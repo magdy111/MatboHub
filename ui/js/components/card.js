@@ -29,10 +29,18 @@ export function grid(list) {
 
 /* A running transfer, drawn from the same numbers on the card and nowhere else. */
 export function paintTransfer(id, transfer) {
+  const line = `${transfer.percent}% · ${transfer.moved} of ${transfer.total} · ${transfer.rate}/s`;
+
   const holder = document.querySelector(`[data-prog="${id}"]`);
-  if (!holder) return;
-  holder.hidden = false;
-  holder.querySelector('.cin').style.width = `${transfer.percent}%`;
-  holder.querySelector('.ctxt').textContent =
-    `${transfer.percent}% · ${transfer.moved} of ${transfer.total} · ${transfer.rate}/s`;
+  if (holder) {
+    holder.hidden = false;
+    holder.querySelector('.cin').style.width = `${transfer.percent}%`;
+    holder.querySelector('.ctxt').textContent = line;
+  }
+
+  // The app page draws the same transfer as a bar with a line of text under it.
+  const bar = document.querySelector(`[data-prog-in="${id}"]`);
+  if (bar) bar.style.width = `${transfer.percent}%`;
+  const text = document.querySelector(`[data-prog-text="${id}"]`);
+  if (text) text.textContent = line;
 }

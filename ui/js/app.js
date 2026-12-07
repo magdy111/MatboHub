@@ -120,7 +120,16 @@ document.addEventListener('click', async (event) => {
   if (target.dataset.nav) return void go(target.dataset.nav);
   if (target.dataset.app) return void go('detail', target.dataset.app);
   if (target.dataset.action === 'check') {
+    note(i18n.t('checking'));
     try { await invoke('catalog:refresh'); } catch { /* no shell */ }
+    return;
+  }
+  if (target.dataset.action === 'update-all') {
+    // One at a time: two installs at once would fight over the same pointer.
+    for (const row of state.rows.filter(r => r.update && r.canInstall !== false)) {
+      try { await invoke('app:install', { id: row.id }); }
+      catch (error) { note(error.message); break; }
+    }
     return;
   }
 });
@@ -146,6 +155,25 @@ document.getElementById('q').addEventListener('input', (event) => {
 });
 
 on('transfer:progress', (transfer) => paintTransfer(transfer.id, transfer));
+
+// The shell answers a check or a finished install with the rows it now believes, so the page
+// is redrawn from that rather than from a guess about what changed.
+on('catalog:rows', (data) => {
+  if (!Array.isArray(data?.rows) || !data.rows.length) return;
+  state.rows = data.rows;
+  paint();
+});
+
+on('update:started', (data) => {
+  const row = state.rows.find(r => r.id === data?.id);
+  note(`${i18n.t('installing')} ${row?.title ?? data?.id ?? ''} ${data?.version ?? ''}`.trim());
+});
+
+on('update:result', (data) => {
+  if (data?.ok) note(i18n.t('installed_ok'));
+  else if (data?.cancelled) note(i18n.t('cancelled'));
+  else note(`${i18n.t('install_failed')}${data?.message ? ': ' + data.message : ''}`);
+});
 
 (async function boot() {
   state.settings = await readSettings();
