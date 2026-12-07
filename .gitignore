@@ -11,3 +11,6 @@ installer/instructions.txt
 installer/instructions.rtf
 
 node_modules/
+
+# Dependencies are installed by npm ci in the release workflow, not kept in the repository.
+src/Teleport/node_modules/
