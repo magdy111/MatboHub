@@ -35,5 +35,14 @@ export function render(state) {
        <div class="s${s.lang === 'ar' ? ' on' : ''}" data-lang="ar">العربية</div></div>`)}
   </div>
 
+  <div class="gt">${t('g_reports')}</div>
+  <div class="sgroup">
+    ${row(t('auto_report'), t('auto_report_hint'),
+      `<div data-action="toggle-report">${toggle(s.autoReport !== false)}</div>`)}
+    ${row(t('report_includes'), t('report_note'),
+      `<span class="btn" data-action="report">${icon('doc', 13)} ${t('send_report')}</span>`)}
+  </div>
+  <div class="rpanel" id="rpanel" hidden></div>
+
   <div class="vline">${t('version_line')}</div>`;
 }

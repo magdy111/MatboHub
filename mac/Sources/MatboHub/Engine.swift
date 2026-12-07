@@ -121,7 +121,8 @@ final class Engine {
             done(["rows": rowsV1()], nil)
         case "settings:get":
             done(["palette": settings()["palette"] as Any, "lang": settings()["lang"] as Any,
-                  "animation": settings()["animate"] as Any, "accent": defaults.string(forKey: "accent") ?? ""], nil)
+                  "animation": settings()["animate"] as Any, "accent": defaults.string(forKey: "accent") ?? "",
+                  "autoReport": settings()["autoReport"] as Any], nil)
         case "settings:set":
             saveSettings(args); done(true, nil)
         case "transfer:list":
@@ -130,8 +131,20 @@ final class Engine {
             installFlow(appId: args["id"] as? String, done: done)
         case "catalog:refresh":
             refresh { _, error in done(["rows": self.rowsV1()], error) }
+        case "report:preview":
+            done(reportPreview(), nil)
         case "report:send":
             report(appId: args["id"] as? String, done: done)
+        // The traffic lights the page draws for the Windows shell.
+        case "window:minimise":
+            DispatchQueue.main.async { NSApp.keyWindow?.miniaturize(nil) }
+            done(true, nil)
+        case "window:maximise":
+            DispatchQueue.main.async { NSApp.keyWindow?.zoom(nil) }
+            done(true, nil)
+        case "window:close":
+            DispatchQueue.main.async { NSApp.keyWindow?.performClose(nil) }
+            done(true, nil)
         case "shell:metrics":
             done(["version": hubVersion, "titlebarInset": 0], nil)
         default:
@@ -588,6 +601,24 @@ final class Engine {
 
     // MARK: reports
 
+    /// What a report would carry, listed before anything is sent: the same summary and the
+    /// same log tail that would go, with their size, and what is deliberately left out.
+    private func reportPreview() -> [String: Any] {
+        let summary = LogReport.summary(appName: "MatboHub", appId: "matbo-hub", appVersion: hubVersion,
+                                        hub: hubVersion, onDisk: hubVersion, detail: "")
+        let log = Log.tail(maxChars: LogReport.maxLog)
+        let lines = log.isEmpty ? 0 : log.split(separator: "\n", omittingEmptySubsequences: false).count
+        let included: [String] = [
+            "This Mac: \(LogReport.osText())",
+            "Hub version: \(hubVersion)",
+            "Apps in the catalog: \(apps.count)",
+            "The last \(lines) lines of the log (\(log.count) characters)",
+            "Nothing else: no machine name, no account name, no file names, no project names"
+        ]
+        let text = summary + "\n\nLog:\n" + log
+        return ["included": included, "characters": text.count]
+    }
+
     /// The button: the copy stays on disk, and the same report goes to the logs worker the
     /// Windows shell posts to. One log, one route, the same fields on both platforms.
     private func report(appId: String?, done: @escaping (Any?, String?) -> Void) {
@@ -603,7 +634,7 @@ final class Engine {
                                          onDisk: onDisk, keepCopy: true)
             DispatchQueue.main.async {
                 self.log("report for \(name): \(outcome.ok ? "sent \(outcome.message)" : outcome.message)")
-                done(["path": outcome.path, "sent": outcome.ok, "number": outcome.number,
+                done(["path": outcome.path, "ok": outcome.ok, "sent": outcome.ok, "number": outcome.number,
                       "url": outcome.issueURL, "message": outcome.message], nil)
             }
         }

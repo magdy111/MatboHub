@@ -26,6 +26,7 @@ const state = {
   query: '',
   rows: [],
   settings: { palette: 'matbo', lang: 'en', animation: true },
+  facts: [],
   version: ''
 };
 
@@ -83,17 +84,31 @@ function paint() {
   page.scrollTop = 0;
 }
 
+/* A repaint that the browser is allowed to animate: the card art travels into the page,
+   the rest crossfades. A picture taken for a release asks for no motion, and then this is
+   just the repaint. */
+function transition(run) {
+  const root = document.documentElement;
+  if (root.classList.contains('no-motion') || typeof document.startViewTransition !== 'function') {
+    run();
+    return;
+  }
+  document.startViewTransition(run);
+}
+
 function go(route, appId = null) {
   state.route = route;
   state.app = appId;
   history.replaceState(null, '', appId ? `#${route}/${appId}` : `#${route}`);
-  paint();
+  transition(paint);
 }
 
 async function save(patch) {
   state.settings = { ...state.settings, ...patch };
   try { await invoke('settings:set', patch); } catch { /* no shell */ }
-  paint();
+  // A palette or a language changes the whole page, so the change is a crossfade rather
+  // than a flash of the new colours.
+  transition(paint);
 }
 
 document.addEventListener('click', async (event) => {
@@ -122,6 +137,49 @@ document.addEventListener('click', async (event) => {
   if (target.dataset.action === 'check') {
     note(i18n.t('checking'));
     try { await invoke('catalog:refresh'); } catch { /* no shell */ }
+    return;
+  }
+  if (target.dataset.action === 'toggle-report') {
+    return void save({ autoReport: state.settings.autoReport === false });
+  }
+  if (target.dataset.action === 'report') {
+    // Nothing is sent until the person has seen what is inside: the report is built, listed
+    // here, and only then is there a button that sends it.
+    const panel = document.getElementById('rpanel');
+    if (!panel) return;
+    panel.hidden = false;
+    panel.innerHTML = `<div class="rline">${i18n.t('report_note')}</div>`;
+    try {
+      const preview = await invoke('report:preview');
+      const lines = (preview?.included ?? []).map(l => `<li>${l}</li>`).join('');
+      panel.innerHTML = `
+        <div class="rlist"><ul>${lines}</ul></div>
+        <div class="rfoot">
+          <span class="rmeta">${(preview?.characters ?? 0).toLocaleString()} ${i18n.t('report_chars')}</span>
+          <span class="btn ghost" data-action="report-cancel">${i18n.t('back')}</span>
+          <span class="btn accent" data-action="report-send">${icon('arrowUpRight', 12)} ${i18n.t('send_report')}</span>
+        </div>`;
+    } catch (error) {
+      panel.innerHTML = `<div class="rline">${error.message}</div>`;
+    }
+    return;
+  }
+  if (target.dataset.action === 'report-cancel') {
+    const panel = document.getElementById('rpanel');
+    if (panel) { panel.hidden = true; panel.innerHTML = ''; }
+    return;
+  }
+  if (target.dataset.action === 'report-send') {
+    const panel = document.getElementById('rpanel');
+    try {
+      const answer = await invoke('report:send');
+      note(answer?.ok
+        ? `${i18n.t('report_sent')}${answer.number ? ' #' + answer.number : ''}`
+        : `${i18n.t('report_failed')}${answer?.message ? ': ' + answer.message : ''}`);
+    } catch (error) {
+      note(error.message);
+    }
+    if (panel) { panel.hidden = true; panel.innerHTML = ''; }
     return;
   }
   if (target.dataset.action === 'update-all') {
@@ -188,6 +246,9 @@ on('update:result', (data) => {
   await i18n.load(state.settings.lang);
   state.rows = await rows();
 
+  // The app page prints what machine the app runs on, from the same reader the report uses.
+  try { state.facts = (await invoke('shell:facts'))?.rows ?? []; } catch { state.facts = []; }
+
   try {
     const metrics = await invoke('shell:metrics');
     state.version = metrics.version ?? '';
@@ -201,6 +262,14 @@ on('update:result', (data) => {
   }
 
   paint();
+
+  // The launch: the window arrives the way the approved walkthrough opens, and is handed over
+  // to the page once it has settled so nothing stays blurred behind a later repaint.
+  const win = document.getElementById('win');
+  if (win && !document.documentElement.classList.contains('no-motion') && state.settings.animation !== false) {
+    win.classList.add('boot');
+    setTimeout(() => win.classList.remove('boot'), 1700);
+  }
 
   for (const transfer of await transfers()) paintTransfer(transfer.id, transfer);
 })();

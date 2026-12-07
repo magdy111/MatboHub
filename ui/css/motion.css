@@ -15,14 +15,22 @@
   --motion-stagger: 110ms;
   --motion-intro: 1500ms;
   --motion-press: 160ms;
-  --ghost-blur: 18px;
-  --ghost-scale: .28;
+  --ghost-blur: 24px;
+  --ghost-scale: .55;
   --ghost-scale-end: .9;
 }
 
 /* A picture has to be of the page, not of its first frame: a render can ask for the pages
    without motion, and every arrival then lands instantly. */
-.no-motion .page-inner, .no-motion .reveal, .no-motion .intro { animation: none !important; }
+.no-motion .page-inner, .no-motion .reveal, .no-motion .intro, .no-motion .boot { animation: none !important; }
+
+/* A picture is of a page that has landed, so nothing travels at all when motion is off. */
+.no-motion *, .no-motion *::before, .no-motion *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0ms !important;
+  transition-duration: 1ms !important;
+  transition-delay: 0ms !important;
+}
 
 @media (prefers-reduced-motion: reduce) {
   :root {
@@ -37,6 +45,17 @@
     --ghost-scale-end: 1;
   }
 }
+
+/* The launch: the whole window arrives, small and out of focus, and settles. Measured from
+   the approved walkthrough - it is still arriving a second in, and it settles at about 1.6s. */
+@keyframes window-in {
+  0%   { opacity: 0; filter: blur(var(--ghost-blur)); transform: scale(var(--ghost-scale)); }
+  12%  { opacity: 1; }
+  70%  { filter: blur(0); transform: scale(.93); }
+  100% { filter: blur(0); transform: scale(1); opacity: 1; }
+}
+
+.boot { animation: window-in var(--motion-intro) var(--ease) both; }
 
 /* A page arriving: the ghost. The blur closes as the size grows. */
 @keyframes page-in-ghost {
@@ -59,7 +78,29 @@
 .reveal { animation: reveal var(--motion-reveal) var(--ease) both; animation-delay: calc(var(--i, 0) * var(--motion-stagger)); }
 
 /* Nothing snaps into a new geometry: a reflow travels. */
-.card, .row, .hero, .chip, .bar { transition: transform var(--motion-page) var(--ease), width var(--motion-page) var(--ease), height var(--motion-page) var(--ease); }
+/* Press and hover: the button gives under the finger and comes back, nothing jumps. */
+.btn, .pill, .circ, .row, .card, .arrow, .dot, .chip {
+  transition: transform var(--motion-press) var(--ease),
+              background-color var(--motion-hover) var(--ease),
+              color var(--motion-hover) var(--ease),
+              opacity var(--motion-hover) var(--ease),
+              box-shadow var(--motion-hover) var(--ease);
+}
+
+.btn:active, .pill:active, .circ:active, .card:active, .row:active { transform: scale(.97); }
+.btn:hover, .pill:hover, .circ:hover, .arrow:hover { filter: brightness(1.08); }
+.row:hover { background: var(--fill); }
+.row.on:hover { background: var(--sel); }
+
+/* A card that becomes a page is one continuous morph, not a cut: the artwork keeps its
+   name across the two pages, so the browser moves it instead of drawing it twice. */
+::view-transition-group(*) { animation-duration: var(--motion-page); animation-timing-function: var(--ease); }
+
+/* A transfer that moves is a width that travels, not a width that jumps. */
+.card .cin, .prog .in { transition: width 320ms var(--ease); }
+
+/* The toast arrives with the page, and leaves the same way. */
+.toast { transition: opacity var(--motion-page) var(--ease), transform var(--motion-page) var(--ease); }
 
 /* The card that becomes the page, and the intro. */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--motion-page); }
@@ -73,3 +114,8 @@
   100% { opacity: 0; transform: scale(1.04); }
 }
 .intro { animation: intro var(--motion-intro) var(--ease) both; }
+
+/* Drawn on the GPU: a transform and an opacity are the two things the compositor can animate
+   without laying the page out again, so the things that move are the things it owns. */
+.page-inner, .card, .toast { will-change: transform, opacity; backface-visibility: hidden; }
+.content, .sidebar { transform: translateZ(0); }
