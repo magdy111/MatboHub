@@ -72,12 +72,15 @@ internal sealed class SampleFont
         {
             var node = queue.Dequeue();
 
+            // Only text that is wearing the system UI font is touched. An icon is a glyph from
+            // an icon font, and a code sample is a monospaced one: swapping those would empty
+            // the rail and the chevrons, which is a picture of a broken sample and not of a font.
             switch (node)
             {
-                case TextBlock text:
+                case TextBlock text when IsSystemText(text.FontFamily):
                     text.FontFamily = Pick(text.FontWeight);
                     break;
-                case Control control:
+                case Control control when IsSystemText(control.FontFamily):
                     control.FontFamily = Pick(control.FontWeight);
                     break;
             }
@@ -85,6 +88,13 @@ internal sealed class SampleFont
             var children = VisualTreeHelper.GetChildrenCount(node);
             for (var i = 0; i < children; i++) queue.Enqueue(VisualTreeHelper.GetChild(node, i));
         }
+    }
+
+    /// <summary>True for the font a control wears when nothing chose one: the system UI family.</summary>
+    private static bool IsSystemText(FontFamily? family)
+    {
+        var source = family?.Source ?? "";
+        return source.Length == 0 || source.StartsWith("Segoe UI", StringComparison.OrdinalIgnoreCase);
     }
 
     private FontFamily Pick(FontWeight weight) =>
