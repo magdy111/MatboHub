@@ -75,7 +75,10 @@ export function render(state) {
     .map(s => `<div class="s" style="background-image:url(${s})"></div>`).join('');
 
   const here = Boolean(a.installed);
-  const action = a.update || !here
+  const busy = state.installing === a.id;
+  const action = busy
+    ? `<button type="button" class="btn accent" disabled>${t('installing')}</button>`
+    : a.update || !here
     ? `<button type="button" class="btn accent" data-install="${a.id}">${t(a.update ? 'update' : 'install')}</button>`
     : `<button type="button" class="btn" data-open="${a.id}">${t('open')}</button>`;
 
@@ -120,7 +123,7 @@ export function render(state) {
 
   <div class="cols">
     <div>
-      <h3 class="h3">${t('whatsnew')}</h3>
+      <h3 class="h3">${t('whatsnew').replace('{v}', a.version ?? '')}</h3>
       ${notesHtml(notes)}
       ${shots ? `<h3 class="h3" style="margin-top:18px">${t('screenshots')}</h3><div class="shots">${shots}</div>` : ''}
       <h3 class="h3" style="margin-top:18px">${t('support')}</h3>

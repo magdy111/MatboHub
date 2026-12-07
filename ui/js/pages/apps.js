@@ -18,7 +18,7 @@ export function render(state) {
       <button type="button" class="btn accent" data-action="update-all"${updates.length ? '' : ' disabled'}>${t('update_all')}</button>
     </div>
   </div>
-  ${updates.length ? grid(updates) : `<div class="eline">${t('empty_no_updates')}</div>`}
+  ${updates.length ? grid(updates, state) : `<div class="eline">${t('empty_no_updates')}</div>`}
   <div class="shead"><h2>${t('sec_installed')}</h2><span class="meta">${installed.length} ${t('apps_word')}</span></div>
-  ${installed.length ? grid(installed) : `<div class="eline">${t('empty_no_apps')}</div>`}`;
+  ${installed.length ? grid(installed, state) : `<div class="eline">${t('empty_no_apps')}</div>`}`;
 }

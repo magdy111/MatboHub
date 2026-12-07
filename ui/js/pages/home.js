@@ -69,8 +69,8 @@ export function render(state) {
       <button type="button" class="btn accent" data-action="update-all">${t('update_all')}</button>
     </div>
   </div>
-  ${grid(updates)}
+  ${grid(updates, state)}
 
   <div class="shead"><h2>${t('sec_installed')}</h2><span class="meta">${installed.length} ${t('apps_word')}</span></div>
-  ${grid(installed)}`;
+  ${grid(installed, state)}`;
 }

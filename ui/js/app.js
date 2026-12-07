@@ -275,8 +275,16 @@ document.addEventListener('click', async (event) => {
   }
   if (target.dataset.install) {
     event.stopPropagation();
-    try { await invoke('app:install', { id: target.dataset.install }); }
-    catch (error) { note(error.message); }
+    const id = target.dataset.install;
+    if (state.installing === id) return;          // a second press while the first is running
+    state.installing = id;
+    paint();
+    try { await invoke('app:install', { id }); }
+    catch (error) {
+      note(error.message);
+      state.installing = null;
+      paint();
+    }
     return;
   }
   if (target.dataset.open) {
@@ -389,6 +397,7 @@ on('update:started', (data) => {
 });
 
 on('update:result', (data) => {
+  state.installing = null;
   if (data?.ok) note(i18n.t('installed_ok'));
   else if (data?.cancelled) note(i18n.t('cancelled'));
   else note(`${i18n.t('install_failed')}${data?.message ? ': ' + data.message : ''}`);

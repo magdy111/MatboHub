@@ -14,5 +14,5 @@ export function render(state) {
       <button type="button" class="btn accent" data-action="update-all"${updates.length ? '' : ' disabled'}>${t('update_all')}</button>
     </div>
   </div>
-  ${updates.length ? grid(updates) : `<div class="eline">${t('empty_no_updates')}</div>`}`;
+  ${updates.length ? grid(updates, state) : `<div class="eline">${t('empty_no_updates')}</div>`}`;
 }

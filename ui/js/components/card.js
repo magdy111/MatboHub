@@ -3,7 +3,22 @@ import { icon } from '../icons.js';
 
 /* One card, exactly as the mockup draws it: artwork on top, the app's own strip under it,
    and one pill that says what pressing it does. */
-export function card(a, index = 0) {
+export function card(a, index = 0, busy = false) {
+  // Between pressing Install and the first byte there is nothing to draw yet, and the pill used
+  // to stay pressable the whole time - a second press while the first was running. While it is
+  // busy the pill says so, is disabled, and the progress strip is on from the start.
+  if (busy) {
+    return `<div class="card reveal" style="--i:${index}" data-app="${a.id}">
+    <div class="art" style="background-image:url(${a.card})"><div class="veil"></div>
+      <div class="cprog" data-prog="${a.id}"><div class="cbar"><div class="cin"></div></div><div class="ctxt">${t('installing')}</div></div>
+    </div>
+    <div class="strip"><img src="${a.icon}" alt="" style="view-transition-name:art-${a.id}" />
+      <div><div class="nm">${a.title}</div><div class="ver"><span class="ltr">${a.version}</span></div></div>
+      <div class="act"><button type="button" class="pill up" disabled>${t('installing')}</button></div>
+    </div>
+  </div>`;
+  }
+
   const act = a.update
     ? `<button type="button" class="pill up" data-install="${a.id}">${t('update')}</button>`
     : `<button type="button" class="pill op" data-open="${a.id}">${icon('arrowUpRight', 12)} ${t('open')}</button>`;
@@ -23,8 +38,9 @@ export function card(a, index = 0) {
   </div>`;
 }
 
-export function grid(list) {
-  return `<div class="grid2">${list.map((a, i) => card(a, i)).join('')}</div>`;
+export function grid(list, state) {
+  const busy = state?.installing;
+  return `<div class="grid2">${list.map((a, i) => card(a, i, Boolean(busy) && busy === a.id)).join('')}</div>`;
 }
 
 /* A running transfer, drawn from the same numbers on the card and nowhere else. */
