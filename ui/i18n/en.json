@@ -78,6 +78,8 @@
   "settings_title": "Settings",
   "size": "Size",
   "stable": "Stable",
+  "support": "Support",
+  "support_note": "Something wrong? The report carries the log of every app and what this machine is. Nothing about your work, no file names, and nothing is sent until you press it.",
   "themes_row": "Themes",
   "themes_sub": "Six palettes for the whole Hub. Pick one and every page follows.",
   "themes_title": "Themes",

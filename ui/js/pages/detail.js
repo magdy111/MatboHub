@@ -74,6 +74,11 @@ export function render(state) {
       <h3 class="h3">${t('whatsnew')}</h3>
       <ul class="notes"><li>${notes}</li></ul>
       ${shots ? `<h3 class="h3" style="margin-top:18px">${t('screenshots')}</h3><div class="shots">${shots}</div>` : ''}
+      <h3 class="h3" style="margin-top:18px">${t('support')}</h3>
+      <div class="support">
+        <div class="stxt">${t('support_note')}</div>
+        <span class="btn" data-action="report">${icon('doc', 13)} ${t('send_report')}</span>
+      </div>
     </div>
     <div>
       <div class="side-card">

@@ -68,3 +68,19 @@ export async function transfers() {
     return [];
   }
 }
+
+/* The machine the app page prints under its version card. A browser has no machine to read,
+   so the preview shows the same sample rows the approved mockup draws - never a real one. */
+export async function facts() {
+  try {
+    const answer = await invoke('shell:facts');
+    if (Array.isArray(answer?.rows) && answer.rows.length) return answer.rows;
+  } catch { /* no shell */ }
+  return [
+    { k: 'os', v: '26.7.3 (25G85)' },
+    { k: 'machine', v: 'Mac Pro · Ryzen 5 3600' },
+    { k: 'memory', v: '16 GB' },
+    { k: 'graphics', v: 'RTX 3050 8 GB' },
+    { k: 'hub', v: '0.1.60 · Transfer 1.0.9' }
+  ];
+}
