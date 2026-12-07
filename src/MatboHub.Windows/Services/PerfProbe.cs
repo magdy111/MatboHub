@@ -15,10 +15,10 @@ namespace MatboHub.Services;
 /// frames that went over instead of averaging them away: a median of 16ms with forty frames at
 /// 90ms still stutters, and an average would hide exactly that.
 ///
-/// The budget is not assumed to be 60Hz. The display is asked for every mode it supports at the
-/// resolution it is already in, the highest rate among them is requested, and the budget comes
-/// from the rate actually in effect afterwards - read back, not from what was asked for. When
-/// the two differ that difference is the finding, so both are printed.
+/// The budget comes from the rate Windows is set to, read from the display's own current mode
+/// (the number the display settings page shows), not from a rate written into this file. The
+/// app never changes the display: it reads what the system is set to and measures against that,
+/// and the panel's highest offered rate is printed beside it as information only.
 ///
 /// Nothing here is estimated and nothing is sent anywhere. The numbers go to the log, to
 /// perf.txt in the data folder, and into the summary the settings page already copies, so they
@@ -46,16 +46,8 @@ public static class PerfProbe
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern bool EnumDisplaySettingsW(string? deviceName, int modeNum, ref DevMode devMode);
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern int ChangeDisplaySettingsExW(string? deviceName, ref DevMode devMode, IntPtr hwnd, uint flags, IntPtr param);
-
     /// <summary>Ask for the mode list instead of one mode.</summary>
     private const int EnumerateCurrent = -1;
-
-    /// <summary>Keep the choice, the way the display settings page does, so it is not undone on exit.</summary>
-    private const uint CdsUpdateRegistry = 0x01;
-
-    private const int DispChangeSuccessful = 0;
 
     /// <summary>Fields this app is allowed to speak about. The resolution is never one of them.</summary>
     private const uint DmBitsPerPel = 0x00040000;
@@ -78,55 +70,51 @@ public static class PerfProbe
     /// <summary>Two frames dropped in a row: the point where a scroll reads as a hitch.</summary>
     private static double Half => Budget * 2;
 
+    /// <summary>True when the rate came from the display Windows is set to, not from a fallback.</summary>
+    public static bool FromSystem { get; private set; }
+
     /// <summary>
-    /// Asks the panel for its highest rate, then reads back what it actually took.
-    ///
-    /// Only the rate is touched: the resolution, the bit depth and the position stay exactly as
-    /// they are, and a mode is only considered when it matches the resolution already in use. If
-    /// the request is refused the readback says so and the budget follows the readback, because
-    /// the frames are drawn at the rate that is real, not the one that was asked for.
+    /// Reads the rate the system is set to and uses it as the budget. Nothing is changed: the
+    /// resolution, the bit depth, the position and the rate all stay exactly as the user left
+    /// them. The highest rate the panel offers at that resolution is read as well, so a panel
+    /// that could run faster than it is set to says so in the line, but the measurement always
+    /// follows the system, because that is what the frames are actually drawn at.
     /// </summary>
     public static void ReadRefreshRate(IntPtr hwnd)
     {
-        // A capture or a headless run has no display of the user's to change.
-        if (Log.DataDirectoryOverride is not null) return;
-
         try
         {
             var current = Current();
-            if (current is null) return;
+            if (current is null)
+            {
+                FromSystem = false;
+                Log.Warn($"Perf: Windows did not report a display mode, measuring at {CurrentRate}Hz");
+                return;
+            }
 
             var inUse = current.Value;
-            CurrentRate = inUse.DisplayFrequency > 1 ? inUse.DisplayFrequency : 60;
+            if (inUse.DisplayFrequency > 1)
+            {
+                CurrentRate = inUse.DisplayFrequency;
+                FromSystem = true;
+            }
+            else
+            {
+                FromSystem = false;
+                Log.Warn($"Perf: the display mode reports no rate, measuring at {CurrentRate}Hz");
+            }
 
             var best = HighestMode(inUse);
             if (best > 1) RequestedRate = best;
 
-            if (best <= 1 || inUse.DisplayFrequency >= best)
-            {
-                Log.Info($"Perf: display at {CurrentRate}Hz, the highest it offers at this resolution is {RequestedRate}Hz, nothing to ask for");
-                return;
-            }
-
-            var wanted = inUse;
-            wanted.Size = (ushort)Marshal.SizeOf<DevMode>();
-            wanted.Fields = DmPelsWidth | DmPelsHeight | DmBitsPerPel | DmDisplayFrequency;
-            wanted.DisplayFrequency = best;
-
-            var result = ChangeDisplaySettingsExW(null, ref wanted, IntPtr.Zero, CdsUpdateRegistry, IntPtr.Zero);
-
-            // Read the display back instead of trusting the return code: some drivers report
-            // success and stay where they were.
-            var after = Current();
-            if (after is not null && after.Value.DisplayFrequency > 1) CurrentRate = after.Value.DisplayFrequency;
-
-            Log.Info(result == DispChangeSuccessful
-                ? $"Perf: asked for {best}Hz, the display now reports {CurrentRate}Hz"
-                : $"Perf: asked for {best}Hz and Windows answered {result}, the display reports {CurrentRate}Hz");
+            Log.Info(best > 1 && best != CurrentRate
+                ? $"Perf: the system is set to {CurrentRate}Hz, the panel offers up to {best}Hz at this resolution, measuring at {CurrentRate}Hz"
+                : $"Perf: the system is set to {CurrentRate}Hz, measuring at {CurrentRate}Hz");
         }
         catch (Exception ex)
         {
-            Log.Warn($"Perf: the display rate could not be read or raised, measuring at {CurrentRate}Hz ({ex.Message})");
+            FromSystem = false;
+            Log.Warn($"Perf: the display rate could not be read, measuring at {CurrentRate}Hz ({ex.Message})");
         }
     }
 
@@ -233,9 +221,11 @@ public static class PerfProbe
     {
         lock (Measured)
         {
-            var display = $"Display: {CurrentRate}Hz in effect" +
-                          (RequestedRate > 1 && RequestedRate != CurrentRate ? $", {RequestedRate}Hz offered and refused" : "") +
-                          $", a frame has {Budget:0.0}ms";
+            var display = FromSystem
+                ? $"Display: {CurrentRate}Hz from the system" +
+                  (RequestedRate > 1 && RequestedRate != CurrentRate ? $", the panel offers up to {RequestedRate}Hz" : "") +
+                  $", a frame has {Budget:0.0}ms"
+                : $"Display: Windows reported no rate, measuring at {CurrentRate}Hz, a frame has {Budget:0.0}ms";
 
             return Measured.Count == 0
                 ? ""

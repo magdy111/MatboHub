@@ -51,8 +51,8 @@ public static class PerfLine
             .Take(3)
             .Select(g => $"{g.Key}Hz x{g.Count()}");
 
-        var rateNote = requested > 1
-            ? $"requested {requested}Hz, in effect {rate}Hz"
+        var rateNote = requested > 1 && requested != rate
+            ? $"the system is set to {rate}Hz, the panel offers up to {requested}Hz"
             : $"{rate}Hz";
 
         return string.Format(
