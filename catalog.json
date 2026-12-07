@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-07T07:38:36.666Z",
+  "generated": "2026-12-07T09:32:28.347Z",
   "apps": [
     {
       "id": "appshub",
@@ -41,31 +41,31 @@
     },
     {
       "id": "matbo-hub",
-      "version": "0.1.60",
-      "tag": "matbo-hub-v0.1.60",
+      "version": "0.2.0",
+      "tag": "matbo-hub-v0.2.0",
       "platforms": [
         "windows-x64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.1.60.zip",
-          "size": 12715749,
-          "sha256": "1b5a3ec7d9939479a8087419e7b7fbc59d0bad3c5639a798006606184af78247",
-          "setup": "MatboHub-Setup-0.1.60.exe",
-          "setupSize": 9684699,
-          "setupSha256": "09b30c2d2ddef62e0a38b8043711e0b9a260bc412dec9b555859e17e8031ea79"
+          "asset": "matbohub-win-x64-0.2.0.zip",
+          "size": 12270314,
+          "sha256": "92c5ded9d6a7d9bb256115a0b84bfdabfc1476e5612586517db591bbaef19f4d",
+          "setup": "MatboHub-Setup-0.2.0.exe",
+          "setupSize": 9383971,
+          "setupSha256": "4bbe2f94a2befe9385f9b9c89484338e6186613b67df9377d2ecd2cda8828b07"
         }
       },
-      "asset": "matbohub-win-x64-0.1.60.zip",
-      "size": 12715749,
-      "sha256": "1b5a3ec7d9939479a8087419e7b7fbc59d0bad3c5639a798006606184af78247",
+      "asset": "matbohub-win-x64-0.2.0.zip",
+      "size": 12270314,
+      "sha256": "92c5ded9d6a7d9bb256115a0b84bfdabfc1476e5612586517db591bbaef19f4d",
       "publicAsset": "",
       "publicSize": 0,
       "publicSha256": "",
       "prerelease": false,
-      "published": "2026-12-07T07:38:32Z",
-      "notes": "- The Arabic interface now wears IBM Plex Sans Arabic, bundled inside the Hub: headings, body text and card names, each at the weight it already asked for.\n- The font ships under the SIL Open Font Licence, and its licence text travels with it in the app's folder.\n- The English interface is untouched, still on the system font until you decide on it.",
-      "notesAr": "- صارت الواجهة العربية بخط IBM Plex Sans Arabic مضمَّنًا داخل الهب: العناوين والنصوص وأسماء البطاقات، كلٌّ منها بالوزن الذي يطلبه أصلًا.\n- الخط يُوزَّع بترخيص SIL Open Font License، ونصّ الترخيص يسافر معه في مجلد التطبيق.\n- الواجهة الإنجليزية كما هي، على خط النظام حتى تقرّر فيها.",
+      "published": "2026-12-07T09:32:26Z",
+      "notes": "matbo-hub 0.2.0",
+      "notesAr": "",
       "screenshots": [],
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png",
       "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-card.png",
