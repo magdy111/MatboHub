@@ -109,5 +109,9 @@
   "menu_about_version": "الإصدار",
   "menu_about_commit": "البنية",
   "menu_about_log": "السجل",
-  "menu_about_nocommit": "غير مسجَّل في هذه البنية"
+  "menu_about_nocommit": "غير مسجَّل في هذه البنية",
+  "menu_err_not_found": "هذا غير موجود على هذا الجهاز",
+  "menu_err_not_web": "هذا ليس عنوان ويب",
+  "menu_err_nothing_to_copy": "لا يوجد ما يُنسخ",
+  "menu_err_not_permitted": "النظام لم يسمح بذلك"
 }

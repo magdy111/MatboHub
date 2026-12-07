@@ -530,17 +530,22 @@ public static class SharedUi
                 if (folder is null)
                 {
                     Log.Warn($"Menu: asked for the {which} folder and there is none for it");
-                    return new JsonObject { ["ok"] = false, ["message"] = $"no {which} folder for this" };
+                    return new JsonObject { ["ok"] = false, ["code"] = "not_found" };
                 }
 
                 if (!Directory.Exists(folder))
                 {
                     Log.Warn($"Menu: the {which} folder is not there ({folder})");
-                    return new JsonObject { ["ok"] = false, ["message"] = $"not there: {folder}" };
+                    return new JsonObject { ["ok"] = false, ["code"] = "not_found", ["path"] = folder };
                 }
 
                 Log.Info($"Menu: opening the {which} folder ({folder})");
-                Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true });
+                try { Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true }); }
+                catch (Exception ex)
+                {
+                    Log.Error($"Menu: the {which} folder would not open ({folder})", ex);
+                    return new JsonObject { ["ok"] = false, ["code"] = "not_permitted", ["path"] = folder };
+                }
                 return new JsonObject { ["ok"] = true, ["path"] = folder };
             }
 
@@ -551,11 +556,16 @@ public static class SharedUi
                     (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
                 {
                     Log.Warn($"Menu: refused to open \"{url}\"");
-                    return new JsonObject { ["ok"] = false, ["message"] = "that is not a web address" };
+                    return new JsonObject { ["ok"] = false, ["code"] = "not_web_address" };
                 }
 
                 Log.Info($"Menu: opening {uri}");
-                Process.Start(new ProcessStartInfo { FileName = uri.ToString(), UseShellExecute = true });
+                try { Process.Start(new ProcessStartInfo { FileName = uri.ToString(), UseShellExecute = true }); }
+                catch (Exception ex)
+                {
+                    Log.Error($"Menu: the browser would not open ({uri})", ex);
+                    return new JsonObject { ["ok"] = false, ["code"] = "not_permitted" };
+                }
                 return new JsonObject { ["ok"] = true };
             }
 
@@ -565,12 +575,21 @@ public static class SharedUi
                 if (text.Length == 0)
                 {
                     Log.Warn("Menu: asked to copy nothing");
-                    return new JsonObject { ["ok"] = false, ["message"] = "there is nothing to copy" };
+                    return new JsonObject { ["ok"] = false, ["code"] = "nothing_to_copy" };
                 }
 
-                var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
-                package.SetText(text);
-                Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+                try
+                {
+                    var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+                    package.SetText(text);
+                    Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+                }
+                catch (Exception ex)
+                {
+                    Log.Error("Menu: the clipboard refused the text", ex);
+                    return new JsonObject { ["ok"] = false, ["code"] = "not_permitted" };
+                }
+
                 Log.Info($"Menu: copied {text.Length} characters to the clipboard");
                 return new JsonObject { ["ok"] = true };
             }

@@ -99,6 +99,21 @@ function openMenu(kind, anchor) {
   el.querySelector('button')?.focus();
 }
 
+/* The shells answer with a code and the data, never with a sentence: the page is the only place
+   that knows which language the person is reading. A code this page does not know is shown as
+   itself, so a new one is visible instead of silent. */
+function menuError(out) {
+  const known = {
+    not_found: i18n.t('menu_err_not_found'),
+    not_web_address: i18n.t('menu_err_not_web'),
+    nothing_to_copy: i18n.t('menu_err_nothing_to_copy'),
+    not_permitted: i18n.t('menu_err_not_permitted')
+  };
+  const code = out?.code ?? '';
+  const base = known[code] ?? (code || i18n.t('menu_nothing_here'));
+  return out?.path ? `${base}: ${out.path}` : base;
+}
+
 function menuNote(text) {
   const note = openMenuEl?.querySelector('.mnote');
   if (!note) return;
@@ -128,7 +143,7 @@ async function runMenuItem(act) {
     else if (act === 'release') out = await invoke('shell:openUrl', { url: row?.releaseUrl ?? '' });
     else if (act === 'copyrepo') out = await invoke('shell:copy', { text: row?.repo ? `github.com/${row.repo}` : '' });
 
-    if (!out?.ok) return void menuNote(out?.message ?? i18n.t('menu_nothing_here'));
+    if (!out?.ok) return void menuNote(menuError(out));
     closeMenu();
   } catch (error) {
     menuNote(error.message);

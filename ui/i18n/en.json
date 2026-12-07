@@ -109,5 +109,9 @@
   "menu_about_version": "Version",
   "menu_about_commit": "Build",
   "menu_about_log": "Log",
-  "menu_about_nocommit": "not recorded in this build"
+  "menu_about_nocommit": "not recorded in this build",
+  "menu_err_not_found": "That is not there on this machine",
+  "menu_err_not_web": "That is not a web address",
+  "menu_err_nothing_to_copy": "There is nothing to copy",
+  "menu_err_not_permitted": "The system did not allow that"
 }
