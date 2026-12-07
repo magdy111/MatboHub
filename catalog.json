@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-07T07:10:00.994Z",
+  "generated": "2026-12-07T07:38:36.666Z",
   "apps": [
     {
       "id": "appshub",
@@ -41,31 +41,31 @@
     },
     {
       "id": "matbo-hub",
-      "version": "0.1.59",
-      "tag": "matbo-hub-v0.1.59",
+      "version": "0.1.60",
+      "tag": "matbo-hub-v0.1.60",
       "platforms": [
         "windows-x64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.1.59.zip",
-          "size": 12390619,
-          "sha256": "e0388fe273591800d625d2ff7436bd9938af3aaa7735fc3ade585d2b24d7b61b",
-          "setup": "MatboHub-Setup-0.1.59.exe",
-          "setupSize": 9495437,
-          "setupSha256": "349deb6b8c2e0acd9fcce8eca723917630be11ac2693d213c1e1ad8160b84872"
+          "asset": "matbohub-win-x64-0.1.60.zip",
+          "size": 12715749,
+          "sha256": "1b5a3ec7d9939479a8087419e7b7fbc59d0bad3c5639a798006606184af78247",
+          "setup": "MatboHub-Setup-0.1.60.exe",
+          "setupSize": 9684699,
+          "setupSha256": "09b30c2d2ddef62e0a38b8043711e0b9a260bc412dec9b555859e17e8031ea79"
         }
       },
-      "asset": "matbohub-win-x64-0.1.59.zip",
-      "size": 12390619,
-      "sha256": "e0388fe273591800d625d2ff7436bd9938af3aaa7735fc3ade585d2b24d7b61b",
+      "asset": "matbohub-win-x64-0.1.60.zip",
+      "size": 12715749,
+      "sha256": "1b5a3ec7d9939479a8087419e7b7fbc59d0bad3c5639a798006606184af78247",
       "publicAsset": "",
       "publicSize": 0,
       "publicSha256": "",
       "prerelease": false,
-      "published": "2026-12-07T07:09:57Z",
-      "notes": "- A cleanup pass over the Hub's own code: what stopped being used has been removed. Nothing you see has changed, no page, no button, no wording, no behaviour.\n- Removed: a second card system that stopped drawing when the Home rows moved to the current cards, eleven methods nothing called, twenty-four strings that were never shown in either language, three design tokens, and thirteen leftover element names from the older navigation rail and the older app page header.\n- The app is the same size and installs the same way. What changed is that the code no longer carries two of everything.",
-      "notesAr": "- مراجعة تنقية لكود الهب نفسه: أُزيل ما توقّف استعماله. لا شيء ممّا تراه تغيّر: لا صفحة ولا زر ولا عبارة ولا سلوك.\n- أُزيل: نظام بطاقات ثانٍ توقّف عن الرسم حين انتقلت صفوف الرئيسية إلى البطاقات الحالية، وأحد عشر تابعًا لا يستدعيها شيء، وأربع وعشرون عبارة لم تكن تُعرض في أي من اللغتين، وثلاثة رموز تصميم، وثلاثة عشر اسم عنصر بقيت من شريط التنقل القديم ورأس صفحة التطبيق القديم.\n- التطبيق بالحجم نفسه ويُثبَّت بالطريقة نفسها. الذي تغيّر أن الكود لم يعد يحمل نسختين من كل شيء.",
+      "published": "2026-12-07T07:38:32Z",
+      "notes": "- The Arabic interface now wears IBM Plex Sans Arabic, bundled inside the Hub: headings, body text and card names, each at the weight it already asked for.\n- The font ships under the SIL Open Font Licence, and its licence text travels with it in the app's folder.\n- The English interface is untouched, still on the system font until you decide on it.",
+      "notesAr": "- صارت الواجهة العربية بخط IBM Plex Sans Arabic مضمَّنًا داخل الهب: العناوين والنصوص وأسماء البطاقات، كلٌّ منها بالوزن الذي يطلبه أصلًا.\n- الخط يُوزَّع بترخيص SIL Open Font License، ونصّ الترخيص يسافر معه في مجلد التطبيق.\n- الواجهة الإنجليزية كما هي، على خط النظام حتى تقرّر فيها.",
       "screenshots": [],
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png",
       "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-card.png",
