@@ -371,6 +371,26 @@ jobs:
           }
           Write-Host "capture: $($png.Count) page(s) rendered"
 
+      - name: Capture the type sample
+        # Home in both languages at two widths, with the sample family on the tree when the
+        # build carries it and the current look when it does not. Nothing here publishes: the
+        # pictures are the sample.
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'capture'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+
+          $exe = Join-Path $PWD 'publish/MatboHub.exe'
+          $p = Start-Process -FilePath $exe -ArgumentList '--capture', $out, '--capture-fonts' -PassThru
+          if (-not $p.WaitForExit(180000)) {
+            Write-Host 'the type pass did not finish in three minutes, stopping it'
+            try { $p.Kill() } catch { }
+          }
+          Write-Host "type pass exited $($p.ExitCode)"
+          Get-ChildItem $out -Filter 'font-*.png' -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  $($_.Name)  $($_.Length) bytes" }
+
       - name: Upload the page renders
         if: always()
         uses: actions/upload-artifact@v4
