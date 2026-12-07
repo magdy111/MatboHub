@@ -51,11 +51,25 @@ public static class CaptureMode
     private static bool QuickFrom(string[] args) =>
         args.Any(a => a.Equals("--capture-quick", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// The type sample: Home in both languages at two widths and nothing else, so a font can be
+    /// judged on headings, body text and card names instead of on a whole tour of the app.
+    /// </summary>
+    private static bool FontsFrom(string[] args) =>
+        args.Any(a => a.Equals("--capture-fonts", StringComparison.OrdinalIgnoreCase));
+
     public static async Task RunAsync(MainWindow window, string folder)
     {
         var args = Environment.GetCommandLineArgs();
         _prefix = PrefixFrom(args);
         var quick = QuickFrom(args);
+
+        if (FontsFrom(args))
+        {
+            var typed = await FontsAsync(window, folder);
+            Environment.Exit(typed == 0 ? 0 : 2);
+        }
+
         var failed = 0;
         try
         {
@@ -647,4 +661,82 @@ public static class CaptureMode
             // A layout pass that cannot run here changes nothing: the render reads the tree.
         }
     }
+
+    /// <summary>
+    /// Home in both languages, at a desktop width and at a narrow one, and nothing else: a
+    /// font is judged on the heading, the body text and the card names, not on a tour. When the
+    /// sample family is not in the build, the same pass renders the current look, so the two
+    /// sides of the comparison come out of one code path.
+    /// </summary>
+    private static async Task<int> FontsAsync(MainWindow window, string folder)
+    {
+        var sample = SampleFont.Load();
+        Log.Info($"Capture: type pass, sample family {(sample is null ? "absent, so the current look" : "applied")}");
+
+        var failed = 0;
+        foreach (var language in new[] { HubLanguage.English, HubLanguage.Arabic })
+        {
+            Localization.Set(language);
+            var tag = language == HubLanguage.Arabic ? "ar" : "en";
+
+            window.CaptureSize(1440, 960);
+            await SettleAsync(1200);
+            failed += await FontShotAsync(window, folder, $"font-{tag}-home", sample);
+
+            window.CaptureSize(760, 900);
+            await SettleAsync(900);
+            failed += await FontShotAsync(window, folder, $"font-{tag}-narrow", sample);
+        }
+
+        Localization.Set(HubLanguage.English);
+        return failed;
+    }
+
+    /// <summary>One picture of Home, with the sample family on the tree when there is one.</summary>
+    private static async Task<int> FontShotAsync(MainWindow window, string folder, string name, SampleFont? sample)
+    {
+        try
+        {
+            // The page is rebuilt through another page, the same way every other picture is
+            // taken, so what is photographed is the page as it opens and not a patched one.
+            window.CaptureNavigate("apps");
+            window.CaptureNavigate("home");
+            await SettleAsync(2200);
+
+            if (sample is not null)
+            {
+                sample.Apply(window.CaptureRoot);
+                await SettleAsync(400);
+            }
+
+            var bitmap = new RenderTargetBitmap();
+            await bitmap.RenderAsync(window.CaptureRoot);
+            var buffer = await bitmap.GetPixelsAsync();
+
+            var pixels = new byte[(int)buffer.Length];
+            using (var reader = DataReader.FromBuffer(buffer))
+            {
+                reader.ReadBytes(pixels);
+            }
+
+            var target = await StorageFolder.GetFolderFromPathAsync(folder);
+            var file = await target.CreateFileAsync(_prefix + name + ".png", CreationCollisionOption.ReplaceExisting);
+            using (var stream = await file.OpenAsync(FileAccessMode.ReadWrite))
+            {
+                var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
+                encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
+                    (uint)bitmap.PixelWidth, (uint)bitmap.PixelHeight, 96, 96, pixels);
+                await encoder.FlushAsync();
+            }
+
+            Log.Info($"Capture: {_prefix}{name}.png {bitmap.PixelWidth}x{bitmap.PixelHeight}");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Capture: {name} could not be written ({ex.Message})");
+            return 1;
+        }
+    }
+
 }
