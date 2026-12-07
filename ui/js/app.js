@@ -405,6 +405,7 @@ on('update:result', (data) => {
   if (data?.ok) note(i18n.t('installed_ok'));
   else if (data?.cancelled) note(i18n.t('cancelled'));
   else note(`${i18n.t('install_failed')}${data?.message ? ': ' + data.message : ''}`);
+  paint();   // a failure has to hand the card back, or it sits on "Installing" with a dead bar
 });
 
 (async function boot() {
