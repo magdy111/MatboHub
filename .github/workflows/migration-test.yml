@@ -1,0 +1,145 @@
+name: migration-test
+
+# Disposable proof of the 0.2.15 Setup against a machine shaped like his: an old Apps Hub
+# install, its shortcuts, its scheduled task, and its data folder. Nothing here touches a real
+# machine; the runner is thrown away at the end. Manual only.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: windows-latest
+
+    steps:
+      - name: Get the Setup
+        shell: pwsh
+        run: |
+          $u = 'https://github.com/magdy111/MatboHub/releases/download/matbo-hub-v0.2.15/MatboHub-Setup-0.2.15.exe'
+          curl.exe -fsSL -o setup.exe $u
+          Write-Host ("setup {0:N0} bytes" -f (Get-Item setup.exe).Length)
+
+      - name: Build the old install it has to migrate
+        shell: pwsh
+        run: |
+          $pf = 'C:\Program Files'
+          New-Item -ItemType Directory -Force -Path "$pf\AppsHub\apps\appshub\0.1.31" | Out-Null
+          Set-Content "$pf\AppsHub\apps\appshub\0.1.31\AppsHub.exe" 'old hub exe'
+          Set-Content "$pf\AppsHub\apps\appshub\0.1.31\old-marker.txt" 'OLDHUB'
+          # a sibling app, which is what makes the installer keep the AppsHub root
+          New-Item -ItemType Directory -Force -Path "$pf\AppsHub\apps\video-assets\0.1.8" | Out-Null
+          Set-Content "$pf\AppsHub\apps\video-assets\0.1.8\marker.txt" 'SIBLING'
+
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          Set-Content (Join-Path $startMenu 'Apps Hub.lnk') 'old shortcut'
+          New-Item -ItemType Directory -Force -Path (Join-Path $startMenu 'Apps Hub') | Out-Null
+
+          schtasks /create /TN "AppsHub\Helper" /TR "cmd /c exit" /SC ONLOGON /F | Out-Null
+
+          $old = Join-Path $env:LOCALAPPDATA 'AppsHub'
+          New-Item -ItemType Directory -Force -Path "$old\pointers" | Out-Null
+          Set-Content "$old\settings.json" '{"theme":"midnight","animation":false,"marker":"KEEPME"}'
+          Set-Content "$old\installed.json" '{"appshub":{"Version":"0.1.31","Path":"C:\\Program Files\\AppsHub\\apps\\appshub\\0.1.31\\AppsHub.exe"},"video-assets":{"Version":"0.1.8","Path":"C:\\Program Files\\AppsHub\\apps\\video-assets\\0.1.8\\VideoAssets.exe"}}'
+          Set-Content "$old\pointers\appshub.txt" '0.1.31'
+          Set-Content "$old\pointers\video-assets.txt" '0.1.8'
+          Write-Host "seeded"
+          Get-ChildItem 'C:\Program Files\AppsHub\apps' | Select-Object -ExpandProperty Name
+
+      - name: Run the Setup silently
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath '.\setup.exe' -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=C:\setup.log' -PassThru -Wait
+          Write-Host "setup exit code: $($p.ExitCode)"
+          "SETUP_EXIT=$($p.ExitCode)" | Out-File -Append $env:GITHUB_ENV
+
+      - name: Check the migration
+        shell: pwsh
+        run: |
+          $fail = 0
+          function Check($name, $ok, $detail) {
+            if ($ok) { Write-Host "PASS: $name :: $detail" } else { Write-Host "FAIL: $name :: $detail"; $script:fail++ }
+          }
+
+          $pf = 'C:\Program Files'
+          Check 'old app folder removed' (-not (Test-Path "$pf\AppsHub\apps\appshub")) "$pf\AppsHub\apps\appshub"
+          Check 'sibling app untouched' (Test-Path "$pf\AppsHub\apps\video-assets\0.1.8\marker.txt") 'video-assets marker'
+
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          Check 'old shortcut removed' (-not (Test-Path (Join-Path $startMenu 'Apps Hub.lnk'))) 'Apps Hub.lnk'
+          $task = schtasks /query /TN "AppsHub\Helper" 2>&1
+          Check 'old scheduled task removed' ($LASTEXITCODE -ne 0) "$task"
+
+          $newExe = @(
+            Get-ChildItem -Path "$pf\AppsHub\apps\matbo-hub","$pf\MatboHub\apps\matbo-hub" -Filter MatboHub.exe -Recurse -ErrorAction SilentlyContinue
+          ) | Select-Object -First 1
+          Check 'new exe installed' ($null -ne $newExe) ($(if ($newExe) { $newExe.FullName } else { 'not found' }))
+          Check 'new ui folder installed' ($null -ne $newExe -and (Test-Path (Join-Path $newExe.DirectoryName 'ui\index.html'))) 'ui/index.html'
+
+          $lnk = Join-Path $startMenu 'MatboHub.lnk'
+          $target = ''
+          if (Test-Path $lnk) {
+            $sh = New-Object -ComObject WScript.Shell
+            $target = $sh.CreateShortcut($lnk).TargetPath
+          }
+          Check 'new shortcut exists and points at the new exe' ($target -eq $newExe.FullName) "target=$target"
+
+          $old = Join-Path $env:LOCALAPPDATA 'AppsHub'
+          Check 'old data folder still on disk' (Test-Path "$old\settings.json") "$old"
+
+          $runtime = @(Get-AppxPackage -Name 'Microsoft.WindowsAppRuntime.2*' | Where-Object { [version]$_.Version -ge [version]'2.7.0.0' -and $_.Status -eq 'Ok' })
+          Check 'windows app runtime 2.7 present' ($runtime.Count -ge 1) (($runtime | ForEach-Object { "$($_.Name) $($_.Version)" }) -join '; ')
+
+          $newExePath = $newExe.FullName
+          "NEW_EXE=$newExePath" | Out-File -Append $env:GITHUB_ENV
+          Write-Host "checks failed: $fail"
+          "MIGRATE_FAIL=$fail" | Out-File -Append $env:GITHUB_ENV
+
+      - name: Open it and see what it does
+        shell: pwsh
+        run: |
+          $exe = $env:NEW_EXE
+          $p = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 45
+          $alive = -not $p.HasExited
+          $p.Refresh()
+          $title = if ($alive) { $p.MainWindowTitle } else { '' }
+          Write-Host "alive after 45s: $alive"
+          Write-Host "window title: '$title'"
+          if (-not $alive) { Write-Host "exit code: $($p.ExitCode)" }
+
+          $data = Join-Path $env:LOCALAPPDATA 'MatboHub'
+          Write-Host "new data folder exists: $(Test-Path $data)"
+          if (Test-Path "$data\settings.json") { Write-Host "settings after migration:"; Get-Content "$data\settings.json" }
+          if (Test-Path "$data\installed.json") { Write-Host "installed after migration:"; Get-Content "$data\installed.json" }
+          if (Test-Path "$data\pointers") { Write-Host "pointers:"; Get-ChildItem "$data\pointers" | Select-Object -ExpandProperty Name }
+          if (Test-Path "$data\logs\hub.log") {
+            Write-Host "=== hub.log (last 60 lines) ==="
+            Get-Content "$data\logs\hub.log" -Tail 60
+            $fatal = Select-String -Path "$data\logs\hub.log" -Pattern 'FATAL' -SimpleMatch
+            Write-Host "FATAL lines: $($fatal.Count)"
+          } else { Write-Host "no hub.log written" }
+
+          "ALIVE=$alive" | Out-File -Append $env:GITHUB_ENV
+          "TITLE=$title" | Out-File -Append $env:GITHUB_ENV
+          if ($alive) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+
+      - name: Collect everything it wrote
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Copy-Item C:\setup.log out\setup.log -ErrorAction SilentlyContinue
+          Copy-Item "$env:LOCALAPPDATA\MatboHub" out\MatboHub -Recurse -ErrorAction SilentlyContinue
+          Copy-Item "$env:LOCALAPPDATA\AppsHub" out\AppsHub -Recurse -ErrorAction SilentlyContinue
+          Get-ChildItem 'C:\Program Files\AppsHub' -Recurse -ErrorAction SilentlyContinue | Select-Object FullName | Out-File out\program-files-appshub.txt
+          Get-ChildItem 'C:\Program Files\MatboHub' -Recurse -ErrorAction SilentlyContinue | Select-Object FullName | Out-File out\program-files-matbohub.txt
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: migration-out
+          path: out
