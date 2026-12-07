@@ -1,14 +1,21 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using System.Linq;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
+using VideoAssets.Models;
 using VideoAssets.Pages;
 using VideoAssets.Services;
 using Windows.Graphics;
+using Windows.Media.Core;
+using Windows.Storage;
 
 namespace VideoAssets;
 
@@ -42,6 +49,10 @@ public sealed partial class MainWindow : Window
         };
 
         Loc.Changed += (_, _) => DispatcherQueue.TryEnqueue(() => ApplyLanguage());
+
+        // The keys come from wherever the focus is: the card he pressed keeps it while the
+        // viewer is over the page, so the window listens above both of them.
+        RootGrid.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(KeysWhileOpen), true);
         ApplyLanguage(rebuildPage: false);
         Log.Info("MainWindow: ready");
     }
@@ -70,6 +81,15 @@ public sealed partial class MainWindow : Window
             UsedNav.SetValue(Microsoft.UI.Xaml.Automation.AutomationProperties.NameProperty, Loc.T("Used"));
             SettingsNav.SetValue(Microsoft.UI.Xaml.Automation.AutomationProperties.NameProperty, Loc.T("Settings"));
             LangButton.SetValue(Microsoft.UI.Xaml.Automation.AutomationProperties.NameProperty, Loc.T("Language"));
+
+            ViewerPrev.Content = Arrow(Loc.IsArabic ? "\uE76C" : "\uE76B");
+            ViewerNext.Content = Arrow(Loc.IsArabic ? "\uE76B" : "\uE76C");
+            ViewerOpenFolder.Content = Loc.T("Open in its folder");
+            ViewerClose.SetValue(Microsoft.UI.Xaml.Automation.AutomationProperties.NameProperty, Loc.T("Close"));
+            ViewerPrev.SetValue(Microsoft.UI.Xaml.Automation.AutomationProperties.NameProperty, Loc.T("Previous"));
+            ViewerNext.SetValue(Microsoft.UI.Xaml.Automation.AutomationProperties.NameProperty, Loc.T("Next"));
+            ViewerOpenFolder.SetValue(Microsoft.UI.Xaml.Automation.AutomationProperties.NameProperty, Loc.T("Open in its folder"));
+            RepaintViewer();
 
             RefreshTabs();
             RefreshStatus();
@@ -322,6 +342,355 @@ public sealed partial class MainWindow : Window
         Workspace.PendingScene = scene;
         Navigate("scenes");
         if (ContentFrame.Content is IPageRefresh page) page.Refresh();
+    }
+
+    // ---- one card, big ------------------------------------------------------------------
+
+    private IReadOnlyList<MediaItem> _viewerItems = Array.Empty<MediaItem>();
+    private int _viewerIndex = -1;
+    private MediaPlayerElement? _viewerPlayer;
+
+    /// <summary>
+    /// The card he pressed, big, over the page: the picture at its own size with zoom, or the
+    /// clip playing with its transport. The list is the one on screen, so the arrows walk it in
+    /// the order he sees it.
+    /// </summary>
+    public void ShowViewer(IReadOnlyList<MediaItem> items, int index)
+    {
+        try
+        {
+            if (items is null || items.Count == 0) return;
+            if (index < 0 || index >= items.Count) index = 0;
+
+            _viewerItems = items.ToList();
+            _viewerIndex = index;
+
+            FillViewer();
+
+            Viewer.Visibility = Visibility.Visible;
+            Motion.Reveal(Viewer, 0);
+
+            Log.Info($"Viewer: opened {_viewerItems[_viewerIndex].Name} ({_viewerIndex + 1} of {_viewerItems.Count})");
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Viewer: it could not be opened", ex);
+        }
+    }
+
+    public void CloseViewer()
+    {
+        try
+        {
+            if (Viewer.Visibility == Visibility.Collapsed) return;
+
+            StopClip();
+            ViewerHost.Children.Clear();
+            Viewer.Visibility = Visibility.Collapsed;
+            _viewerItems = Array.Empty<MediaItem>();
+            _viewerIndex = -1;
+            Log.Info("Viewer: closed");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Viewer: it could not be closed ({ex.Message})");
+        }
+    }
+
+    private void FillViewer()
+    {
+        try
+        {
+            StopClip();
+            ViewerHost.Children.Clear();
+
+            var item = _viewerItems[_viewerIndex];
+            RepaintViewer();
+
+            var many = _viewerItems.Count > 1;
+            ViewerPrev.Visibility = many ? Visibility.Visible : Visibility.Collapsed;
+            ViewerNext.Visibility = many ? Visibility.Visible : Visibility.Collapsed;
+
+            if (item.IsVideo) ShowClip(item);
+            else ShowStill(item);
+
+            // The button words come from the table; the name and the meta line are his own data.
+            ViewerOpenFolder.Content = Loc.T("Open in its folder");
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Viewer: the card could not be shown", ex);
+        }
+    }
+
+    /// <summary>The name, the kind and the size, and how to get around once it is open.</summary>
+    private void RepaintViewer()
+    {
+        if (_viewerIndex < 0 || _viewerIndex >= _viewerItems.Count) return;
+
+        var item = _viewerItems[_viewerIndex];
+        ViewerName.Text = item.Name;
+        ViewerMeta.Text = Describe(item);
+        ViewerHint.Text = item.IsVideo
+            ? Loc.T("It plays here. Left and right move through the scene, Esc closes.")
+            : Loc.T("Ctrl + scroll or pinch to zoom, double-click to zoom in, Esc closes.");
+    }
+
+    private static string Describe(MediaItem item)
+    {
+        var parts = new List<string> { Loc.T(item.IsVideo ? "Clip" : "Still") };
+        if (item.IsVideo && !string.IsNullOrEmpty(item.DurationText)) parts.Add(Number(item.DurationText));
+        if (item.Bytes > 0) parts.Add(Number(Mega(item.Bytes)));
+        return string.Join(" \u00b7 ", parts);
+    }
+
+    /// <summary>
+    /// A number and its unit are one piece, so a right-to-left line reads "12.4 MB" and not
+    /// "MB 12.4". The isolates are invisible; they only hold the piece together.
+    /// </summary>
+    private static string Number(string text) => "\u2066" + text + "\u2069";
+
+    private static FontIcon Arrow(string glyph) => new() { Glyph = glyph, FontSize = 12 };
+
+    private static string Mega(long bytes)
+    {
+        var megabytes = bytes / 1048576.0;
+        if (megabytes >= 1) return megabytes.ToString("0.0", CultureInfo.InvariantCulture) + " MB";
+        return Math.Max(1, bytes / 1024) + " KB";
+    }
+
+    /// <summary>A still opens at the size of the window, and can be zoomed into without a crop.</summary>
+    private void ShowStill(MediaItem item)
+    {
+        var picture = new Image
+        {
+            Stretch = Stretch.Uniform,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        var frame = new ScrollViewer
+        {
+            Content = picture,
+            ZoomMode = ZoomMode.Enabled,
+            MinZoomFactor = 1,
+            MaxZoomFactor = 8,
+            HorizontalScrollMode = ScrollMode.Enabled,
+            VerticalScrollMode = ScrollMode.Enabled,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch
+        };
+
+        var bitmap = new BitmapImage();
+
+        bitmap.ImageOpened += (_, _) =>
+        {
+            try
+            {
+                ViewerMeta.Text = Describe(item) + " \u00b7 "
+                    + Number(bitmap.PixelWidth + " \u00d7 " + bitmap.PixelHeight);
+            }
+            catch (Exception ex)
+            {
+                Log.Warn($"Viewer: the picture size could not be read ({ex.Message})");
+            }
+        };
+
+        bitmap.ImageFailed += (_, args) =>
+        {
+            Log.Warn($"Viewer: {item.Name} could not be read as a picture ({args.ErrorMessage})");
+            ViewerMeta.Text = Loc.T("This file could not be opened.");
+        };
+
+        try
+        {
+            bitmap.UriSource = new Uri(Path.GetFullPath(item.Path));
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Viewer: {item.Name} has no path to read ({ex.Message})");
+            ViewerMeta.Text = Loc.T("This file could not be opened.");
+        }
+
+        picture.Source = bitmap;
+
+        picture.DoubleTapped += (_, e) =>
+        {
+            try
+            {
+                var point = e.GetPosition(frame);
+                var before = frame.ZoomFactor;
+                var target = before > 1.01f ? 1f : 2.5f;
+                var scale = target / before;
+
+                frame.ChangeView(
+                    (frame.HorizontalOffset + point.X) * scale - point.X,
+                    (frame.VerticalOffset + point.Y) * scale - point.Y,
+                    target,
+                    false);
+
+                e.Handled = true;
+            }
+            catch (Exception ex)
+            {
+                Log.Warn($"Viewer: the zoom did not happen ({ex.Message})");
+            }
+        };
+
+        ViewerHost.Children.Add(frame);
+        Log.Info($"Viewer: still {item.Name}");
+    }
+
+    /// <summary>A clip opens playing, with the transport under it, and stops when the card is closed.</summary>
+    private async void ShowClip(MediaItem item)
+    {
+        var player = new MediaPlayerElement
+        {
+            AreTransportControlsEnabled = true,
+            Stretch = Stretch.Uniform,
+            AutoPlay = true,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch
+        };
+
+        _viewerPlayer = player;
+
+        player.Loaded += (_, _) =>
+        {
+            try
+            {
+                if (player.MediaPlayer is not { } media) return;
+                media.MediaFailed += (_, args) => Log.Warn($"Viewer: {item.Name} did not play ({args.ErrorMessage})");
+            }
+            catch (Exception ex)
+            {
+                Log.Warn($"Viewer: {item.Name} could not be played ({ex.Message})");
+            }
+        };
+
+        ViewerHost.Children.Add(player);
+
+        try
+        {
+            var file = await StorageFile.GetFileFromPathAsync(item.Path);
+
+            // Closed or moved on to another card while the file was opening: leave it alone.
+            if (!ReferenceEquals(_viewerPlayer, player)) return;
+
+            player.Source = MediaSource.CreateFromStorageFile(file);
+
+            try
+            {
+                player.MediaPlayer?.Play();
+            }
+            catch (Exception ex)
+            {
+                Log.Warn($"Viewer: {item.Name} did not start playing ({ex.Message})");
+            }
+
+            Log.Info($"Viewer: clip {item.Name}");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Viewer: {item.Name} could not be opened for playback ({ex.Message})");
+            ViewerMeta.Text = Loc.T("This file could not be opened.");
+        }
+    }
+
+    private void StopClip()
+    {
+        var player = _viewerPlayer;
+        _viewerPlayer = null;
+        if (player is null) return;
+
+        try
+        {
+            if (player.MediaPlayer is { } media)
+            {
+                media.Pause();
+                media.Source = null;
+            }
+
+            player.Source = null;
+            Log.Info("Viewer: the clip was stopped");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Viewer: the clip could not be stopped ({ex.Message})");
+        }
+    }
+
+    private void StepViewer(int delta)
+    {
+        if (_viewerItems.Count < 2) return;
+
+        _viewerIndex = ((_viewerIndex + delta) % _viewerItems.Count + _viewerItems.Count) % _viewerItems.Count;
+        FillViewer();
+        Motion.Reveal(ViewerHost, 0);
+
+        Log.Info($"Viewer: {_viewerItems[_viewerIndex].Name} ({_viewerIndex + 1} of {_viewerItems.Count})");
+    }
+
+    private void ViewerShade_Tapped(object sender, TappedRoutedEventArgs e)
+    {
+        Log.Info("Viewer: the shade was pressed");
+        CloseViewer();
+    }
+
+    private void ViewerClose_Click(object sender, RoutedEventArgs e) => CloseViewer();
+
+    private void ViewerPrev_Click(object sender, RoutedEventArgs e) => StepViewer(Loc.IsArabic ? 1 : -1);
+
+    private void ViewerNext_Click(object sender, RoutedEventArgs e) => StepViewer(Loc.IsArabic ? -1 : 1);
+
+    /// <summary>Esc closes it, the two arrows walk the scene. Nothing here fires when it is closed.</summary>
+    private void KeysWhileOpen(object sender, KeyRoutedEventArgs e)
+    {
+        if (Viewer.Visibility != Visibility.Visible) return;
+
+        switch (e.Key)
+        {
+            case Windows.System.VirtualKey.Escape:
+                CloseViewer();
+                e.Handled = true;
+                break;
+            case Windows.System.VirtualKey.Left:
+                StepViewer(Loc.IsArabic ? 1 : -1);
+                e.Handled = true;
+                break;
+            case Windows.System.VirtualKey.Right:
+                StepViewer(Loc.IsArabic ? -1 : 1);
+                e.Handled = true;
+                break;
+        }
+    }
+
+    private void ViewerOpenFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (_viewerIndex < 0 || _viewerIndex >= _viewerItems.Count) return;
+
+        var item = _viewerItems[_viewerIndex];
+
+        try
+        {
+            var folder = Path.GetDirectoryName(item.Path);
+            if (string.IsNullOrEmpty(folder)) return;
+
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                Arguments = "/select,\"" + item.Path + "\"",
+                UseShellExecute = true
+            });
+
+            Log.Info($"Viewer: folder opened for {item.Name}");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Viewer: the folder could not be opened ({ex.Message})");
+        }
     }
 
     private void Navigate(string tag)

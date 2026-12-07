@@ -163,6 +163,15 @@ public static class Loc
             ("Open in its folder", "فتح في مجلده"),
             ("Copy the path", "نسخ المسار"),
             ("Close", "إغلاق"),
+            ("Previous", "السابق"),
+            ("Next", "التالي"),
+
+            // one card, big
+            ("Clip", "مقطع"),
+            ("Still", "صورة"),
+            ("This file could not be opened.", "تعذّر فتح هذا الملف."),
+            ("It plays here. Left and right move through the scene, Esc closes.", "يُشغَّل هنا. السهمان الأيسر والأيمن يتنقلان في المشهد، وEsc يغلق."),
+            ("Ctrl + scroll or pinch to zoom, double-click to zoom in, Esc closes.", "Ctrl مع التمرير أو اللمس للتكبير، وانقر نقرًا مزدوجًا للتكبير، وEsc يغلق."),
             ("Remove this project from the list?", "هل تريد إزالة هذا المشروع من القائمة؟"),
             ("\"{0}\" leaves the list. Its index file stays on the disk, so its notes and favourites are still there if you point the app at that folder again.",
              "سيخرج «{0}» من القائمة. يبقى ملف فهرسه على القرص، فتبقى ملاحظاته ومفضلته إذا وجّهت التطبيق إلى ذلك المجلد من جديد."),

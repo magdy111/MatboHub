@@ -21,6 +21,9 @@ public sealed partial class MarksPage : Page, IPageRefresh
 {
     private string _filter = "all";
 
+    /// <summary>What the page is showing, in the order it is showing it, so a card opens in place.</summary>
+    private List<MediaItem> _shown = new();
+
     public MarksPage()
     {
         InitializeComponent();
@@ -45,6 +48,8 @@ public sealed partial class MarksPage : Page, IPageRefresh
 
             if (_filter == "stills") items = items.Where(i => !i.IsVideo).ToList();
             if (_filter == "clips") items = items.Where(i => i.IsVideo).ToList();
+
+            _shown = items.ToList();
 
             AllChip.Content = Loc.F("All {0}", items.Count);
             StillsChip.Content = Loc.F("Stills {0}", items.Count(i => !i.IsVideo));
@@ -227,7 +232,12 @@ public sealed partial class MarksPage : Page, IPageRefresh
             Child = stack
         };
 
-        tile.Tapped += (_, _) => App.Main?.ShowScene(item.Scene);
+        // The card opens what is inside it; the group's own button is what opens the scene.
+        tile.Tapped += (_, _) =>
+        {
+            Log.Info($"Marks: card pressed for {item.Name}");
+            App.Main?.ShowViewer(_shown, _shown.IndexOf(item));
+        };
         Motion.Lift(tile, 1.012, 2);
 
         _ = LoadThumbAsync(item, image, fallback);

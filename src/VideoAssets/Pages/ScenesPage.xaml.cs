@@ -9,11 +9,9 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Imaging;
 using VideoAssets.Models;
 using VideoAssets.Services;
 using Windows.ApplicationModel.DataTransfer;
-using Windows.Media.Core;
 using Windows.System;
 
 namespace VideoAssets.Pages;
@@ -377,10 +375,11 @@ public sealed partial class ScenesPage : Page, IPageRefresh
 
     private void Tile_Tapped(object sender, TappedRoutedEventArgs e)
     {
-        if (sender is FrameworkElement root && root.DataContext is MediaItem item)
-        {
-            _ = ShowPreviewAsync(item);
-        }
+        if (sender is not FrameworkElement root || root.DataContext is not MediaItem item) return;
+
+        // The whole card opens what is inside it, at the size of the window.
+        Log.Info($"Scenes: card pressed for {item.Name}");
+        App.Main?.ShowViewer(_items, _items.IndexOf(item));
     }
 
     private void Tile_RightTapped(object sender, RightTappedRoutedEventArgs e)
@@ -453,65 +452,6 @@ public sealed partial class ScenesPage : Page, IPageRefresh
         {
             Log.Warn($"Scenes: the folder could not be opened ({ex.Message})");
         }
-    }
-
-    // ---- the picture, big -------------------------------------------------------------
-
-    private async Task ShowPreviewAsync(MediaItem item)
-    {
-        try
-        {
-            Log.Info($"Scenes: preview {item.Name}");
-            var dialog = new ContentDialog
-            {
-                XamlRoot = XamlRoot,
-                Title = item.Name,
-                CloseButtonText = Loc.T("Close"),
-                FlowDirection = Loc.Direction,
-                Content = BuildPreview(item)
-            };
-
-            await dialog.ShowAsync();
-
-            if (dialog.Content is MediaPlayerElement player) player.Source = null;
-        }
-        catch (Exception ex)
-        {
-            Log.Error("Scenes: the preview could not be shown", ex);
-        }
-    }
-
-    private FrameworkElement BuildPreview(MediaItem item)
-    {
-        if (item.IsVideo)
-        {
-            return new MediaPlayerElement
-            {
-                Source = MediaSource.CreateFromUri(new Uri(item.Path)),
-                AreTransportControlsEnabled = true,
-                AutoPlay = false,
-                Height = 460,
-                MinWidth = 700
-            };
-        }
-
-        var image = new Image
-        {
-            Source = new BitmapImage(new Uri(item.Path)),
-            Stretch = Stretch.Uniform
-        };
-
-        return new ScrollViewer
-        {
-            Content = image,
-            ZoomMode = ZoomMode.Enabled,
-            MinZoomFactor = 1,
-            MaxZoomFactor = 6,
-            Height = 540,
-            MinWidth = 760,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto
-        };
     }
 
     // ---- dropping files in ------------------------------------------------------------

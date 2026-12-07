@@ -104,5 +104,63 @@
 
             <Frame x:Name="ContentFrame" Grid.Column="1" />
         </Grid>
+
+        <!-- One card, big: the picture at its own size or the clip playing, over the rail and the page.
+             The title bar stays clear, so the window can still be moved while it is open. -->
+        <Grid x:Name="Viewer" Grid.Row="1" Grid.RowSpan="2" Visibility="Collapsed" Canvas.ZIndex="20"
+              Background="#01000000">
+            <Border x:Name="ViewerShade" Background="#E6000000" Tapped="ViewerShade_Tapped" />
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Grid Padding="18,12,18,8" ColumnSpacing="12" Background="#01000000">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <TextBlock x:Name="ViewerName" FontSize="14.5" FontWeight="SemiBold" Foreground="White"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="ViewerMeta" FontSize="11" Foreground="#B0FFFFFF"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Button x:Name="ViewerPrev" Width="36" Height="30" Padding="0" CornerRadius="6"
+                                Background="#24FFFFFF" BorderThickness="0" Foreground="White"
+                                Click="ViewerPrev_Click">
+                            <FontIcon Glyph="&#xE76B;" FontSize="12" />
+                        </Button>
+                        <Button x:Name="ViewerNext" Width="36" Height="30" Padding="0" CornerRadius="6"
+                                Background="#24FFFFFF" BorderThickness="0" Foreground="White"
+                                Click="ViewerNext_Click">
+                            <FontIcon Glyph="&#xE76C;" FontSize="12" />
+                        </Button>
+                        <Button x:Name="ViewerOpenFolder" Height="30" Padding="12,0,12,0" CornerRadius="6"
+                                Background="#24FFFFFF" BorderThickness="0" Foreground="White" FontSize="11.5"
+                                Content="Open in its folder" Click="ViewerOpenFolder_Click" />
+                        <Button x:Name="ViewerClose" Width="36" Height="30" Padding="0" CornerRadius="6"
+                                Background="#24FFFFFF" BorderThickness="0" Foreground="White"
+                                Click="ViewerClose_Click">
+                            <FontIcon Glyph="&#xE711;" FontSize="12" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <Grid x:Name="ViewerHost" Grid.Row="1" Margin="22,2,22,2" />
+
+                <!-- A press beside the picture closes it; a press on the bars does not. -->
+                <Grid Grid.Row="2" Background="#01000000">
+                    <TextBlock x:Name="ViewerHint" Margin="18,6,18,12" FontSize="10.5"
+                               Foreground="#8CFFFFFF" TextWrapping="Wrap" />
+                </Grid>
+            </Grid>
+        </Grid>
     </Grid>
 </Window>
