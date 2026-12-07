@@ -711,8 +711,9 @@ final class Engine {
     // MARK: the "..." menus
 
     /// Opens one of the three folders the menus name. The answer is data either way: `ok` when
-    /// it opened, and otherwise a line the panel can show, with the path it looked for when the
-    /// folder is not there. Nothing opens silently and nothing fails silently.
+    /// it opened, and otherwise a code the page turns into his own language, plus the path when
+    /// there was one to look for. The log line stays English and carries the path and the
+    /// reason, because the log is what a report is built from.
     private func openFolder(args: [String: Any], done: @escaping (Any?, String?) -> Void) {
         let which = args["which"] as? String ?? ""
         var folder: String?
@@ -731,20 +732,24 @@ final class Engine {
         }
 
         guard let path = folder else {
-            log("menu: asked for the \(which) folder and there is none for it")
-            done(["ok": false, "message": "no \(which) folder for this"], nil)
+            Log.warn("menu: asked for the \(which) folder and there is none for it")
+            done(["ok": false, "code": "not_found"], nil)
             return
         }
 
         guard FileManager.default.fileExists(atPath: path) else {
-            log("menu: the \(which) folder is not there (\(path))")
-            done(["ok": false, "message": "not there: \(path)"], nil)
+            Log.warn("menu: the \(which) folder is not there (\(path))")
+            done(["ok": false, "code": "not_found", "path": path], nil)
             return
         }
 
-        log("menu: opening the \(which) folder (\(path))")
-        NSWorkspace.shared.open(URL(fileURLWithPath: path, isDirectory: true))
-        done(["ok": true, "path": path], nil)
+        if NSWorkspace.shared.open(URL(fileURLWithPath: path, isDirectory: true)) {
+            log("menu: opened the \(which) folder (\(path))")
+            done(["ok": true, "path": path], nil)
+        } else {
+            Log.warn("menu: the system would not open the \(which) folder (\(path))")
+            done(["ok": false, "code": "not_permitted", "path": path], nil)
+        }
     }
 
     /// The folder an app keeps its own data in, which is what "Open app folder" means here:
@@ -758,35 +763,44 @@ final class Engine {
         return candidates.first { FileManager.default.fileExists(atPath: $0) } ?? candidates[0]
     }
 
-    /// Opens a link, and only a web link. Anything else is refused with a line rather than
-    /// handed to the system to guess at.
+    /// Opens a link, and only a web link. Anything else is refused by code rather than handed
+    /// to the system to guess at, and the refused string goes into the log.
     private func openUrl(args: [String: Any], done: @escaping (Any?, String?) -> Void) {
         let raw = (args["url"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: raw), let scheme = url.scheme?.lowercased(),
               scheme == "http" || scheme == "https",
               let host = url.host, !host.isEmpty else {
-            log("menu: refused to open \"\(raw)\"")
-            done(["ok": false, "message": "that is not a web address"], nil)
+            Log.warn("menu: refused to open \"\(raw)\", it is not a web address")
+            done(["ok": false, "code": "not_web_address"], nil)
             return
         }
-        log("menu: opening \(url.absoluteString)")
-        NSWorkspace.shared.open(url)
-        done(["ok": true], nil)
+        if NSWorkspace.shared.open(url) {
+            log("menu: opened \(url.absoluteString)")
+            done(["ok": true], nil)
+        } else {
+            Log.warn("menu: the system would not open \(url.absoluteString)")
+            done(["ok": false, "code": "not_permitted"], nil)
+        }
     }
 
-    /// Puts a line on the clipboard. Nothing to copy is an answer, not a silent no-op.
+    /// Puts a line on the clipboard. Nothing to copy is an answer with a code, not a silent
+    /// no-op, and the clipboard refusing the write is one too.
     private func copyToClipboard(args: [String: Any], done: @escaping (Any?, String?) -> Void) {
         let text = args["text"] as? String ?? ""
         guard !text.isEmpty else {
-            log("menu: asked to copy nothing")
-            done(["ok": false, "message": "there is nothing to copy"], nil)
+            Log.warn("menu: asked to copy nothing")
+            done(["ok": false, "code": "nothing_to_copy"], nil)
             return
         }
         let board = NSPasteboard.general
         board.clearContents()
-        board.setString(text, forType: .string)
-        log("menu: copied \(text.count) characters to the clipboard")
-        done(["ok": true], nil)
+        if board.setString(text, forType: .string) {
+            log("menu: copied \(text.count) characters to the clipboard")
+            done(["ok": true], nil)
+        } else {
+            Log.warn("menu: the clipboard refused \(text.count) characters")
+            done(["ok": false, "code": "not_permitted"], nil)
+        }
     }
 
     /// About is data, not a window: the page draws the panel. The build is the commit the app
