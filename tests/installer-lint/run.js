@@ -12,6 +12,14 @@ const body = prep.slice(0, prep.indexOf('\nend;') + 5);
 if (!/taskkill[^\n]*\/IM MatboHub\.exe/.test(body)) problems.push('PrepareToInstall does not end a running MatboHub.exe');
 if (!/taskkill[^\n]*\/IM AppsHub\.exe/.test(body)) problems.push('PrepareToInstall no longer ends the old AppsHub.exe');
 
+// An uninstall must never take the Builder's two marker files with the data folder. These three
+// checks were lost once already, when a merge resolved this file to one side and took the other
+// side's fixes with it, so they sit here with the reason written down.
+if (/\[UninstallDelete\][^\[]*localappdata[^\n]*(MatboHub|AppsHub)/.test(iss)) problems.push('UninstallDelete removes the data folder whole, which would delete builder.unlock');
+const emptier = iss.slice(iss.indexOf('procedure EmptyDataFolder'));
+if (!/builder\.unlock/.test(emptier) || !/builder\.grant/.test(emptier) || !/usPostUninstall/.test(emptier)) problems.push('the uninstall step no longer keeps builder.unlock and builder.grant');
+if (!/EmptyDataFolder\(ExpandConstant\('\{localappdata\}\\MatboHub'\)\)/.test(iss)) problems.push('the uninstall no longer empties the MatboHub data folder');
+
 // The runtime check must not go back to the name that never matched the real 2.x package, and
 // a machine that has the runtime healthy must not be sent to download it again.
 if (/Microsoft\.WindowsAppRuntime\.2\.7\*/.test(iss.replace(/\/\/[^\n]*/g, ''))) problems.push('the runtime check matches the package name Microsoft.WindowsAppRuntime.2.7*, which is not the name of the real package');
@@ -20,4 +28,5 @@ if (!/function NeedRuntime\(\): Boolean;\s*begin\s*Result := RuntimeState\(\) <>
 
 if (problems.length) { console.error('FAIL\n  ' + problems.join('\n  ')); process.exit(1); }
 console.log('ok: setup ends a running Hub before replacing it');
+console.log('ok: uninstall keeps builder.unlock and builder.grant');
 console.log('ok: runtime check matches the real package and repairs with --force');
