@@ -5,7 +5,7 @@
   "anim_hint": "The intro, the reveals, the cards under the pointer. Off means everything happens at once.",
   "apps_word": "apps",
   "auto_report": "Send a report by itself when something fails",
-  "auto_report_hint": "One report per problem, three a day at most. It carries the log and the hardware block below, and nothing about your work.",
+  "auto_report_hint": "One report per problem, three a day at most. It carries the log and the machine specs the app page shows, and nothing about your work.",
   "back": "Apps",
   "cancelled": "Stopped",
   "channel": "Channel",
