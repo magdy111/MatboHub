@@ -102,9 +102,6 @@ public static class SharedUi
                 }
 
                 _ready = true;
-                // The size he chose is applied once the page is there: set before the first
-                // navigation the engine can reset it, set here it stays for every page.
-                SetZoom(SettingsStore.Load().Zoom);
                 Up.TrySetResult(true);
                 Post(new JsonObject
                 {
@@ -164,26 +161,10 @@ public static class SharedUi
         double.IsNaN(factor) || factor < 0.8 ? 0.8 : factor > 1.5 ? 1.5 : Math.Round(factor, 2);
 
     /// <summary>
-    /// The interface size, applied to the page the shell is showing. The page asks for it through
-    /// settings and this is the only place that touches the web view, so the size survives a
-    /// restart by being in settings rather than in the view.
+    /// The interface size is drawn by the page itself, not by the shell: the WinUI web view has no
+    /// zoom of its own to set, and the shared page is the same one the Mac draws, so one rule
+    /// there covers both machines. The shell only keeps the number.
     /// </summary>
-    public static void SetZoom(double factor)
-    {
-        try
-        {
-            // The zoom lives on the controller, not on the control: the control is the XAML
-            // surface, the controller is the browser engine under it.
-            var controller = _web?.CoreWebView2?.Controller;
-            if (controller is null) return;
-            controller.ZoomFactor = ClampZoom(factor);
-            Log.Info($"UI zoom: {ClampZoom(factor):0.##}");
-        }
-        catch (Exception ex)
-        {
-            Log.Warn($"UI zoom could not be applied ({ex.Message})");
-        }
-    }
 
     /// <summary>
     /// A picture of one page of the shared UI, taken from the web view itself. This is what the
@@ -487,7 +468,7 @@ public static class SharedUi
                 // XAML side draws follow the same choice from here, and the interface size is
                 // handed to the web view in the same breath.
                 if (look) App.Main?.ApplyThemeChrome(ThemeStore.Resolve(settings));
-                if (zoom) SetZoom(settings.Zoom);
+                if (zoom) Log.Info($"UI size: {settings.Zoom:0.##}");
 
                 return new JsonObject { ["saved"] = true };
             }
