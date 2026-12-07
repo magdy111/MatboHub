@@ -15,10 +15,31 @@ final class Bridge: NSObject, WKScriptMessageHandler {
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.name == "hub", let body = message.body as? [String: Any] else { return }
-        let method = (body["method"] as? String) ?? (body["cmd"] as? String)
-        guard let method = method else { return }
+        guard message.name == "hub" else { return }
+        // A body is a dictionary here, but a WebKit configuration that hands the raw string
+        // through would otherwise drop the request on the floor and leave the page waiting.
+        var body: [String: Any]
+        if let dictionary = message.body as? [String: Any] {
+            body = dictionary
+        } else if let text = message.body as? String,
+                  let data = text.data(using: .utf8),
+                  let parsed = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+            body = parsed
+        } else {
+            Log.error("bridge: a message arrived that is not a request")
+            return
+        }
+        // The id keeps the type the page sent it with, number or string. The page holds its
+        // promise under that exact value, so anything that turns it into a string never answers.
         let id: Any = body["id"] ?? NSNull()
+        let method = (body["method"] as? String) ?? (body["cmd"] as? String)
+        guard let method = method else {
+            if !(id is NSNull) {
+                Log.warn("bridge: a request arrived with no method, answering it rather than leaving the page waiting")
+                push(["id": id, "error": "no method"])
+            }
+            return
+        }
         let args = body["args"] as? [String: Any] ?? [:]
 
         // The page says "installing ..." from this, before the first byte moves.
@@ -112,10 +133,18 @@ final class Bridge: NSObject, WKScriptMessageHandler {
         guard let web = web else { return }
         guard JSONSerialization.isValidJSONObject(message),
               let data = try? JSONSerialization.data(withJSONObject: message),
-              let json = String(data: data, encoding: .utf8) else { return }
+              let json = String(data: data, encoding: .utf8) else {
+            // Never silent: an answer that cannot be encoded is the same empty window as an
+            // answer that was never sent.
+            Log.error("bridge: an answer could not be encoded \(message.keys.sorted())")
+            return
+        }
         DispatchQueue.main.async {
             web.evaluateJavaScript("window.hubReceive && window.hubReceive(\(json));") { _, error in
-                if let error = error { NSLog("MatboHub bridge: \(error.localizedDescription)") }
+                if let error = error {
+                    NSLog("MatboHub bridge: \(error.localizedDescription)")
+                    Log.error("bridge: the page could not take an answer", error)
+                }
             }
         }
     }
