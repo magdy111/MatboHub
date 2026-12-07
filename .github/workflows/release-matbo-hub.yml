@@ -332,7 +332,10 @@ jobs:
           if (-not (Test-Path $exe)) { Write-Error 'publish/MatboHub.exe is missing, so nothing can be rendered'; exit 1 }
 
           Write-Host '== capture: rendering the pages =='
-          $p = Start-Process -FilePath $exe -ArgumentList '--capture', $out -PassThru
+          # The Hub's own log stops the moment a native fault kills the process, so the fault's
+          # own text is taken from the process's error stream and kept beside the pictures.
+          $err = Join-Path $out 'hub-stderr.txt'
+          $p = Start-Process -FilePath $exe -ArgumentList '--capture', $out -PassThru -RedirectStandardError $err
           if (-not $p.WaitForExit(240000)) {
             Write-Host 'capture did not finish in four minutes, stopping it'
             try { $p.Kill() } catch { }
@@ -347,7 +350,7 @@ jobs:
           [HubAnim]::SystemParametersInfo(0x1042, 0, [ref]$off, 3) | Out-Null
           try {
             Write-Host '== capture: animations off =='
-            $q = Start-Process -FilePath $exe -ArgumentList '--capture', $out, '--capture-quick', '--capture-prefix', 'nomotion-' -PassThru
+            $q = Start-Process -FilePath $exe -ArgumentList '--capture', $out, '--capture-quick', '--capture-prefix', 'nomotion-' -PassThru -RedirectStandardError (Join-Path $out 'hub-stderr-nomotion.txt')
             if (-not $q.WaitForExit(150000)) {
               Write-Host 'the no-motion capture did not finish, stopping it'
               try { $q.Kill() } catch { }

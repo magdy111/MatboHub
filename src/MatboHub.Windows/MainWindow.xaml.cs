@@ -538,7 +538,18 @@ public sealed partial class MainWindow : Window
         if (ContentFrame.CurrentSourcePageType != page)
         {
             PerfProbe.Begin("navigation");
-            ContentFrame.Navigate(page);
+            try
+            {
+                ContentFrame.Navigate(page);
+            }
+            catch (Exception ex)
+            {
+                // A page that cannot be built is written down with its own error instead of
+                // taking the whole window with it, and the rail goes back to the page that was
+                // showing. The page is not hidden: the failure is reported, not swallowed.
+                Log.Fatal($"Navigation: {tag} could not be opened", ex);
+                throw;
+            }
 
             // Read out once the transition has had time to finish, so the number is the
             // navigation itself and not everything that happens on the page afterwards.
