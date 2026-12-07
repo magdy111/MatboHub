@@ -60,7 +60,7 @@ jobs:
           set -euo pipefail
           printf '%s\n' "${{ steps.v.outputs.version }}" > mac/VERSION
           bash mac/build.sh --dist
-          ls -la mac/dist
+          ls -la dist
 
       - name: Check what came out
         run: |
@@ -70,9 +70,9 @@ jobs:
           test -d "$APP"
           codesign --verify --deep --strict "$APP"
           echo "bundle version: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
-          test -f "mac/dist/MatboHub-$V-mac.dmg"
-          test -f "mac/dist/MatboHub-$V-mac.pkg"
-          test -f "mac/dist/MatboHub-$V-mac.zip"
+          test -f "dist/MatboHub-$V-mac.dmg"
+          test -f "dist/MatboHub-$V-mac.pkg"
+          test -f "dist/MatboHub-$V-mac.zip"
           # The Mac catalog carries no version numbers, so a prerelease can never leak into it.
           if grep -q '"latest"' mac/Resources/catalog.json; then
             echo "::error::mac/Resources/catalog.json carries a version; that is not allowed"; exit 1
@@ -81,7 +81,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: matbohub-mac-${{ steps.v.outputs.version }}
-          path: mac/dist/*
+          path: dist/*
           if-no-files-found: error
 
       - name: Wait for the release to exist
@@ -111,9 +111,9 @@ jobs:
           TAG="${GITHUB_REF_NAME}"
           V="${{ steps.v.outputs.version }}"
           gh release upload "$TAG" \
-            "mac/dist/MatboHub-$V-mac.dmg" \
-            "mac/dist/MatboHub-$V-mac.pkg" \
-            "mac/dist/MatboHub-$V-mac.zip" \
+            "dist/MatboHub-$V-mac.dmg" \
+            "dist/MatboHub-$V-mac.pkg" \
+            "dist/MatboHub-$V-mac.zip" \
             --clobber
           gh release view "$TAG" --json assets --jq '.assets[].name' | sort
 
