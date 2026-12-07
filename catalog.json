@@ -193,7 +193,9 @@
       "sha256": "e14044c4199dca3a15b6ef2b519a7fbb2b37979666a639cd6bf7ebb0a5a6be5a",
       "prerelease": false,
       "published": "2026-12-07T14:19:29.0623133Z",
-      "notes": "# 0.1.8\r\n\r\n## English\r\n- A card now opens big over the page: a picture at its own size with zoom, a clip playing with its transport, the arrows walking the cards of the scene you were looking at, and one button to open the file in its own folder.\r\n\r\n## العربية\r\n- البطاقة تُفتح الآن كبيرة فوق الصفحة: الصورة بحجمها مع التكبير، والمقطع يعمل مع أدواته، والأسهم تنقلك بين بطاقات المشهد الذي كنت تشاهده، وزر واحد يفتح الملف في مجلده.\r\n"
+      "notes": "# 0.1.8\r\n\r\n## English\r\n- A card now opens big over the page: a picture at its own size with zoom, a clip playing with its transport, the arrows walking the cards of the scene you were looking at, and one button to open the file in its own folder.\r\n\r\n## العربية\r\n- البطاقة تُفتح الآن كبيرة فوق الصفحة: الصورة بحجمها مع التكبير، والمقطع يعمل مع أدواته، والأسهم تنقلك بين بطاقات المشهد الذي كنت تشاهده، وزر واحد يفتح الملف في مجلده.\r\n",
+      "descriptionAr": "لكل مشهد صوره ونصه",
+      "descriptionLongAr": "يفتح مجلد المشروع ويعرض كل مشهد وملفاته بجانب النص والملاحظة، ويحفظ المفضلة، ولا يغيّر شيئًا في مجلدك."
     }
   ]
 }
