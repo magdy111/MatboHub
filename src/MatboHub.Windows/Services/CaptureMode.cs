@@ -100,7 +100,13 @@ public static class CaptureMode
             failed += await ClipAsync(window, folder, "clip-02-morph", i =>
             {
                 if (i == 6) Pointer(window, 240, 560);
-                if (i == 12) window.CaptureOpenAppFromCard("project-archiver");
+                if (i == 12)
+                {
+                    // The intro is held back for this take: the card becoming the page is the
+                    // thing being photographed, and the intro would cover it.
+                    window.CaptureSuppressIntro();
+                    window.CaptureOpenAppFromCard("project-archiver");
+                }
                 if (i == 96) window.CaptureNavigate("home");
             }, frames: 150, intervalMs: 33);
 

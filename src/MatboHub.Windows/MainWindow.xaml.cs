@@ -394,8 +394,16 @@ public sealed partial class MainWindow : Window
     /// is about to appear. The Hub's own switch is what turns it off; Windows' animation setting
     /// only decides whether it moves or is simply shown and taken away.
     /// </summary>
+    /// <summary>The capture can hold the intro back, so the move underneath it is the picture.</summary>
+    private bool _captureNoIntro;
+
+    /// <summary>Keeps the intro out of the way for the rest of a capture pass.</summary>
+    public void CaptureSuppressIntro() => _captureNoIntro = true;
+
     private void PlayAppIntro(string? id)
     {
+        if (_captureNoIntro) return;
+
         try
         {
             var row = App.Updates.Rows.FirstOrDefault(r => r.Id == id);
