@@ -735,11 +735,27 @@ public static class SharedUi
                 ["shots"] = Shots(row.Id),
                 ["history"] = History(row),
                 ["repo"] = Repo(row.Id),
-                ["releaseUrl"] = Repo(row.Id) is { Length: > 0 } repo ? $"https://github.com/{repo}/releases" : ""
+                ["releaseUrl"] = ReleaseUrl(row.Id)
             });
         }
 
         return rows;
+    }
+
+    /// <summary>
+    /// The page of the exact release the row is showing. The tag comes from the release the
+    /// shell already fetched, so the menu opens one release rather than the whole list; when
+    /// there is no tag yet it falls back to the repository's releases.
+    /// </summary>
+    private static string ReleaseUrl(string id)
+    {
+        var entry = AppRegistry.All.FirstOrDefault(e => string.Equals(e.Id, id, StringComparison.OrdinalIgnoreCase));
+        if (entry is null || !entry.HasRepo) return "";
+
+        var tag = ReleasesClient.CachedFor(entry, App.Updates.Channel)?.Release?.Tag ?? "";
+        return tag.Length > 0
+            ? $"https://github.com/{entry.Repo}/releases/tag/{tag}"
+            : $"https://github.com/{entry.Repo}/releases";
     }
 
     /// <summary>The repository an app is released from, as the registry records it.</summary>

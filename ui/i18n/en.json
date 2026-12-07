@@ -113,5 +113,8 @@
   "menu_err_not_found": "That is not there on this machine",
   "menu_err_not_web": "That is not a web address",
   "menu_err_nothing_to_copy": "There is nothing to copy",
-  "menu_err_not_permitted": "The system did not allow that"
+  "menu_err_not_permitted": "The system did not allow that",
+  "empty_no_apps": "No apps yet",
+  "empty_no_apps_body": "Nothing has arrived from the catalog yet. Check again, or check your connection.",
+  "empty_no_updates": "Nothing to update. Everything installed is the newest version."
 }

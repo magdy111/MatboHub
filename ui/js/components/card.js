@@ -5,8 +5,8 @@ import { icon } from '../icons.js';
    and one pill that says what pressing it does. */
 export function card(a, index = 0) {
   const act = a.update
-    ? `<span class="pill up" data-install="${a.id}">${t('update')}</span>`
-    : `<span class="pill op" data-open="${a.id}">${icon('arrowUpRight', 12)} ${t('open')}</span>`;
+    ? `<button type="button" class="pill up" data-install="${a.id}">${t('update')}</button>`
+    : `<button type="button" class="pill op" data-open="${a.id}">${icon('arrowUpRight', 12)} ${t('open')}</button>`;
 
   const ver = a.update
     ? `<span class="ltr">${a.installed} \u2192 ${a.version}</span>`

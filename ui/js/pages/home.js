@@ -18,8 +18,22 @@ export function setHero(state, value) {
   state.hero = ((wanted % count) + count) % count;
 }
 
+/* What a machine with nothing to show gets: a first run whose catalog has not arrived, or a
+   check that failed with nothing cached. It says so and offers the check, instead of reading
+   rows[0].hero and throwing, which is what an empty catalog used to do - a blank window. */
+function nothing() {
+  return `
+  <div class="page-title">${t('nav_home')}</div>
+  <div class="empty">
+    <div class="etitle">${t('empty_no_apps')}</div>
+    <div class="etext">${t('empty_no_apps_body')}</div>
+    <button type="button" class="btn accent" data-action="check">${icon('refresh', 13)} ${t('check_again')}</button>
+  </div>`;
+}
+
 export function render(state) {
   const rows = state.rows;
+  if (!rows.length) return nothing();
   const list = heroList(state);
   const index = list.length ? ((state.hero ?? 0) % list.length) : 0;
   const hero = list[index] ?? rows[0];

@@ -113,5 +113,8 @@
   "menu_err_not_found": "هذا غير موجود على هذا الجهاز",
   "menu_err_not_web": "هذا ليس عنوان ويب",
   "menu_err_nothing_to_copy": "لا يوجد ما يُنسخ",
-  "menu_err_not_permitted": "النظام لم يسمح بذلك"
+  "menu_err_not_permitted": "النظام لم يسمح بذلك",
+  "empty_no_apps": "لا توجد تطبيقات بعد",
+  "empty_no_apps_body": "لم يصل شيء من الفهرس بعد. تحقّق مرة أخرى، أو تحقّق من اتصالك.",
+  "empty_no_updates": "لا شيء للتحديث. كل ما هو مثبَّت هو أحدث إصدار."
 }

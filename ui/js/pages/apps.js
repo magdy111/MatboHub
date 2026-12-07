@@ -15,10 +15,10 @@ export function render(state) {
   <div class="shead" style="margin-top:4px"><h2>${t('sec_updates')}</h2><span class="meta">${updates.length} ${t('apps_word')}</span>
     <div class="tools">
       <button type="button" class="btn ghost" data-action="check">${icon('refresh', 13)} ${t('check_again')}</button>
-      <button type="button" class="btn accent" data-action="update-all">${t('update_all')}</button>
+      <button type="button" class="btn accent" data-action="update-all"${updates.length ? '' : ' disabled'}>${t('update_all')}</button>
     </div>
   </div>
-  ${grid(updates)}
+  ${updates.length ? grid(updates) : `<div class="eline">${t('empty_no_updates')}</div>`}
   <div class="shead"><h2>${t('sec_installed')}</h2><span class="meta">${installed.length} ${t('apps_word')}</span></div>
-  ${grid(installed)}`;
+  ${installed.length ? grid(installed) : `<div class="eline">${t('empty_no_apps')}</div>`}`;
 }
