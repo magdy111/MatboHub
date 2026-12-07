@@ -28,6 +28,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
 
         statusItem = StatusItem(window: window, engine: engine)
+        engine.onActivity = { [weak self] icon, tooltip in
+            self?.statusItem?.activity(icon: icon, tooltip: tooltip)
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

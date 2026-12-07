@@ -23,13 +23,22 @@ final class StatusItem {
         item.menu = menu
     }
 
+    /// The Windows tray swaps its icon and its words while a transfer runs and when an update is
+    /// waiting. This is the same two facts, said in the menu bar.
+    func activity(icon: String, tooltip: String) {
+        guard let button = item.button else { return }
+        button.image = NSImage(systemSymbolName: icon, accessibilityDescription: tooltip)
+        button.image?.isTemplate = true
+        button.toolTip = tooltip
+    }
+
     @objc private func show() {
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
     }
 
     @objc private func check() {
-        engine.handle(cmd: "catalog.refresh", args: [:]) { _, _ in }
+        engine.handle(cmd: "catalog:refresh", args: [:]) { _, _ in }
         show()
     }
 

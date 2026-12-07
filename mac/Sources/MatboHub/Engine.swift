@@ -12,6 +12,9 @@ import Metal
 final class Engine {
     var onStateChanged: ((Any) -> Void)?
     var onEmit: ((String, Any) -> Void)?
+    /// The menu bar item: idle, a transfer running, or an update waiting. The Windows tray swaps
+    /// its icon and its words the same way, from the same two facts.
+    var onActivity: ((String, String) -> Void)?
 
     private var apps: [[String: Any]] = []
     private let defaults = UserDefaults.standard
@@ -97,42 +100,23 @@ final class Engine {
             let latest = apps[i]["latest"] as? String ?? ""
             apps[i]["update"] = (!(found ?? "").isEmpty && !latest.isEmpty && found != latest)
         }
+        if transfers.isEmpty { restActivity() }
+    }
+
+    /// The idle words: how many apps have something waiting, or just the Hub's own name.
+    private func restActivity() {
+        let waiting = apps.filter { ($0["update"] as? Bool) == true }.count
+        if waiting > 0 {
+            onActivity?("arrow.up.circle", "MatboHub \u{00B7} \(waiting) update ready")
+        } else {
+            onActivity?("square.grid.2x2", "MatboHub")
+        }
     }
 
     // MARK: commands
 
     func handle(cmd: String, args: [String: Any], done: @escaping (_ data: Any?, _ error: String?) -> Void) {
         switch cmd {
-        case "shell.info":
-            done(["platform": "mac", "contract": "hub.bridge.v1", "appVersion": hubVersion], nil)
-        case "state.get":
-            done(state(), nil)
-        case "settings.get":
-            done(settings(), nil)
-        case "settings.set":
-            saveSettings(args); done(true, nil)
-        case "catalog.refresh":
-            refresh(done)
-        case "app.open":
-            open(appId: args["id"] as? String, done: done)
-        case "app.reveal":
-            reveal(appId: args["id"] as? String, done: done)
-        case "app.page":
-            openPage(appId: args["id"] as? String, done: done)
-        case "app.download":
-            download(appId: args["id"] as? String, done: done)
-        case "download.cancel":
-            cancel(appId: args["id"] as? String, done: done)
-        case "app.install":
-            install(appId: args["id"] as? String, done: done)
-        case "app.rollback":
-            rollback(appId: args["id"] as? String, done: done)
-        case "app.uninstall":
-            uninstall(appId: args["id"] as? String, done: done)
-        case "report.send":
-            report(appId: args["id"] as? String, done: done)
-        case "hardware.get":
-            done(hardware(), nil)
 
         // The shared UI's contract, hub.bridge.v1: the same three calls the Windows shell
         // answers, so one Updates page and one progress strip work on both platforms.
@@ -144,7 +128,12 @@ final class Engine {
                   "autoReport": settings()["autoReport"] as Any,
                   "checkEvery": settings()["checkEvery"] as Any,
                   "channel": settings()["channel"] as Any,
-                  "followSystem": settings()["followSystem"] as Any], nil)
+                  "followSystem": settings()["followSystem"] as Any,
+                  // The system owns this one, so it is read from the system and never stored.
+                  "startAtLogin": Startup.isOn,
+                  // The Hub installs and relaunches itself on a button, not on a setting, so the
+                  // page hides the self-update row instead of drawing a switch that does nothing.
+                  "selfUpdate": false], nil)
         case "settings:set":
             saveSettings(args); done(true, nil)
         case "transfer:list":
@@ -183,7 +172,11 @@ final class Engine {
             DispatchQueue.main.async { NSApp.keyWindow?.performClose(nil) }
             done(true, nil)
         case "shell:metrics":
-            done(["version": hubVersion, "titlebarInset": 0], nil)
+            done(["platform": "mac",
+                  "version": hubVersion,
+                  "titlebarInset": 0,
+                  "minimumWidth": 1100,
+                  "minimumHeight": 760], nil)
         // The five lines the app page prints about this machine, read by the same reader the
         // report uses, so the page and the report never disagree about what this Mac is.
         case "shell:facts":
@@ -380,12 +373,16 @@ final class Engine {
         out["animate"] = defaults.object(forKey: "animate") == nil ? true : defaults.bool(forKey: "animate")
         out["followSystem"] = defaults.object(forKey: "followSystem") == nil ? true : defaults.bool(forKey: "followSystem")
         out["autoReport"] = defaults.object(forKey: "autoReport") == nil ? true : defaults.bool(forKey: "autoReport")
-        out["autoUpdate"] = defaults.object(forKey: "autoUpdate") == nil ? false : defaults.bool(forKey: "autoUpdate")
         return out
     }
 
     private func saveSettings(_ args: [String: Any]) {
-        for (key, value) in args {
+        if let wanted = args["startAtLogin"] as? Bool {
+            if let refused = Startup.set(wanted) {
+                log("start at login was refused: \(refused)")
+            }
+        }
+        for (key, value) in args where key != "startAtLogin" {
             if let s = value as? String {
                 defaults.set(s, forKey: key)
             } else if let b = value as? Bool {
@@ -656,14 +653,19 @@ final class Engine {
                                        "total": self.sizeText(Double(p.total)),
                                        "rate": self.sizeText(p.rate),
                                        "stage": "transfer", "running": true]
-            DispatchQueue.main.async { self.transfers[id] = live }
+            DispatchQueue.main.async {
+                self.transfers[id] = live
+                let name = self.apps.first { ($0["id"] as? String) == id }?["name"] as? String ?? id
+                self.onActivity?("arrow.down.circle", "MatboHub \u{00B7} \(name) \(Int(p.pct))%")
+            }
         }, finish: { file, error in
             self.downloaders[id] = nil
             DispatchQueue.main.async { self.transfers[id] = nil }
             if self.cancelled.remove(id) != nil { return }
             if let error = error {
                 self.log("download failed \(id): \(error.localizedDescription)")
-                self.emit("download.failed", ["id": id, "message": error.localizedDescription])
+                self.emit("download.failed", ["id": id, "message": error.localizedDescription,
+                                              "code": "download_failed"])
                 return
             }
             guard let file = file else { return }
@@ -681,7 +683,7 @@ final class Engine {
         downloader.cancel()
         downloaders[id] = nil
         transfers[id] = nil
-        emit("download.failed", ["id": id, "message": "Cancelled"])
+        emit("download.failed", ["id": id, "message": "Cancelled", "cancelled": true])
         done(true, nil)
     }
 
@@ -698,6 +700,7 @@ final class Engine {
     private func startInstall(id: String) {
         guard let index = appIndex(id) else { return }
         guard let archive = archives[id] else { return }
+        onActivity?("arrow.down.circle", "MatboHub \u{00B7} installing \((apps[index]["name"] as? String) ?? id)")
         let appName = (apps[index]["name"] as? String) ?? id
         let version = apps[index]["latest"] as? String ?? ""
         let isHub = (id == "matbo-hub")
@@ -731,7 +734,8 @@ final class Engine {
                 AutoReport.failure(kind: "install", appId: id,
                                    detail: "install failed for \(appName) \(version): \(error.localizedDescription)",
                                    hub: self.hubVersion)
-                self.emit("install.failed", ["id": id, "message": error.localizedDescription])
+                self.emit("install.failed", ["id": id, "message": error.localizedDescription,
+                                              "code": (error as? HubError)?.code ?? "install_failed"])
             }
         }
     }
@@ -764,7 +768,8 @@ final class Engine {
                 AutoReport.failure(kind: "install", appId: id,
                                    detail: "rollback failed for \(appName): \(error.localizedDescription)",
                                    hub: self.hubVersion)
-                self.emit("install.failed", ["id": id, "message": error.localizedDescription])
+                self.emit("install.failed", ["id": id, "message": error.localizedDescription,
+                                              "code": (error as? HubError)?.code ?? "install_failed"])
             }
         }
         done(true, nil)

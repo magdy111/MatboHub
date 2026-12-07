@@ -206,6 +206,20 @@ final class Installer {
 enum HubError: LocalizedError {
     case unpackFailed, noAppInArchive, copyFailed, nothingToRollBackTo, noMacAsset, badRelease, notInstalled
 
+    /// The page owns the words, in both languages, so a failure travels as a code and the
+    /// sentence is only a fallback for the log.
+    var code: String {
+        switch self {
+        case .unpackFailed: return "unpack_failed"
+        case .noAppInArchive: return "no_app_in_archive"
+        case .copyFailed: return "copy_failed"
+        case .nothingToRollBackTo: return "nothing_to_roll_back_to"
+        case .noMacAsset: return "no_mac_asset"
+        case .badRelease: return "bad_release"
+        case .notInstalled: return "not_installed"
+        }
+    }
+
     var errorDescription: String? {
         switch self {
         case .unpackFailed: return "The download could not be unpacked."

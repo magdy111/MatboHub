@@ -75,12 +75,20 @@ final class Bridge: NSObject, WKScriptMessageHandler {
             let bytes = number(d["bytes"])
             let total = number(d["total"])
             let rate = number(d["rate"])
+            // The bytes as well as the words: the page writes "12.4 MB" in its own language, and
+            // a ready-made string is English units inside an Arabic line.
             push("transfer:progress", [
                 "id": d["id"] as? String ?? "",
+                "title": d["title"] as? String ?? "",
                 "percent": Int((number(d["pct"])).rounded()),
                 "moved": bytesText(bytes),
                 "total": bytesText(total),
-                "rate": bytesText(rate)
+                "rate": bytesText(rate),
+                "movedBytes": Int(bytes.rounded()),
+                "totalBytes": Int(total.rounded()),
+                "rateBytes": Int(rate.rounded()),
+                "stage": d["stage"] as? String ?? "transfer",
+                "running": true
             ])
         case "install.progress":
             // The same strip, in its install phase. The percent is the install's own, and the
@@ -93,7 +101,11 @@ final class Bridge: NSObject, WKScriptMessageHandler {
                 "moved": bytesText(0),
                 "total": bytesText(0),
                 "rate": bytesText(0),
-                "stage": d["stage"] as? String ?? ""
+                "movedBytes": 0,
+                "totalBytes": 0,
+                "rateBytes": 0,
+                "stage": d["stage"] as? String ?? "",
+                "running": true
             ])
         case "install.done":
             let d = data as? [String: Any] ?? [:]
@@ -102,11 +114,14 @@ final class Bridge: NSObject, WKScriptMessageHandler {
         case "install.failed":
             let d = data as? [String: Any] ?? [:]
             push("update:result", ["ok": false, "id": d["id"] as? String ?? "",
-                                   "message": d["message"] as? String ?? ""])
+                                   "message": d["message"] as? String ?? "",
+                                   "code": d["code"] as? String ?? "install_failed"])
         case "download.failed":
             let d = data as? [String: Any] ?? [:]
             push("update:result", ["ok": false, "id": d["id"] as? String ?? "",
-                                   "message": d["message"] as? String ?? ""])
+                                   "message": d["message"] as? String ?? "",
+                                   "cancelled": d["cancelled"] as? Bool ?? false,
+                                   "code": d["code"] as? String ?? "download_failed"])
         case "state.changed":
             push("catalog:rows", ["rows": engine.rowsV1()])
         default:
