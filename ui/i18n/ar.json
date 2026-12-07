@@ -93,5 +93,7 @@
   "with_updates": "فيها تحديثات",
   "install": "تثبيت",
   "not_installed": "غير مثبَّت",
-  "install_hint": "ثبّته لاستخدامه هنا."
+  "install_hint": "ثبّته لاستخدامه هنا.",
+  "notes_en": "English",
+  "notes_ar": "العربية"
 }

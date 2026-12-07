@@ -23,12 +23,15 @@ function hwBlock(facts) {
    into bullets, both languages glued together. So a heading is read as a label and never drawn,
    the language it names decides which list a point belongs to, and every point is its own line.
    A line about our own release machinery is dropped: it is a note to us, not to the person
-   looking at the page. */
+   looking at the page. Both languages are drawn, each under its own label - the Arabic block is
+   not a fallback for the English one, it is the half a reader of Arabic opens the page for. */
 const PROCESS = /(catalog|release step|workflow|release notes|الفهرس|خطوة إصدار|سير العمل)/i;
+const ARABIC = /[\u0600-\u06FF]/;
+const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
-function noteLines(text, ar) {
+function noteBlocks(text) {
   const side = { en: [], ar: [] };
-  let current = 'en';
+  let current = null;
   for (const raw of String(text || '').split(/\r?\n/)) {
     const line = raw.trim();
     if (!line) continue;
@@ -36,14 +39,23 @@ function noteLines(text, ar) {
     if (heading) {
       if (/العربية|عربي|Arabic/i.test(heading[1])) current = 'ar';
       else if (/English|الإنجليزية/i.test(heading[1])) current = 'en';
-      continue;
+      continue;                                   // a heading is a label, never a point
     }
     const point = line.replace(/^[-*•·]\s*/, '').trim();
-    if (!point || PROCESS.test(point)) continue;
-    side[current].push(point);
+    if (!point || PROCESS.test(point)) continue;  // our machinery, line by line, both languages
+    side[current ?? (ARABIC.test(point) ? 'ar' : 'en')].push(point);
   }
-  const chosen = (ar && side.ar.length ? side.ar : side.en.length ? side.en : side.ar).slice(0, 6);
-  return chosen.map(n => n.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])));
+  return { en: side.en.slice(0, 6), ar: side.ar.slice(0, 6) };
+}
+
+function notesHtml(text) {
+  const b = noteBlocks(text);
+  const both = b.en.length > 0 && b.ar.length > 0;
+  const block = (label, list, rtl) => list.length === 0 ? '' :
+    `<div class="nblock" dir="${rtl ? 'rtl' : 'ltr'}">` +
+    (both ? `<div class="nlabel">${esc(label)}</div>` : '') +
+    `<ul class="notes">${list.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>`;
+  return block(t('notes_en'), b.en, false) + block(t('notes_ar'), b.ar, true);
 }
 
 export function render(state) {
@@ -51,7 +63,10 @@ export function render(state) {
   if (!a) return `<div class="page-title">${t('nav_apps')}</div>`;
 
   const ar = state.settings.lang === 'ar';
-  const notes = ar ? (a.notesAr ?? a.notes ?? '') : (a.notes ?? a.subtitle ?? '');
+  // The catalog sends the whole markdown blob in notes, Arabic block and all; notesAr is the
+  // Arabic half on its own and only matters when notes does not carry it.
+  const notes = a.notes && ARABIC.test(a.notes) ? a.notes
+    : [a.notes, a.notesAr].filter(Boolean).join('\n') || a.subtitle || '';
   const shots = (a.shots ?? []).slice(0, 2)
     .map(s => `<div class="s" style="background-image:url(${s})"></div>`).join('');
 
@@ -101,7 +116,7 @@ export function render(state) {
   <div class="cols">
     <div>
       <h3 class="h3">${t('whatsnew')}</h3>
-      <ul class="notes">${noteLines(notes, ar).map(n => `<li>${n}</li>`).join('')}</ul>
+      ${notesHtml(notes)}
       ${shots ? `<h3 class="h3" style="margin-top:18px">${t('screenshots')}</h3><div class="shots">${shots}</div>` : ''}
       <h3 class="h3" style="margin-top:18px">${t('support')}</h3>
       <div class="support">

@@ -93,5 +93,7 @@
   "with_updates": "with updates",
   "install": "Install",
   "not_installed": "Not installed",
-  "install_hint": "Install it to use it here."
+  "install_hint": "Install it to use it here.",
+  "notes_en": "English",
+  "notes_ar": "العربية"
 }

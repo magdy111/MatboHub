@@ -241,3 +241,10 @@ html,body{width:auto;height:100%;overflow:hidden;background:var(--content)}
    This has to sit after .cols itself: a media query adds no weight, so written above it the
    two-column rule simply won. */
 @media (max-width:1179px){ .cols{grid-template-columns:minmax(0,1fr)} }
+
+/* The two note blocks: each language under its own small label, the Arabic one set right to
+   left on its own line. Shown only when both are there - one language alone needs no label. */
+.nblock + .nblock { margin-top: 12px; }
+.nlabel { font: 600 10px/1 var(--font, inherit); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--dim, #8a8f98); margin: 0 0 7px; }
+.nblock[dir="rtl"] .nlabel { text-align: right; }
