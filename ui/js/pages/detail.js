@@ -18,6 +18,25 @@ function hwBlock(facts) {
   </div>`;
 }
 
+/* The catalog's notes arrive as one blob: markdown headings, then the English block, then the
+   Arabic one behind an "العربية:" marker. Drawn as they arrive they read as machine output - the
+   hashes, the headings and both languages glued together. The headings come off, the two
+   languages are separated, and what is left becomes one line per point. */
+function noteLines(text, ar) {
+  const clean = String(text || '')
+    .replace(/#{1,6}\s*/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const cut = clean.split(/-?\s*العربية\s*:/);
+  const arabic = cut.slice(1).join(' ').trim();
+  const chosen = ar ? (arabic || clean) : (cut[0] || clean);
+  return chosen
+    .split(/\s+-\s+/)
+    .map(s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).trim())
+    .filter(Boolean)
+    .slice(0, 6);
+}
+
 export function render(state) {
   const a = state.rows.find(r => r.id === state.app);
   if (!a) return `<div class="page-title">${t('nav_apps')}</div>`;
@@ -72,7 +91,7 @@ export function render(state) {
   <div class="cols">
     <div>
       <h3 class="h3">${t('whatsnew')}</h3>
-      <ul class="notes"><li>${notes}</li></ul>
+      <ul class="notes">${noteLines(notes, ar).map(n => `<li>${n}</li>`).join('')}</ul>
       ${shots ? `<h3 class="h3" style="margin-top:18px">${t('screenshots')}</h3><div class="shots">${shots}</div>` : ''}
       <h3 class="h3" style="margin-top:18px">${t('support')}</h3>
       <div class="support">

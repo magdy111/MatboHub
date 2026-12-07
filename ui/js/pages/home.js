@@ -24,7 +24,7 @@ export function render(state) {
     <div class="body">
       <div class="eyebrow">${t('eyebrow')}</div>
       <div class="htitle">${hero.title} ${hero.version}</div>
-      <div class="hsub">${state.settings.lang === 'ar' ? (hero.notesAr ?? hero.notes ?? '') : (hero.notes ?? hero.subtitle ?? '')}</div>
+      <div class="hsub">${hero.subtitle ?? ''}</div>
       <div class="hbtns">${heroAction}<span class="btn glass" data-open="${hero.id}">${t('hero_cta2')}</span></div>
     </div>
     <div class="dots">${dots}</div>
