@@ -466,6 +466,7 @@ public static class Motion
 
         try
         {
+            _morphPending = true;
             var service = ConnectedAnimationService.GetForCurrentView();
             service.DefaultDuration = TimeSpan.FromMilliseconds(Normal);
             var animation = service.PrepareToAnimate(key, source);
@@ -493,8 +494,13 @@ public static class Motion
     }
 
     /// <summary>
-    /// The one page transition in the Hub, in the clip's style: forward arrives from the right,
-    /// back from the left, with a soft fade. Only the content region moves.
+    /// The one page transition in the Hub, in the reference's style: the page arrives as a heavy
+    /// blurred ghost in the centre, growing from about a quarter of its size to nearly full while
+    /// the blur goes from about eighteen pixels to nothing, and the sharp page is underneath it
+    /// as it goes. Forward and back keep their direction in the ghost's own small drift.
+    ///
+    /// A card that is being morphed into the page has already been handed over, so the page it
+    /// lands on only fades in behind it rather than arriving as a second ghost on top.
     /// </summary>
     public static void PageIn(FrameworkElement element, bool forward)
     {
@@ -504,6 +510,124 @@ public static class Motion
             return;
         }
 
+        var arrivingFromCard = _morphPending;
+        _morphPending = false;
+
+        if (arrivingFromCard)
+        {
+            Enter(element, 0, 0, 0.99f, Normal, 0);
+            return;
+        }
+
+        if (Ghost(element, forward)) return;
+
+        // No ghost possible on this element: the same arrival without the blur, so the page still
+        // moves rather than being cut into place.
         Enter(element, forward ? 36 : -36, 0, 0.99f, Normal, 0);
+    }
+
+    /// <summary>A card has been handed to the frame and the page it opens will take it.</summary>
+    private static bool _morphPending;
+
+    /// <summary>
+    /// The ghost itself: the page is captured once into a surface, the surface is drawn through a
+    /// blur that closes as it grows, and the page underneath is brought back the moment the ghost
+    /// is gone. Every path out of here either finishes the movement or leaves the page visible.
+    /// </summary>
+    private static bool Ghost(FrameworkElement element, bool forward)
+    {
+        try
+        {
+            if (element.ActualWidth < 2 || element.ActualHeight < 2) return false;
+            if (VisualTreeHelper.GetParent(element) is not FrameworkElement host) return false;
+
+            var root = ElementCompositionPreview.GetElementVisual(element);
+            var compositor = root.Compositor;
+            var size = new System.Numerics.Vector2((float)element.ActualWidth, (float)element.ActualHeight);
+
+            var surface = compositor.CreateVisualSurface();
+            surface.SourceVisual = root;
+            surface.SourceSize = size;
+
+            var snapshot = compositor.CreateSurfaceBrush(surface);
+            snapshot.Stretch = Microsoft.UI.Composition.CompositionStretch.Fill;
+
+            var blur = new Microsoft.Graphics.Canvas.Effects.GaussianBlurEffect
+            {
+                Name = "Blur",
+                BlurAmount = 18f,
+                BorderMode = Microsoft.Graphics.Canvas.Effects.EffectBorderMode.Hard,
+                Optimization = Microsoft.Graphics.Canvas.Effects.EffectOptimization.Speed,
+                Source = new Microsoft.UI.Composition.CompositionEffectSourceParameter("source")
+            };
+
+            var factory = compositor.CreateEffectFactory(blur, new[] { "Blur.BlurAmount" });
+            var brush = factory.CreateBrush();
+            brush.SetSourceParameter("source", snapshot);
+
+            var ghost = compositor.CreateSpriteVisual();
+            ghost.Brush = brush;
+            ghost.Size = size;
+            ghost.CenterPoint = new System.Numerics.Vector3(size.X / 2, size.Y / 2, 0);
+            ghost.Scale = new System.Numerics.Vector3(0.28f, 0.28f, 1f);
+            ghost.Offset = new System.Numerics.Vector3(forward ? 18f : -18f, 0, 0);
+            ghost.Opacity = 0.92f;
+
+            ElementCompositionPreview.SetElementChildVisual(host, ghost);
+            root.Opacity = 0;
+
+            var ease = ClipEase(compositor);
+            var length = TimeSpan.FromMilliseconds(Normal);
+
+            var grow = compositor.CreateVector3KeyFrameAnimation();
+            grow.InsertKeyFrame(0f, new System.Numerics.Vector3(0.28f, 0.28f, 1f));
+            grow.InsertKeyFrame(0.78f, new System.Numerics.Vector3(0.9f, 0.9f, 1f), ease);
+            grow.InsertKeyFrame(1f, new System.Numerics.Vector3(0.93f, 0.93f, 1f), ease);
+            grow.Duration = length;
+            ghost.StartAnimation("Scale", grow);
+
+            var drift = compositor.CreateVector3KeyFrameAnimation();
+            drift.InsertKeyFrame(1f, System.Numerics.Vector3.Zero, ease);
+            drift.Duration = length;
+            ghost.StartAnimation("Offset", drift);
+
+            var soften = compositor.CreateScalarKeyFrameAnimation();
+            soften.InsertKeyFrame(0f, 18f);
+            soften.InsertKeyFrame(1f, 0f, ease);
+            soften.Duration = length;
+            brush.StartAnimation("Blur.BlurAmount", soften);
+
+            var fade = compositor.CreateScalarKeyFrameAnimation();
+            fade.InsertKeyFrame(0.72f, 0.92f);
+            fade.InsertKeyFrame(1f, 0f);
+            fade.Duration = length;
+            ghost.StartAnimation("Opacity", fade);
+
+            var timer = element.DispatcherQueue?.CreateTimer();
+            if (timer is null)
+            {
+                ElementCompositionPreview.SetElementChildVisual(host, null);
+                root.Opacity = 1;
+                return true;
+            }
+
+            timer.Interval = length + TimeSpan.FromMilliseconds(140);
+            timer.IsRepeating = false;
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                ElementCompositionPreview.SetElementChildVisual(host, null);
+                root.Opacity = 1;
+            };
+            timer.Start();
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Motion: the ghost could not run ({ex.Message})");
+            try { element.Opacity = 1; } catch { }
+            return false;
+        }
     }
 }
