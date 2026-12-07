@@ -12,7 +12,7 @@ export const fallbackRows = [
     published: 'Dec 6, 2026', shots: [art('transfer', 'card'), art('transfer', 'hero')],
     history: [{ version: '1.0.9', tag: 'downloaded', date: 'Dec 6, 2026' },
               { version: '1.0.7', tag: 'installed', date: 'Dec 5, 2026' }],
-    notes: 'A source drive that goes away no longer fails the whole queue: the copy waits for it, then carries on. 1.0.8 was skipped.',
+    notes: "# Transfer 1.0.9\n\n## English\n\n- Version 1.0.8 was never added to the catalog: its release step stopped before it got there. 1.0.9 is the same change, so go straight from 1.0.7.\n- A source drive that goes away no longer fails every file one by one. The copy shows a single card for the offline source, waits for the drive to come back (it checks every five seconds, for up to an hour) and carries on from the bytes already copied. Files on other drives keep copying meanwhile.\n\n## العربية\n\n- الإصدار 1.0.8 لم يُضف إلى الفهرس قط: توقفت خطوة إصداره قبل الوصول إلى ذلك. الإصدار 1.0.9 يحمل التغيير نفسه، فالانتقال يكون مباشرة من 1.0.7.\n- لم يعد انقطاع قرص المصدر يُفشل الملفات واحدًا بعد الآخر. تظهر بطاقة واحدة للمصدر المنقطع، وينتظر النقل عودة القرص (يفحصه كل خمس ثوانٍ وحتى ساعة)، ثم يكمل من البايتات التي نُسخت. أما الملفات على الأقراص الأخرى فيستمر نقلها خلال ذلك.\n",
     notesAr: 'لم يعد انقطاع قرص المصدر يُفشل الطابور: ينتظر النقل عودة القرص ثم يكمل من حيث توقّف. الإصدار 1.0.8 لم يُنشر.',
   },
   {

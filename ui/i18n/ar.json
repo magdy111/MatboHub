@@ -90,5 +90,8 @@
   "version_history": "سجلّ الإصدارات",
   "version_line": "التحديثات بتيجي من GitHub Releases. التحديث بيتنزّل ويتثبّت لما تدوس تحديث.",
   "whatsnew": "ما الجديد في 1.0.9",
-  "with_updates": "فيها تحديثات"
+  "with_updates": "فيها تحديثات",
+  "install": "تثبيت",
+  "not_installed": "غير مثبَّت",
+  "install_hint": "ثبّته لاستخدامه هنا."
 }

@@ -90,5 +90,8 @@
   "version_history": "Version history",
   "version_line": "Updates come from GitHub Releases. An update downloads and installs when you press Update.",
   "whatsnew": "What's new in 1.0.9",
-  "with_updates": "with updates"
+  "with_updates": "with updates",
+  "install": "Install",
+  "not_installed": "Not installed",
+  "install_hint": "Install it to use it here."
 }

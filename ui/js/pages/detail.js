@@ -18,23 +18,32 @@ function hwBlock(facts) {
   </div>`;
 }
 
-/* The catalog's notes arrive as one blob: markdown headings, then the English block, then the
-   Arabic one behind an "العربية:" marker. Drawn as they arrive they read as machine output - the
-   hashes, the headings and both languages glued together. The headings come off, the two
-   languages are separated, and what is left becomes one line per point. */
+/* The catalog's notes arrive as one blob: markdown headings, an English block, then an Arabic
+   one under its own heading. Drawn as they arrive they read as machine output - headings turned
+   into bullets, both languages glued together. So a heading is read as a label and never drawn,
+   the language it names decides which list a point belongs to, and every point is its own line.
+   A line about our own release machinery is dropped: it is a note to us, not to the person
+   looking at the page. */
+const PROCESS = /(catalog|release step|workflow|release notes|الفهرس|خطوة إصدار|سير العمل)/i;
+
 function noteLines(text, ar) {
-  const clean = String(text || '')
-    .replace(/#{1,6}\s*/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  const cut = clean.split(/-?\s*العربية\s*:/);
-  const arabic = cut.slice(1).join(' ').trim();
-  const chosen = ar ? (arabic || clean) : (cut[0] || clean);
-  return chosen
-    .split(/\s+-\s+/)
-    .map(s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).trim())
-    .filter(Boolean)
-    .slice(0, 6);
+  const side = { en: [], ar: [] };
+  let current = 'en';
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const heading = line.match(/^#{1,6}\s*(.*)$/);
+    if (heading) {
+      if (/العربية|عربي|Arabic/i.test(heading[1])) current = 'ar';
+      else if (/English|الإنجليزية/i.test(heading[1])) current = 'en';
+      continue;
+    }
+    const point = line.replace(/^[-*•·]\s*/, '').trim();
+    if (!point || PROCESS.test(point)) continue;
+    side[current].push(point);
+  }
+  const chosen = (ar && side.ar.length ? side.ar : side.en.length ? side.en : side.ar).slice(0, 6);
+  return chosen.map(n => n.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])));
 }
 
 export function render(state) {
@@ -46,13 +55,14 @@ export function render(state) {
   const shots = (a.shots ?? []).slice(0, 2)
     .map(s => `<div class="s" style="background-image:url(${s})"></div>`).join('');
 
-  const action = a.update
-    ? `<span class="btn accent" data-install="${a.id}">${t('update')}</span>`
+  const here = Boolean(a.installed);
+  const action = a.update || !here
+    ? `<span class="btn accent" data-install="${a.id}">${t(a.update ? 'update' : 'install')}</span>`
     : `<span class="btn" data-open="${a.id}">${t('open')}</span>`;
 
   const line = a.update
     ? `<span style="color:var(--accent);display:inline-flex;vertical-align:-2px">${icon('check', 13)}</span> ${t('update_ready')}`
-    : t('uptodate');
+    : here ? t('uptodate') : t('install_hint');
 
   const history = (a.history ?? []).map((v, i) => `
     <div class="vhr">
@@ -76,7 +86,7 @@ export function render(state) {
 
   <div class="vcard">
     <div class="vrow">
-      <div class="vitem"><div class="k">${t('installed')}</div><div class="v ltr">${a.installed || '—'}</div></div>
+      <div class="vitem"><div class="k">${t('installed')}</div><div class="v${here ? ' ltr' : ''}">${a.installed || t('not_installed')}</div></div>
       <div class="vitem"><div class="k">${t('latest')}</div><div class="v ltr">${a.version}</div></div>
       <div class="vitem"><div class="k">${t('size')}</div><div class="v ltr">${a.size || '—'}</div></div>
       <div class="vitem"><div class="k">${t('published')}</div><div class="v ltr">${a.published || '—'}</div></div>
@@ -101,7 +111,7 @@ export function render(state) {
     </div>
     <div>
       <div class="side-card">
-        <div class="kv"><span>${t('installed')}</span><b class="ltr">${a.installed || '—'}</b></div>
+        <div class="kv"><span>${t('installed')}</span><b class="${here ? 'ltr' : ''}">${a.installed || t('not_installed')}</b></div>
         <div class="kv"><span>${t('latest')}</span><b class="ltr">${a.version}</b></div>
         <div class="kv"><span>${t('size')}</span><b class="ltr">${a.size || '—'}</b></div>
         <div class="kv"><span>${t('published')}</span><b class="ltr">${a.published || '—'}</b></div>
