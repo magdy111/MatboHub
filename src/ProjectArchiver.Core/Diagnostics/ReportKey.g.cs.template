@@ -1,0 +1,14 @@
+namespace ProjectArchiver.Core;
+
+/// <summary>
+/// The key the log worker checks on a report. It is not in the repository: the packaging workflow
+/// writes ReportKey.g.cs from this template, with the REPORT_KEY secret in place of the token
+/// below, before it builds. Empty means a build nobody gave a key to, and then a report stays on
+/// this machine instead of being posted and refused.
+///
+/// This file is a template, not code: the extension keeps it out of the build.
+/// </summary>
+internal static class ReportKeyValue
+{
+    internal const string Key = "__KEY__";
+}

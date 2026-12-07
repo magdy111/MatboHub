@@ -41,8 +41,14 @@ jobs:
           dotnet restore src/ProjectArchiver.Core.Tests/ProjectArchiver.Core.Tests.csproj
           dotnet restore src/ProjectArchiver.Windows/ProjectArchiver.Windows.csproj
 
-      # The key the log worker checks is a credential and is not in the repository. It is written
-      # into the build here, from the Actions secret, and it never reaches a log or an artifact.
+      # The key the log worker checks is a credential and is not in the repository. The build gets
+      # it from the Actions secret, and it never reaches a log or an artifact.
+      #
+      # The C# comes from a template file rather than from a here-string inside this YAML: a
+      # PowerShell here-string needs its closing '@ at column 0, and a YAML block scalar cannot
+      # contain column 0, so writing the file inline makes the workflow itself invalid. The
+      # template also keeps the text somewhere a compiler can see it.
+      #
       # A build nobody gave a key to would send nothing and say "no_key" in the log, so this step
       # fails loudly instead.
       - name: The report key
@@ -55,20 +61,14 @@ jobs:
             exit 1
           }
 
-          $body = @'
-namespace ProjectArchiver.Core;
+          $template = 'src/ProjectArchiver.Core/Diagnostics/ReportKey.g.cs.template'
+          $target = 'src/ProjectArchiver.Core/Diagnostics/ReportKey.g.cs'
+          if (-not (Test-Path $template)) { Write-Error "the report key template is missing: $template"; exit 1 }
 
-/// <summary>
-/// The key the log worker checks on a report. Written by the packaging workflow from the
-/// REPORT_KEY secret before the build; never in the repository.
-/// </summary>
-internal static class ReportKeyValue
-{
-    internal const string Key = "__KEY__";
-}
-'@ -replace '__KEY__', $env:REPORT_KEY
+          $body = (Get-Content $template -Raw).Replace('__KEY__', $env:REPORT_KEY)
+          Set-Content -Path $target -Value $body -Encoding utf8
 
-          Set-Content -Path 'src/ProjectArchiver.Core/Diagnostics/ReportKey.g.cs' -Value $body -Encoding utf8
+          if ((Get-Content $target -Raw) -match '__KEY__') { Write-Error 'the key was not written into the build'; exit 1 }
           Write-Host "report key written for this build ($($env:REPORT_KEY.Length) characters)"
 
       - name: Build the window
