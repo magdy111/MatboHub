@@ -68,8 +68,11 @@ public static class SharedUi
             // capture mode the engine is told to keep drawing whether or not it is visible.
             if (CaptureMode.FolderFrom(Environment.GetCommandLineArgs()) is not null)
             {
-                var options = new CoreWebView2EnvironmentOptions(
-                    "--disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows");
+                var options = new CoreWebView2EnvironmentOptions
+                {
+                    AdditionalBrowserArguments =
+                        "--disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows"
+                };
                 var environment = await CoreWebView2Environment.CreateWithOptionsAsync(null, null, options);
                 await web.EnsureCoreWebView2Async(environment);
             }
