@@ -51,10 +51,11 @@ jobs:
           echo "Building MatboHub $VERSION for the Mac"
 
       - name: Build the app, the dmg, the pkg and the update zip
-        # The report key is a repository secret, so it never lands in this public repository.
-        # With no secret the build still works: the app logs and keeps reports on disk.
+        # The report key is the repository secret REPORT_KEY, so it never lands in this public
+        # repository. It is read fresh on every build, never cached. With no secret the build
+        # still works: the app logs and keeps reports on disk and skips only the upload.
         env:
-          MATBOHUB_REPORT_KEY: ${{ secrets.MATBOHUB_REPORT_KEY }}
+          MATBOHUB_REPORT_KEY: ${{ secrets.REPORT_KEY }}
         run: |
           set -euo pipefail
           printf '%s\n' "${{ steps.v.outputs.version }}" > mac/VERSION
