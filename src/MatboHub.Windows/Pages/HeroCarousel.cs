@@ -325,7 +325,11 @@ public sealed class HeroCarousel : Grid
             FontSize = Tokens.TypeHeadlineSize,
             FontWeight = Tokens.TypeHeadlineFontWeight,
             Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
-            TextWrapping = TextWrapping.Wrap
+            // Two lines and then an ellipsis: a long app name must not push the sentence and the
+            // button out of the card.
+            TextWrapping = TextWrapping.Wrap,
+            MaxLines = 2,
+            TextTrimming = TextTrimming.CharacterEllipsis
         });
         // The wide card has the room the square one does not, so it shows the whole sentence.
         var line = string.IsNullOrWhiteSpace(row.DescriptionLong) ? row.Description : row.DescriptionLong;

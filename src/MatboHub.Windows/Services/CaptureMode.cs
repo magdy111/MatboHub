@@ -51,6 +51,17 @@ public static class CaptureMode
     private static bool QuickFrom(string[] args) =>
         args.Any(a => a.Equals("--capture-quick", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// A theme to render the pages in, or null for the one the Hub is set to. This is the same
+    /// switch the page itself uses, not a colour laid over the picture, so a light pass shows the
+    /// pages wearing the real palette - and a palette that cannot be worn shows up here.
+    /// </summary>
+    private static string ThemeFrom(string[] args)
+    {
+        var index = Array.FindIndex(args, a => a.Equals("--capture-theme", StringComparison.OrdinalIgnoreCase));
+        return index >= 0 && args.Length > index + 1 ? args[index + 1].Trim('"') : "";
+    }
+
     public static async Task RunAsync(MainWindow window, string folder)
     {
         var args = Environment.GetCommandLineArgs();
@@ -61,6 +72,17 @@ public static class CaptureMode
         {
             Directory.CreateDirectory(folder);
             Log.Info($"Capture: writing the pages to {folder}");
+
+            // A pass in another theme: the choice is made the way the page makes it, and every
+            // page after this one is rebuilt against it.
+            var theme = ThemeFrom(args);
+            if (!string.IsNullOrWhiteSpace(theme))
+            {
+                var spec = ThemeStore.Choose(SettingsStore.Load(), theme, "", "");
+                window.ApplyTheme(spec);
+                Log.Info($"Capture: rendering in the {spec.Id} theme");
+                await SettleAsync(900);
+            }
 
             // The size a window opens at on a desktop, then a narrow one where the columns drop.
             window.CaptureSize(1440, 960);
@@ -133,14 +155,12 @@ public static class CaptureMode
 
             // One card picture, not three: the shelf treatment is the one the Hub ships, so the
             // plate and window photographs were the same page twice more with nothing to choose.
-            Pages.CardStyles.Current = Pages.CardStyle.Shelf;
             failed += await ShotAsync(window, folder, "01a-home-cards", () =>
             {
                 window.CaptureNavigate("apps");
                 window.CaptureNavigate("home");
             });
 
-            Pages.CardStyles.Current = Pages.CardStyle.Shelf;
             failed += await ShotAsync(window, folder, "02-apps", () => window.CaptureNavigate("apps"));
             failed += await ShotAsync(window, folder, "03-app-project-archiver",
                 () => window.CaptureOpenApp("project-archiver"));
@@ -194,22 +214,6 @@ public static class CaptureMode
 
             failed += await ShotAsync(window, folder, "05-home-narrow", () => window.CaptureNavigate("home"));
 
-            foreach (var (style, name) in new[]
-                     {
-                         (Pages.CardStyle.Plate, "05a-home-plate-narrow"),
-                         (Pages.CardStyle.Window, "05b-home-window-narrow"),
-                         (Pages.CardStyle.Shelf, "05c-home-shelf-narrow")
-                     })
-            {
-                Pages.CardStyles.Current = style;
-                failed += await ShotAsync(window, folder, name, () =>
-                {
-                    window.CaptureNavigate("apps");
-                    window.CaptureNavigate("home");
-                });
-            }
-
-            Pages.CardStyles.Current = Pages.CardStyle.Shelf;
             failed += await ShotAsync(window, folder, "06-app-narrow",
                 () => window.CaptureOpenApp("project-archiver"));
             failed += await ShotAsync(window, folder, "07-builder-narrow", () => window.CaptureNavigate("builder"));

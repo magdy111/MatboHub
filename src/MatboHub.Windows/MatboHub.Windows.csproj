@@ -16,7 +16,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <Version>0.1.60</Version>
+    <Version>0.1.61</Version>
     <Product>MatboHub</Product>
     <Company>MatboHub</Company>
     <FileDescription>MatboHub</FileDescription>
@@ -58,14 +58,15 @@
     <Content Include="Assets\hub-48.png" Condition="Exists('Assets\hub-48.png')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <!-- The Arabic interface's typeface, bundled with the Hub under the SIL Open Font
-         Licence: three weights, because one file cannot carry them, and the licence text
-         itself beside them, which is what the licence asks for when the font ships. -->
+    <!-- The interface's typefaces, bundled with the Hub under the SIL Open Font Licence: IBM
+         Plex Sans Arabic for the Arabic side and Quicksand for English, a file per weight
+         because one file cannot carry them, and each font's licence text beside them, which is
+         what the licence asks for when the font ships. -->
     <Content Include="Assets\Fonts\*.ttf" Condition="Exists('Assets\Fonts')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
-    <Content Include="Assets\Fonts\OFL.txt" Condition="Exists('Assets\Fonts\OFL.txt')">
+    <Content Include="Assets\Fonts\OFL*.txt" Condition="Exists('Assets\Fonts')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>

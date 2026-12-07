@@ -96,17 +96,14 @@ internal static class AppCard
         // The shelf: the tile is a field taken from the app's own icon, the same field the Home
         // card wears, so one app looks like one app wherever it appears. An icon with no colour
         // in it keeps the neutral field and the hairline edge instead of a made-up tint.
-        var shelf = CardStyles.Current == CardStyle.Shelf;
-        var neutralEdge = shelf
-            ? new SolidColorBrush(Palette.CardEdge)
-            : Stroke();
+        var neutralEdge = new SolidColorBrush(Palette.CardEdge);
 
         var border = new HandButton
         {
             CornerRadius = new CornerRadius(Tokens.RadiusCard),
             BorderThickness = new Thickness(1),
             Padding = Tokens.CardPadding,
-            Background = shelf ? HomeSections.TileGradient() : Background(),
+            Background = HomeSections.TileGradient(),
             BorderBrush = neutralEdge,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,

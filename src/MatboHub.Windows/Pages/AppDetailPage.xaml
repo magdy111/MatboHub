@@ -74,7 +74,7 @@
 
                     <StackPanel Grid.Column="1" Spacing="{StaticResource SpaceS}" VerticalAlignment="Top">
                         <TextBlock x:Name="NameText" Style="{StaticResource TextHeadlineStyle}" TextWrapping="Wrap"
-                                   Foreground="White" />
+                                   MaxLines="2" TextTrimming="CharacterEllipsis" Foreground="White" />
                         <TextBlock x:Name="SubtitleText" Foreground="White" Opacity="0.9" TextWrapping="Wrap"
                                    Style="{StaticResource TextCaptionStyle}" />
                         <TextBlock x:Name="ShortDescText" Foreground="White" Opacity="0.92" TextWrapping="Wrap"

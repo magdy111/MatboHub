@@ -74,7 +74,9 @@ public sealed partial class WhatsNewPage : Page
             {
                 Text = head,
                 Style = Style("TextTitleStyle"),
-                TextWrapping = TextWrapping.Wrap
+                TextWrapping = TextWrapping.Wrap,
+                MaxLines = 2,
+                TextTrimming = TextTrimming.CharacterEllipsis
             });
 
             var prose = new StackPanel { Spacing = 4 };
