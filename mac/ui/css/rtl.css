@@ -1,0 +1,20 @@
+/* Arabic layout. The mockup's own .ar rules live in app.css and are kept verbatim;
+   this file only adds what the app has beyond the stills. */
+
+.ar .page{direction:rtl}
+.ar .tb-l{padding-inline-start:0}
+/* On macOS the real traffic lights sit at the top left, so the Arabic toolbar keeps clear of them. */
+html.platform-mac .ar .toolbar{padding-left:80px}
+html.platform-mac:not(.ar) .toolbar{padding-left:16px}
+/* Numbers, versions and repository names stay left to right inside Arabic text. */
+.ar .ltr,.ar .ver,.ar .v{unicode-bidi:isolate}
+/* The back chevron points the other way in Arabic. */
+.ar .back .ic{transform:scaleX(-1)}
+.ar .select .ic,.ar .btn .ic.mirror{transform:scaleX(-1)}
+/* Sidebar sits on the right; its scroll and hover areas follow. */
+.ar .side-bottom{left:10px;right:10px}
+.ar .card .strip .act{margin-inline-start:auto;margin-inline-end:0}
+.ar .shead .tools{margin-inline-start:auto;margin-inline-end:0}
+.ar .dhead .acts{margin-inline-start:auto;margin-inline-end:0}
+.ar .srow .ctl{margin-inline-start:auto;margin-inline-end:0}
+.ar .vhr .btn{margin-inline-start:auto;margin-inline-end:0}

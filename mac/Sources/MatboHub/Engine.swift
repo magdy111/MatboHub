@@ -1,0 +1,553 @@
+import Cocoa
+import Metal
+
+/// The native engine. It owns the catalog, settings, the real GitHub Releases check, the
+/// download with a measured rate, install, rollback, removal, reports and the hardware block.
+///
+/// Two rules this follows, both of them about honesty rather than code:
+/// - An app's "latest" is the newest published version that actually has a Mac download.
+///   A release with only a Windows asset never becomes an update on this machine.
+/// - The catalog holds only apps that exist for the Mac. Nothing here is invented: versions,
+///   sizes, dates and release notes are read from the releases themselves.
+final class Engine {
+    var onStateChanged: ((Any) -> Void)?
+    var onEmit: ((String, Any) -> Void)?
+
+    private var apps: [[String: Any]] = []
+    private let defaults = UserDefaults.standard
+    private let installer = Installer()
+    private var downloaders: [String: Downloader] = [:]
+    private var archives: [String: URL] = [:]
+    private var releasesByRepo: [String: [[String: Any]]] = [:]
+    private var latestRelease: [String: [String: Any]] = [:]
+    private var cancelled: Set<String> = []
+    private var logLines: [String] = []
+    private var timer: Timer?
+    private let apiBase = "https://api.github.com/repos/"
+
+    init() {
+        loadCatalog()
+        try? installer.prepare()
+        probeInstalled()
+        log("engine started, hub \(hubVersion), \(apps.count) apps in the catalog")
+        startTimer()
+    }
+
+    var hubVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.0"
+    }
+
+    // MARK: catalog
+
+    private func loadCatalog() {
+        guard let url = Bundle.main.resourceURL?.appendingPathComponent("catalog.json"),
+              let data = try? Data(contentsOf: url),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let list = root["apps"] as? [[String: Any]] else {
+            log("catalog.json missing or unreadable")
+            return
+        }
+        apps = list
+    }
+
+    private func state() -> [String: Any] {
+        var hubLatest = hubVersion
+        if let hub = apps.first(where: { ($0["id"] as? String) == "matbo-hub" }),
+           let latest = hub["latest"] as? String, !latest.isEmpty {
+            hubLatest = latest
+        }
+        return ["apps": apps, "hardware": hardware(), "hub": ["inst": hubVersion, "latest": hubLatest]]
+    }
+
+    private func appIndex(_ id: String?) -> Int? {
+        guard let id = id else { return nil }
+        return apps.firstIndex { ($0["id"] as? String) == id }
+    }
+
+    /// What is actually on this Mac right now. A catalog version number is never trusted for
+    /// this: the bundle in Applications is asked for its own version.
+    private func probeInstalled() {
+        for i in apps.indices {
+            guard let name = apps[i]["name"] as? String else { continue }
+            let found = installer.installedVersion(appName: name)
+            apps[i]["inst"] = found ?? ""
+            apps[i]["onDisk"] = found != nil
+            apps[i]["backups"] = installer.backups(appName: name)
+            let latest = apps[i]["latest"] as? String ?? ""
+            apps[i]["update"] = (!(found ?? "").isEmpty && !latest.isEmpty && found != latest)
+        }
+    }
+
+    // MARK: commands
+
+    func handle(cmd: String, args: [String: Any], done: @escaping (_ data: Any?, _ error: String?) -> Void) {
+        switch cmd {
+        case "shell.info":
+            done(["platform": "mac", "contract": "hub.bridge.v1", "appVersion": hubVersion], nil)
+        case "state.get":
+            done(state(), nil)
+        case "settings.get":
+            done(settings(), nil)
+        case "settings.set":
+            saveSettings(args); done(true, nil)
+        case "catalog.refresh":
+            refresh(done)
+        case "app.open":
+            open(appId: args["id"] as? String, done: done)
+        case "app.reveal":
+            reveal(appId: args["id"] as? String, done: done)
+        case "app.page":
+            openPage(appId: args["id"] as? String, done: done)
+        case "app.download":
+            download(appId: args["id"] as? String, done: done)
+        case "download.cancel":
+            cancel(appId: args["id"] as? String, done: done)
+        case "app.install":
+            install(appId: args["id"] as? String, done: done)
+        case "app.rollback":
+            rollback(appId: args["id"] as? String, done: done)
+        case "app.uninstall":
+            uninstall(appId: args["id"] as? String, done: done)
+        case "report.send":
+            report(appId: args["id"] as? String, done: done)
+        case "hardware.get":
+            done(hardware(), nil)
+        default:
+            done(nil, "Unknown command: \(cmd)")
+        }
+    }
+
+    // MARK: settings
+
+    private func settings() -> [String: Any] {
+        var out: [String: Any] = [:]
+        out["palette"] = defaults.string(forKey: "palette") ?? "matbo"
+        out["lang"] = defaults.string(forKey: "lang") ?? "en"
+        out["channel"] = defaults.string(forKey: "channel") ?? "stable"
+        out["checkEvery"] = defaults.object(forKey: "checkEvery") == nil ? 30 : defaults.integer(forKey: "checkEvery")
+        out["animate"] = defaults.object(forKey: "animate") == nil ? true : defaults.bool(forKey: "animate")
+        out["followSystem"] = defaults.object(forKey: "followSystem") == nil ? true : defaults.bool(forKey: "followSystem")
+        out["autoReport"] = defaults.object(forKey: "autoReport") == nil ? true : defaults.bool(forKey: "autoReport")
+        out["autoUpdate"] = defaults.object(forKey: "autoUpdate") == nil ? false : defaults.bool(forKey: "autoUpdate")
+        return out
+    }
+
+    private func saveSettings(_ args: [String: Any]) {
+        for (key, value) in args {
+            if let s = value as? String {
+                defaults.set(s, forKey: key)
+            } else if let b = value as? Bool {
+                defaults.set(b, forKey: key)
+            } else if let n = value as? NSNumber {
+                defaults.set(n.intValue, forKey: key)
+            }
+        }
+        if args["checkEvery"] != nil || args["channel"] != nil { startTimer() }
+    }
+
+    private func startTimer() {
+        timer?.invalidate()
+        let minutes = max(5, defaults.object(forKey: "checkEvery") == nil ? 30 : defaults.integer(forKey: "checkEvery"))
+        timer = Timer.scheduledTimer(withTimeInterval: Double(minutes) * 60, repeats: true) { [weak self] _ in
+            self?.refresh { _, _ in }
+        }
+        log("checking GitHub every \(minutes) minutes")
+    }
+
+    // MARK: open and reveal
+
+    private func open(appId: String?, done: @escaping (Any?, String?) -> Void) {
+        guard let id = appId, let app = apps.first(where: { ($0["id"] as? String) == id }) else {
+            done(nil, "Unknown app"); return
+        }
+        guard let bundle = bundleURL(app) else { done(nil, "\(app["name"] as? String ?? id) is not installed yet"); return }
+        NSWorkspace.shared.openApplication(at: bundle, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+            if let error = error { done(nil, error.localizedDescription) } else { done(true, nil) }
+        }
+    }
+
+    /// Preview: the app's own release page, opened in the browser.
+    private func openPage(appId: String?, done: @escaping (Any?, String?) -> Void) {
+        guard let id = appId, let app = apps.first(where: { ($0["id"] as? String) == id }),
+              let repo = app["repo"] as? String else { done(nil, "Unknown app"); return }
+        if let release = latestRelease[id], let tag = release["tag_name"] as? String,
+           let url = URL(string: "https://github.com/\(repo)/releases/tag/\(tag)") {
+            NSWorkspace.shared.open(url)
+            done(true, nil)
+        } else if let url = URL(string: "https://github.com/\(repo)/releases") {
+            NSWorkspace.shared.open(url)
+            done(true, nil)
+        } else {
+            done(nil, "No release page")
+        }
+    }
+
+    private func reveal(appId: String?, done: @escaping (Any?, String?) -> Void) {
+        guard let id = appId, let app = apps.first(where: { ($0["id"] as? String) == id }) else {
+            done(nil, "Unknown app"); return
+        }
+        guard let bundle = bundleURL(app) else { done(nil, "Not installed yet"); return }
+        NSWorkspace.shared.activateFileViewerSelecting([bundle])
+        done(true, nil)
+    }
+
+    private func bundleURL(_ app: [String: Any]) -> URL? {
+        guard let name = app["bundle"] as? String ?? (app["name"] as? String).map({ $0 + ".app" }) else { return nil }
+        let url = installer.destinationFolder().appendingPathComponent(name)
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
+    // MARK: releases
+
+    private func refresh(_ done: @escaping (Any?, String?) -> Void) {
+        let repos = Set(apps.compactMap { $0["repo"] as? String })
+        guard !repos.isEmpty else { done(nil, "The catalog has no repositories"); return }
+        let group = DispatchGroup()
+        var failure: String?
+        for repo in repos {
+            group.enter()
+            fetchReleases(repo: repo) { _, error in
+                if let error = error { failure = failure ?? error }
+                group.leave()
+            }
+        }
+        group.notify(queue: .main) {
+            self.applyReleases()
+            if let failure = failure, self.releasesByRepo.isEmpty {
+                done(nil, failure)
+                return
+            }
+            done(["checkedAt": Date().timeIntervalSince1970], nil)
+            self.onStateChanged?(self.state())
+        }
+    }
+
+    private func fetchReleases(repo: String, done: @escaping ([[String: Any]], String?) -> Void) {
+        guard let url = URL(string: apiBase + repo + "/releases?per_page=30") else {
+            done([], "Bad API address"); return
+        }
+        var request = URLRequest(url: url)
+        request.setValue("MatboHub-mac/\(hubVersion)", forHTTPHeaderField: "User-Agent")
+        request.timeoutInterval = 20
+        URLSession.shared.dataTask(with: request) { data, _, error in
+            if let error = error {
+                DispatchQueue.main.async { done([], "Could not reach GitHub: \(error.localizedDescription)") }
+                return
+            }
+            guard let data = data,
+                  let list = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
+                DispatchQueue.main.async { done([], "GitHub sent something unexpected") }
+                return
+            }
+            DispatchQueue.main.async {
+                self.releasesByRepo[repo] = list
+                done(list, nil)
+            }
+        }.resume()
+    }
+
+    /// Fills every app from its own repository's releases.
+    private func applyReleases() {
+        let beta = defaults.string(forKey: "channel") == "beta"
+        for i in apps.indices {
+            guard let id = apps[i]["id"] as? String, let repo = apps[i]["repo"] as? String else { continue }
+            let all = releasesByRepo[repo] ?? []
+            let prefix = apps[i]["tagPrefix"] as? String ?? ""
+
+            // Stable releases that actually carry something this Mac can install.
+            var usable: [(version: String, release: [String: Any])] = []
+            for release in all {
+                if release["draft"] as? Bool == true { continue }
+                if !beta && release["prerelease"] as? Bool == true { continue }
+                guard let tag = release["tag_name"] as? String, !tag.isEmpty else { continue }
+                var version = tag
+                if !prefix.isEmpty {
+                    guard tag.hasPrefix(prefix) else { continue }
+                    version = String(tag.dropFirst(prefix.count))
+                } else if version.hasPrefix("v") {
+                    version = String(version.dropFirst())
+                }
+                guard pickAsset(release) != nil else { continue }
+                usable.append((version, release))
+            }
+
+            apps[i]["history"] = usable.prefix(6).map { entry -> [String] in
+                let stamp = (entry.release["published_at"] as? String) ?? ""
+                return [entry.version, shortDate(stamp)]
+            }
+            apps[i]["latest"] = ""
+            apps[i]["size"] = ""
+            apps[i]["published"] = ""
+            apps[i]["notes_en"] = []
+            apps[i]["notes_ar"] = []
+            latestRelease[id] = nil
+
+            guard let newest = usable.max(by: { newer($1.version, than: $0.version) }) else {
+                // Nothing installable on this Mac. Keep whatever is installed, offer no update.
+                apps[i]["update"] = false
+                continue
+            }
+            apps[i]["latest"] = newest.version
+            latestRelease[id] = newest.release
+            if let asset = pickAsset(newest.release), let size = asset["size"] as? NSNumber {
+                apps[i]["size"] = String(format: "%.1f MB", size.doubleValue / 1_048_576)
+            }
+            if let stamp = newest.release["published_at"] as? String {
+                apps[i]["published"] = shortDate(stamp)
+            }
+            let parsed = notes(from: (newest.release["body"] as? String) ?? "")
+            apps[i]["notes_en"] = parsed.en
+            apps[i]["notes_ar"] = parsed.ar
+
+            let installed = apps[i]["inst"] as? String ?? ""
+            apps[i]["update"] = (!installed.isEmpty && installed != newest.version)
+        }
+    }
+
+    /// The Mac download in a release: a zip. A name that says "mac" wins, a name that says
+    /// "win" is never taken, and a plain zip is accepted when it is the only one.
+    private func pickAsset(_ release: [String: Any]) -> [String: Any]? {
+        guard let assets = release["assets"] as? [[String: Any]] else { return nil }
+        let zips = assets.filter { (($0["name"] as? String) ?? "").lowercased().hasSuffix(".zip") }
+            .filter { !((($0["name"] as? String) ?? "").lowercased().contains("win")) }
+        return zips.first { (($0["name"] as? String) ?? "").lowercased().contains("mac") } ?? zips.first
+    }
+
+    /// Release notes: the bullets under the version heading, English first, then the Arabic
+    /// section when the release carries one.
+    private func notes(from body: String) -> (en: [String], ar: [String]) {
+        var en: [String] = [], ar: [String] = []
+        var inArabic = false
+        for raw in body.components(separatedBy: .newlines) {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.contains("بالعربي") { inArabic = true; continue }
+            if line.hasPrefix("- ") || line.hasPrefix("• ") {
+                let text = String(line.dropFirst(2)).trimmingCharacters(in: .whitespaces)
+                guard !text.isEmpty else { continue }
+                if inArabic { ar.append(text) } else { en.append(text) }
+            }
+        }
+        return (Array(en.prefix(5)), Array(ar.prefix(5)))
+    }
+
+    private func shortDate(_ iso: String) -> String {
+        let formatter = ISO8601DateFormatter()
+        guard let date = formatter.date(from: iso) else { return iso }
+        let out = DateFormatter()
+        out.locale = Locale(identifier: "en_US_POSIX")
+        out.dateFormat = "MMM d, yyyy"
+        return out.string(from: date)
+    }
+
+    private func versionParts(_ s: String) -> [Int] {
+        let core = s.split(separator: "-").first.map(String.init) ?? s
+        return core.split(separator: ".").map { Int($0) ?? 0 }
+    }
+
+    private func newer(_ a: String, than b: String) -> Bool {
+        let x = versionParts(a), y = versionParts(b)
+        for i in 0..<max(x.count, y.count) {
+            let l = i < x.count ? x[i] : 0
+            let r = i < y.count ? y[i] : 0
+            if l != r { return l > r }
+        }
+        return false
+    }
+
+    // MARK: download
+
+    private func download(appId: String?, done: @escaping (Any?, String?) -> Void) {
+        guard let id = appId, let index = appIndex(id) else { done(nil, "Unknown app"); return }
+        if downloaders[id]?.isRunning == true { done(nil, "Already downloading"); return }
+
+        let version = apps[index]["latest"] as? String ?? ""
+        guard !version.isEmpty, let release = latestRelease[id] else {
+            done(nil, "There is no Mac download for this app yet."); return
+        }
+        guard let asset = pickAsset(release),
+              let urlString = asset["browser_download_url"] as? String,
+              let url = URL(string: urlString) else {
+            done(nil, HubError.noMacAsset.localizedDescription); return
+        }
+
+        let name = (asset["name"] as? String) ?? "\(id)-\(version)-mac.zip"
+        let destination = installer.downloadsFolder.appendingPathComponent(name)
+        try? FileManager.default.removeItem(at: destination)
+        let downloader = Downloader()
+        downloaders[id] = downloader
+        log("download \(id) \(version) from \(url.lastPathComponent)")
+
+        downloader.start(url: url, destination: destination, progress: { p in
+            let rate = p.rate > 0 ? String(format: "%.1f MB/s", p.rate / 1_048_576) : ""
+            let text = p.total > 0 ? "\(rate) · \(Int(p.percent))%" : rate
+            self.emit("download.progress", ["id": id, "pct": p.percent, "text": text,
+                                            "bytes": p.received, "total": p.total, "rate": p.rate])
+        }, finish: { file, error in
+            self.downloaders[id] = nil
+            if self.cancelled.remove(id) != nil { return }
+            if let error = error {
+                self.log("download failed \(id): \(error.localizedDescription)")
+                self.emit("download.failed", ["id": id, "message": error.localizedDescription])
+                return
+            }
+            guard let file = file else { return }
+            self.archives[id] = file
+            self.log("download finished \(id) \(version)")
+            self.emit("download.done", ["id": id, "version": version])
+        })
+        done(true, nil)
+    }
+
+    private func cancel(appId: String?, done: @escaping (Any?, String?) -> Void) {
+        guard let id = appId, let downloader = downloaders[id] else { done(nil, "Nothing to cancel"); return }
+        cancelled.insert(id)
+        downloader.cancel()
+        downloaders[id] = nil
+        emit("download.failed", ["id": id, "message": "Cancelled"])
+        done(true, nil)
+    }
+
+    // MARK: install, rollback, remove
+
+    private func install(appId: String?, done: @escaping (Any?, String?) -> Void) {
+        guard let id = appId, let index = appIndex(id) else { done(nil, "Unknown app"); return }
+        guard let archive = archives[id] else { done(nil, "Download it first."); return }
+        let appName = (apps[index]["name"] as? String) ?? id
+        let version = apps[index]["latest"] as? String ?? ""
+        let isHub = (id == "matbo-hub")
+        done(true, nil)
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                _ = try self.installer.install(archive: archive, appName: appName, newVersion: version) { pct, stage in
+                    self.emit("install.progress", ["id": id, "pct": pct * 100, "stage": stage])
+                }
+                DispatchQueue.main.async {
+                    self.archives[id] = nil
+                    self.probeInstalled()
+                    self.log("installed \(appName) \(version)")
+                    self.emit("install.done", ["id": id, "version": version, "restart": isHub])
+                    self.onStateChanged?(self.state())
+                    if isHub { self.relaunchHub() }
+                }
+            } catch {
+                self.log("install failed \(appName): \(error.localizedDescription)")
+                self.emit("install.failed", ["id": id, "message": error.localizedDescription])
+            }
+        }
+    }
+
+    /// The Hub cannot replace itself in memory, so it opens the new copy and quits.
+    private func relaunchHub() {
+        guard let app = apps.first(where: { ($0["id"] as? String) == "matbo-hub" }),
+              let bundle = bundleURL(app) else { return }
+        let config = NSWorkspace.OpenConfiguration()
+        config.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: bundle, configuration: config) { _, _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { NSApp.terminate(nil) }
+        }
+    }
+
+    private func rollback(appId: String?, done: @escaping (Any?, String?) -> Void) {
+        guard let id = appId, let index = appIndex(id) else { done(nil, "Unknown app"); return }
+        let appName = (apps[index]["name"] as? String) ?? id
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let restored = try self.installer.rollback(appName: appName)
+                DispatchQueue.main.async {
+                    self.probeInstalled()
+                    self.log("rolled back \(appName) to \(restored.version)")
+                    self.emit("install.done", ["id": id, "version": restored.version, "rolledBack": true])
+                    self.onStateChanged?(self.state())
+                }
+            } catch {
+                self.log("rollback failed \(appName): \(error.localizedDescription)")
+                self.emit("install.failed", ["id": id, "message": error.localizedDescription])
+            }
+        }
+        done(true, nil)
+    }
+
+    /// Removing an app takes only its bundle, the way dragging it to the Trash would. Its data
+    /// folders are left exactly where they are.
+    private func uninstall(appId: String?, done: @escaping (Any?, String?) -> Void) {
+        guard let id = appId, let index = appIndex(id) else { done(nil, "Unknown app"); return }
+        let appName = (apps[index]["name"] as? String) ?? id
+        do {
+            let trashed = try installer.uninstall(appName: appName)
+            probeInstalled()
+            log("removed \(appName) to \(trashed.path)")
+            emit("install.done", ["id": id, "removed": true])
+            onStateChanged?(state())
+            done(["trashed": trashed.path], nil)
+        } catch {
+            log("remove failed \(appName): \(error.localizedDescription)")
+            done(nil, error.localizedDescription)
+        }
+    }
+
+    // MARK: reports
+
+    private func report(appId: String?, done: @escaping (Any?, String?) -> Void) {
+        let name = appId ?? "matbohub"
+        do {
+            let url = try installer.writeReport(appName: name, hardware: hardware(), log: logLines.joined(separator: "\n"))
+            log("report written \(url.lastPathComponent)")
+            if let issue = issueURL(name: name, body: reportBody(name: name)) {
+                NSWorkspace.shared.open(issue)
+            }
+            done(["path": url.path], nil)
+        } catch {
+            done(nil, "The report could not be written: \(error.localizedDescription)")
+        }
+    }
+
+    private func reportBody(name: String) -> String {
+        var text = "**What happened**\n\n\n\n**What the Hub knows**\n\n"
+        for (key, value) in hardware().sorted(by: { $0.key < $1.key }) {
+            text += "- \(key): \(value)\n"
+        }
+        let tail = logLines.suffix(40).joined(separator: "\n")
+        text += "\n**Last 40 lines of the log**\n\n```\n\(tail)\n```\n"
+        return String(text.prefix(4000))
+    }
+
+    private func issueURL(name: String, body: String) -> URL? {
+        var parts = URLComponents(string: "https://github.com/magdy111/MatboHub/issues/new")
+        parts?.queryItems = [URLQueryItem(name: "title", value: "MatboHub report: \(name)"),
+                             URLQueryItem(name: "body", value: body)]
+        return parts?.url
+    }
+
+    // MARK: hardware
+
+    private func hardware() -> [String: Any] {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        let os = "\(v.majorVersion).\(v.minorVersion)" + (v.patchVersion > 0 ? ".\(v.patchVersion)" : "")
+        let model = sysctl("hw.model") ?? "Mac"
+        let cpu = sysctl("machdep.cpu.brand_string") ?? "Unknown"
+        let memory = ProcessInfo.processInfo.physicalMemory / 1_073_741_824
+        var gpu = "Unknown"
+        if let device = MTLCreateSystemDefaultDevice() { gpu = device.name }
+        return ["os": os, "machine": "\(model) · \(cpu)", "memory": "\(memory) GB",
+                "graphics": gpu, "hub": hubVersion]
+    }
+
+    private func sysctl(_ name: String) -> String? {
+        var size = 0
+        guard sysctlbyname(name, nil, &size, nil, 0) == 0, size > 0 else { return nil }
+        var buffer = [CChar](repeating: 0, count: size)
+        guard sysctlbyname(name, &buffer, &size, nil, 0) == 0 else { return nil }
+        return String(cString: buffer)
+    }
+
+    // MARK: plumbing
+
+    private func emit(_ event: String, _ data: Any) { onEmit?(event, data) }
+
+    private func log(_ line: String) {
+        logLines.append("[\(Date())] \(line)")
+        if logLines.count > 300 { logLines.removeFirst(logLines.count - 300) }
+        NSLog("MatboHub: \(line)")
+    }
+}

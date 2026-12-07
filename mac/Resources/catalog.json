@@ -1,0 +1,34 @@
+{
+  "contract": "hub.bridge.v1",
+  "note": "The Mac catalog. Only apps that exist for the Mac, and every version, size, date and release note below is filled in from the app's own GitHub Releases at runtime. Nothing here is a placeholder.",
+  "apps": [
+    {
+      "id": "fcp-archiver",
+      "name": "FCP Archiver",
+      "name_ar": "FCP Archiver",
+      "bundle": "FCP Archiver.app",
+      "repo": "magdy111/FCP-Archiver",
+      "tagPrefix": "",
+      "desc": "Archive Final Cut Pro libraries and projects to free up disk space.",
+      "desc_ar": "أرشفة مكتبات Final Cut Pro ومشاريعها لتحرير مساحة على القرص.",
+      "icon": "img/fcp-archiver-256.png",
+      "card": "img/fcp-archiver-card.png",
+      "hero": "img/fcp-archiver-hero.png",
+      "shots": ["img/fcp-archiver-1-archive.png", "img/fcp-archiver-2-light.png"]
+    },
+    {
+      "id": "matbo-hub",
+      "name": "MatboHub",
+      "name_ar": "MatboHub",
+      "bundle": "MatboHub.app",
+      "repo": "magdy111/MatboHub",
+      "tagPrefix": "matbo-hub-v",
+      "desc": "The Hub itself: installs and updates the apps.",
+      "desc_ar": "الهب نفسه: يثبّت التطبيقات ويحدّثها.",
+      "icon": "img/matbohub-256.png",
+      "card": "img/matbohub-card.png",
+      "hero": "img/matbohub-hero.png",
+      "shots": ["img/matbohub-hero.png"]
+    }
+  ]
+}

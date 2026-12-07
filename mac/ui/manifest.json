@@ -1,0 +1,8 @@
+{
+  "name": "MatboHub UI",
+  "contract": "hub.bridge.v1",
+  "version": "1.0.0",
+  "built": "2026-12-07",
+  "entry": "index.html",
+  "note": "Shared by the Mac shell (WKWebView, app://hub/) and the Windows shell (WebView2 virtual host). Neither shell edits these files."
+}

@@ -1,0 +1,50 @@
+/* Motion. Values measured from the approved walkthrough.
+   The intro: scale .28 -> .90 by 1.15s ease-out, then -> 1 by 1.5s ease-in-out, blur 18px -> 0, opacity in over .34s.
+   Reveals: .5s each, .16s stagger across cards, .1s between columns. Page change: .45s, 26px slide with fade. */
+
+@keyframes enter-scale{
+  0%   {transform:scale(.28);filter:blur(18px);opacity:0}
+  22.7%{opacity:1}
+  76.7%{transform:scale(.90);filter:blur(0)}
+  100% {transform:scale(1);filter:blur(0);opacity:1}
+}
+@keyframes enter-plain{0%{opacity:0}22.7%{opacity:1}100%{opacity:1}}
+
+.entering{animation:enter-scale 1.5s cubic-bezier(.33,.02,.63,1) both;transform-origin:50% 45%;will-change:transform,filter}
+.entering-plain{animation:enter-plain 1.5s linear both}
+
+/* Reveals. A CSS animation rather than a transition, so nothing depends on a JS frame
+   landing: an element that is in the DOM always arrives, even if the window was hidden. */
+@keyframes reveal-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.reveal{opacity:1;transform:none;animation:reveal-in var(--dur-reveal) var(--ease-out) var(--d,0s) backwards}
+.reveal.in{opacity:1;transform:none}
+
+/* Page change: outgoing and incoming both slide 26px with a fade over .45s */
+.page-out{animation:page-out var(--dur-page) var(--ease-inout) both}
+.page-in{animation:page-in var(--dur-page) var(--ease-inout) both}
+@keyframes page-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-8px)}}
+@keyframes page-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+html[dir="rtl"] .page-out{animation-name:page-out-rtl}
+html[dir="rtl"] .page-in{animation-name:page-in-rtl}
+@keyframes page-out-rtl{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-8px)}}
+@keyframes page-in-rtl{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* Card to page: a FLIP ghost interpolates the card rect into the page rect over .75s, radius 13 -> 0 */
+.morph-ghost{position:fixed;z-index:60;pointer-events:none;overflow:hidden;border-radius:13px;
+  box-shadow:0 18px 50px rgba(0,0,0,.45);will-change:transform,width,height,border-radius}
+.morph-ghost img{width:100%;height:100%;object-fit:cover;object-position:center}
+.morph-hidden{visibility:hidden}
+
+/* Search dim */
+.card.dim{opacity:.32}
+
+/* Animate the Hub off: everything happens at once, no transitions, no entrance */
+html.no-animate,html.no-animate *,html.no-animate *:before,html.no-animate *:after{
+  animation:none!important;transition:none!important}
+html.no-animate .reveal{opacity:1;transform:none}
+
+/* Respect the system setting even when the Hub's own switch is on */
+@media (prefers-reduced-motion:reduce){
+  .entering,.entering-plain{animation-duration:.001s}
+  .reveal{opacity:1;transform:none;transition:none}
+}
