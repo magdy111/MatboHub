@@ -62,6 +62,14 @@ The whole body is at most 64 KB.
 `413 too_large` above 64 KB. `429` `slow_down`, `daily_limit` or `closed_for_today` when a limit
 was reached. `503 not_configured` when the worker's own secrets are missing.
 
+## The key is not a secret, by his decision
+
+The key a report carries (`x-report-key`) is a spam filter, not a credential. It was compiled into
+the apps for a long time and it is in this repository's history, so anyone who reads the history
+has it. Rotating it was considered on 2026-12-07 and deliberately deferred: he does not want
+another step on his side, and what actually protects the log repository is the worker's own caps
+and rate limits. Do not "discover" this as a bug and rotate it on your own.
+
 ## Privacy, which is part of the contract
 
 A report carries no account name, no file names, no project names and nothing about the person's
