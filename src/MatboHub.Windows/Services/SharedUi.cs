@@ -294,9 +294,22 @@ public static class SharedUi
 
     private static async Task HandleAsync(CoreWebView2WebMessageReceivedEventArgs args)
     {
+        // Nothing in here may escape. The handler is started and forgotten, so an exception that
+        // gets out takes no reply with it and leaves no trace - which is exactly how a page that
+        // asked one question and waited forever went unnoticed.
+        try { await HandleCoreAsync(args); }
+        catch (Exception ex) { Log.Error("A message from the shared UI was dropped before it could be answered", ex); }
+    }
+
+    private static async Task HandleCoreAsync(CoreWebView2WebMessageReceivedEventArgs args)
+    {
         JsonObject? message;
         try { message = JsonNode.Parse(args.WebMessageAsJson) as JsonObject; }
-        catch { return; }
+        catch (Exception ex)
+        {
+            Log.Warn($"Capture: a message from the page could not be read ({ex.Message})");
+            return;
+        }
 
         if (message is null) return;
 
@@ -316,23 +329,27 @@ public static class SharedUi
             return;
         }
 
-        var id = message["id"]?.GetValue<string>();
+        // The id is whatever JSON the page sent, and it is echoed back exactly as it arrived.
+        // The page sends a number and matches the answer by that number: reading it as a string
+        // threw, the throw escaped this handler, and every request the page made went unanswered
+        // with nothing in the log to say so. The type is part of the contract, so it is kept.
+        var idNode = message["id"];
         var method = message["method"]?.GetValue<string>() ?? "";
         // The UI sends `args`; the shell used to read `params`. Both are read so the two
         // sides never have to be released in lockstep.
         var parameters = message["params"] as JsonObject ?? message["args"] as JsonObject ?? new JsonObject();
 
-        if (id is null) return;
+        if (idNode is null) return;
 
         try
         {
             var result = await DispatchAsync(method, parameters);
-            Post(new JsonObject { ["id"] = id, ["result"] = result });
+            Post(new JsonObject { ["id"] = idNode.DeepClone(), ["result"] = result });
         }
         catch (Exception ex)
         {
             Log.Error($"Shared UI asked for {method} and it failed", ex);
-            Post(new JsonObject { ["id"] = id, ["error"] = ex.Message });
+            Post(new JsonObject { ["id"] = idNode.DeepClone(), ["error"] = ex.Message });
         }
     }
 
