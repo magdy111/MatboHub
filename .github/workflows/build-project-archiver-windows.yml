@@ -43,16 +43,25 @@ jobs:
         shell: pwsh
         run: dotnet build src/ProjectArchiver.Core/ProjectArchiver.Core.csproj -c Release --no-restore
 
-      - name: Test the engine
-        shell: pwsh
-        run: dotnet test src/ProjectArchiver.Core.Tests/ProjectArchiver.Core.Tests.csproj -c Release --no-restore --logger "console;verbosity=normal"
-
       # The window can only be compiled on Windows, so this is the first and only real proof that
       # the XAML, the glass and the pickers are right. It is built as an unpackaged win-x64 app,
       # the same shape the Hub and Video Assets ship in.
+      # It runs before the engine tests on purpose: a red test used to skip this step, so the one
+      # thing that had never been compiled was also the one thing the run never reached.
+      # The exit code is read from dotnet itself, not from the pipeline, so a failed build is red
+      # here and never reads as a pass.
       - name: Build the window
         shell: pwsh
-        run: dotnet build src/ProjectArchiver.Windows/ProjectArchiver.Windows.csproj -c Release --no-restore 2>&1 | Tee-Object -FilePath window-build.log
+        run: |
+          $output = & dotnet build src/ProjectArchiver.Windows/ProjectArchiver.Windows.csproj -c Release --no-restore 2>&1
+          $code = $LASTEXITCODE
+          $output | Tee-Object -FilePath window-build.log
+          if ($code -ne 0) { Write-Host "::error::the window did not compile"; exit $code }
+          Write-Host "the window compiled"
+
+      - name: Test the engine
+        shell: pwsh
+        run: dotnet test src/ProjectArchiver.Core.Tests/ProjectArchiver.Core.Tests.csproj -c Release --no-restore --logger "console;verbosity=normal"
 
       - name: Keep the build log if it failed
         if: failure()
