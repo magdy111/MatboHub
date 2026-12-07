@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-07T09:32:28.347Z",
+  "generated": "2026-12-07T09:56:49.077Z",
   "apps": [
     {
       "id": "appshub",
@@ -41,30 +41,36 @@
     },
     {
       "id": "matbo-hub",
-      "version": "0.2.0",
-      "tag": "matbo-hub-v0.2.0",
+      "version": "0.2.2",
+      "tag": "matbo-hub-v0.2.2",
       "platforms": [
-        "windows-x64"
+        "windows-x64",
+        "macos-arm64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.2.0.zip",
-          "size": 12270314,
-          "sha256": "92c5ded9d6a7d9bb256115a0b84bfdabfc1476e5612586517db591bbaef19f4d",
-          "setup": "MatboHub-Setup-0.2.0.exe",
-          "setupSize": 9383971,
-          "setupSha256": "4bbe2f94a2befe9385f9b9c89484338e6186613b67df9377d2ecd2cda8828b07"
+          "asset": "matbohub-win-x64-0.2.2.zip",
+          "size": 12270383,
+          "sha256": "4e82ddffacdc609f11e63b33bb56f6fd7a463cd1f92447015a35c4cecd469760",
+          "setup": "MatboHub-Setup-0.2.2.exe",
+          "setupSize": 9405827,
+          "setupSha256": "7c0e224a1caa97762b520e8822381e3a8e5c20e1a2de9918514689e25b5e4fec"
+        },
+        "macos-arm64": {
+          "asset": "MatboHub-0.2.2-mac.dmg",
+          "size": 10095782,
+          "sha256": "b71c2953ddb12ac8f6d55bb67bf939061936e9777cc71285395c1a023ce7218f"
         }
       },
-      "asset": "matbohub-win-x64-0.2.0.zip",
-      "size": 12270314,
-      "sha256": "92c5ded9d6a7d9bb256115a0b84bfdabfc1476e5612586517db591bbaef19f4d",
+      "asset": "matbohub-win-x64-0.2.2.zip",
+      "size": 12270383,
+      "sha256": "4e82ddffacdc609f11e63b33bb56f6fd7a463cd1f92447015a35c4cecd469760",
       "publicAsset": "",
       "publicSize": 0,
       "publicSha256": "",
       "prerelease": false,
-      "published": "2026-12-07T09:32:26Z",
-      "notes": "matbo-hub 0.2.0",
+      "published": "2026-12-07T09:56:36Z",
+      "notes": "matbo-hub 0.2.2",
       "notesAr": "",
       "screenshots": [],
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png",
