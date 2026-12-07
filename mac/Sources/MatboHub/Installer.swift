@@ -136,6 +136,11 @@ final class Installer {
         return (trashed as URL?) ?? target
     }
 
+    /// Whether a bundle with this name is on disk at all, readable or not.
+    func bundleExists(appName: String) -> Bool {
+        fm.fileExists(atPath: destinationFolder().appendingPathComponent(appName + ".app").path)
+    }
+
     /// The version of the bundle that is actually in place, read from its own Info.plist.
     func installedVersion(appName: String) -> String? {
         let bundle = destinationFolder().appendingPathComponent(appName + ".app")

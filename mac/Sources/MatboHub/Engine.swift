@@ -72,6 +72,9 @@ final class Engine {
         for i in apps.indices {
             guard let name = apps[i]["name"] as? String else { continue }
             let found = installer.installedVersion(appName: name)
+            if found == nil, installer.bundleExists(appName: name) {
+                log("the bundle for \(name) is on disk but its Info.plist could not be read")
+            }
             apps[i]["inst"] = found ?? ""
             apps[i]["onDisk"] = found != nil
             apps[i]["backups"] = installer.backups(appName: name)
@@ -323,7 +326,10 @@ final class Engine {
         for repo in repos {
             group.enter()
             fetchReleases(repo: repo) { _, error in
-                if let error = error { failure = failure ?? error }
+                if let error = error {
+                    failure = failure ?? error
+                    self.log("check failed for \(repo): \(error)")
+                }
                 group.leave()
             }
         }
@@ -400,11 +406,13 @@ final class Engine {
 
             guard let newest = usable.max(by: { newer($1.version, than: $0.version) }) else {
                 // Nothing installable on this Mac. Keep whatever is installed, offer no update.
+                log("no installable Mac release for \(id) among \(all.count) releases from \(repo)")
                 apps[i]["update"] = false
                 continue
             }
             apps[i]["latest"] = newest.version
             latestRelease[id] = newest.release
+            log("latest \(id) = \(newest.version) (\((pickAsset(newest.release)?["name"] as? String) ?? "no asset"))")
             if let asset = pickAsset(newest.release), let size = asset["size"] as? NSNumber {
                 apps[i]["size"] = String(format: "%.1f MB", size.doubleValue / 1_048_576)
             }
@@ -483,6 +491,8 @@ final class Engine {
         guard let asset = pickAsset(release),
               let urlString = asset["browser_download_url"] as? String,
               let url = URL(string: urlString) else {
+            let names = ((release["assets"] as? [[String: Any]]) ?? []).compactMap { $0["name"] as? String }
+            log("no Mac asset in \(release["tag_name"] as? String ?? "the latest release"): \(names.joined(separator: ", "))")
             done(nil, HubError.noMacAsset.localizedDescription); return
         }
 
