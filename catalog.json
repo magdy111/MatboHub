@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-07T05:59:14.742Z",
+  "generated": "2026-12-07T06:09:20.282Z",
   "apps": [
     {
       "id": "appshub",
@@ -41,31 +41,31 @@
     },
     {
       "id": "matbo-hub",
-      "version": "0.1.57",
-      "tag": "matbo-hub-v0.1.57",
+      "version": "0.1.58",
+      "tag": "matbo-hub-v0.1.58",
       "platforms": [
         "windows-x64"
       ],
       "downloads": {
         "windows-x64": {
-          "asset": "matbohub-win-x64-0.1.57.zip",
-          "size": 12393432,
-          "sha256": "982a7beaacefe47091a41a5c474b1bb912ef47999298db4df75c7f4a4099e95b",
-          "setup": "MatboHub-Setup-0.1.57.exe",
-          "setupSize": 9492940,
-          "setupSha256": "93d4e635e3280b8469f7a5f091178c3af957d430816111e2f0e46a5259098549"
+          "asset": "matbohub-win-x64-0.1.58.zip",
+          "size": 12393692,
+          "sha256": "d65a85c7bcc5314306932776812f77c73ef7d63778da1e1d83e00b00fc70a448",
+          "setup": "MatboHub-Setup-0.1.58.exe",
+          "setupSize": 9499539,
+          "setupSha256": "8f01678e9ef78c321bf895b22e10bd9a12f676e58ad1dc2a9aec8da4a2cb4394"
         }
       },
-      "asset": "matbohub-win-x64-0.1.57.zip",
-      "size": 12393432,
-      "sha256": "982a7beaacefe47091a41a5c474b1bb912ef47999298db4df75c7f4a4099e95b",
+      "asset": "matbohub-win-x64-0.1.58.zip",
+      "size": 12393692,
+      "sha256": "d65a85c7bcc5314306932776812f77c73ef7d63778da1e1d83e00b00fc70a448",
       "publicAsset": "",
       "publicSize": 0,
       "publicSha256": "",
       "prerelease": false,
-      "published": "2026-12-07T05:59:11Z",
-      "notes": "- The app intro plays every time an app is opened from the Hub, not only now and then. If Windows has its animation effects turned off, the app's mark and name are still shown for a moment, without movement, so opening an app still says which app it is.\n- When a newer build is installed than the one the window is running, a line under the title bar says so and says how to finish the update: quit the Hub from its icon beside the clock and open it again.\n- When Windows itself is turning animation off, the Animation switch in Settings says so and names the Windows setting to turn back on.\n- App cards grow a little more under the pointer, from 5 to 8 percent, with the same rise and the same easing.",
-      "notesAr": "- تُعرض مقدمة التطبيق في كل مرة يُفتح فيها تطبيق من الهب، لا مرة بين حين وآخر. وإذا كانت تأثيرات الحركة في ويندوز متوقفة، تظهر أيقونة التطبيق واسمه للحظة بلا حركة، فيبقى الافتتاح مخبرًا عن التطبيق الذي يُفتح.\n- إذا كان هناك إصدار أحدث مثبّت من الإصدار الذي يعمل عليه الإطار، يظهر سطر تحت شريط العنوان يقول ذلك ويقول كيف يُتمّ التحديث: أغلق الهب من أيقونته بجانب الساعة ثم افتحه من جديد.\n- إذا كان ويندوز هو الذي يوقف الحركة، يقول مفتاح الحركة في الإعدادات ذلك ويسمّي إعداد ويندوز الذي يجب تشغيله.\n- تكبر بطاقات التطبيقات قليلًا أكثر تحت المؤشر، من ٥ إلى ٨ بالمئة، بالارتفاع نفسه والتسارع نفسه.",
+      "published": "2026-12-07T06:09:16Z",
+      "notes": "- The Hub now has its own intro: when its window first appears, its mark and name come up over the page for a moment and fade away. It is the same 1.5 second movement as the app intro, and Home is already built and usable underneath it.\n- It plays once per start of the Hub, not when the window is only raised from the tray, and the Animation switch in Settings governs it together with the app intro.",
+      "notesAr": "- صار للهب مقدمة خاصة به: عند ظهور نافذته أول مرة تظهر أيقونته واسمه فوق الصفحة للحظة ثم يتلاشيان. وهي الحركة نفسها التي مدتها ١٫٥ ثانية في مقدمة التطبيقات، والرئيسية مبنية وقابلة للاستخدام تحتها.\n- تُعرض مرة واحدة في كل تشغيل للهب، ولا تُعرض عند إظهار النافذة من منطقة الإشعارات فقط، ويحكمها مفتاح الحركة في الإعدادات مع مقدمة التطبيقات.",
       "screenshots": [],
       "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png",
       "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-card.png",
