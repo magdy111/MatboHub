@@ -20,13 +20,20 @@ export function card(a, index = 0, busy = false) {
   </div>`;
   }
 
+  // What the card offers follows what is on the machine, the same way the app's own page does:
+  // an app that is not installed cannot be opened, and saying "up to date" about it is a lie.
+  const here = Boolean(a.installed);
   const act = a.update
     ? `<button type="button" class="pill up" data-install="${a.id}">${t('update')}</button>`
-    : `<button type="button" class="pill op" data-open="${a.id}">${icon('arrowUpRight', 12)} ${t('open')}</button>`;
+    : here
+      ? `<button type="button" class="pill op" data-open="${a.id}">${icon('arrowUpRight', 12)} ${t('open')}</button>`
+      : `<button type="button" class="pill up" data-install="${a.id}">${t('install')}</button>`;
 
   const ver = a.update
     ? `<span class="ltr">${a.installed} \u2192 ${a.version}</span>`
-    : `<span class="ltr">${a.version}</span><span>· ${t('uptodate')}</span>`;
+    : here
+      ? `<span class="ltr">${a.version}</span><span>· ${t('uptodate')}</span>`
+      : `<span class="ltr">${a.version}</span><span>· ${t('not_installed')}</span>`;
 
   return `<div class="card reveal" style="--i:${index}" data-app="${a.id}">
     <div class="art" style="background-image:url(${a.card})"><div class="veil"></div>

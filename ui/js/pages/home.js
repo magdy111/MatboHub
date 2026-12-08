@@ -38,7 +38,8 @@ export function render(state) {
   const index = list.length ? ((state.hero ?? 0) % list.length) : 0;
   const hero = list[index] ?? rows[0];
   const updates = rows.filter(r => r.update);
-  const installed = rows.filter(r => !r.update);
+  const installed = rows.filter(r => !r.update && r.installed);
+  const available = rows.filter(r => !r.update && !r.installed);
 
   const dots = list.map((r, i) =>
     `<button type="button" class="dot${i === index ? ' on' : ''}" data-hero="${i}"
@@ -46,7 +47,9 @@ export function render(state) {
 
   const heroAction = hero.update
     ? `<button type="button" class="btn accent" data-install="${hero.id}">${t('update')}</button>`
-    : `<button type="button" class="btn accent" data-open="${hero.id}">${t('open')}</button>`;
+    : hero.installed
+      ? `<button type="button" class="btn accent" data-open="${hero.id}">${t('open')}</button>`
+      : `<button type="button" class="btn accent" data-install="${hero.id}">${t('install')}</button>`;
 
   return `
   <div class="hero">
@@ -66,11 +69,11 @@ export function render(state) {
   <div class="shead"><h2>${t('sec_updates')}</h2><span class="meta">${updates.length} ${t('apps_word')}</span>
     <div class="tools">
       <button type="button" class="btn ghost" data-action="check">${icon('refresh', 13)} ${t('check_again')}</button>
-      <button type="button" class="btn accent" data-action="update-all">${t('update_all')}</button>
+      <button type="button" class="btn accent" data-action="update-all"${updates.length ? '' : ' disabled'}>${t('update_all')}</button>
     </div>
   </div>
   ${grid(updates, state)}
 
-  <div class="shead"><h2>${t('sec_installed')}</h2><span class="meta">${installed.length} ${t('apps_word')}</span></div>
-  ${grid(installed, state)}`;
+  ${installed.length ? `<div class="shead"><h2>${t('sec_installed')}</h2><span class="meta">${installed.length} ${t('apps_word')}</span></div>${grid(installed, state)}` : ''}
+  ${available.length ? `<div class="shead"><h2>${t('sec_available')}</h2><span class="meta">${available.length} ${t('apps_word')}</span></div>${grid(available, state)}` : ''}`;
 }

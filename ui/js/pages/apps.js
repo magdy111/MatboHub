@@ -7,7 +7,8 @@ export function render(state) {
     ? state.rows.filter(r => r.title.toLowerCase().includes(state.query) || r.id.includes(state.query))
     : state.rows;
   const updates = rows.filter(r => r.update);
-  const installed = rows.filter(r => !r.update);
+  const installed = rows.filter(r => !r.update && r.installed);
+  const available = rows.filter(r => !r.update && !r.installed);
 
   return `
   <div class="page-title">${t('nav_apps')}</div>
@@ -20,5 +21,6 @@ export function render(state) {
   </div>
   ${updates.length ? grid(updates, state) : `<div class="eline">${t('empty_no_updates')}</div>`}
   <div class="shead"><h2>${t('sec_installed')}</h2><span class="meta">${installed.length} ${t('apps_word')}</span></div>
-  ${installed.length ? grid(installed, state) : `<div class="eline">${t('empty_no_apps')}</div>`}`;
+  ${installed.length ? grid(installed, state) : `<div class="eline">${t('empty_no_apps')}</div>`}
+  ${available.length ? `<div class="shead"><h2>${t('sec_available')}</h2><span class="meta">${available.length} ${t('apps_word')}</span></div>${grid(available, state)}` : ''}`;
 }

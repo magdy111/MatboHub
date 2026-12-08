@@ -72,7 +72,9 @@ public static partial class SharedUi
             case "app:uninstall-info":
                 // What removing this app would take with it. Windows keeps no per-app backups the
                 // way the Mac does, so the list is empty and the page says nothing about them.
-                return new JsonObject { ["backups"] = new JsonArray() };
+                // canRemoveData is the page asking whether it may offer the data folder as a
+                // choice: UninstallService.RemoveApp carries that flag out, so it may.
+                return new JsonObject { ["backups"] = new JsonArray(), ["canRemoveData"] = true };
         }
 
         throw new InvalidOperationException($"unknown method {method}");
