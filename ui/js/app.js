@@ -181,19 +181,28 @@ async function runMenuItem(act) {
   }
 }
 
-/* Removing an app deletes files, so it is asked for in a panel that says what goes and offers
-   the data folder as a separate choice, rather than done on the first press of a menu item. */
-function openRemovePanel() {
+/* Removing an app deletes files, so it is asked for in a panel that says what goes, rather than
+   done on the first press of a menu item. The data folder is a separate choice, and it is only
+   offered by a shell that says it can carry it out: a checkbox the shell ignores is a promise
+   the page cannot keep. */
+async function openRemovePanel() {
   const row = state.rows.find(r => r.id === state.app);
   const panel = document.getElementById('rpanel');
   if (!row || !panel) return;
 
   closeMenu();
+
+  let canRemoveData = false;
+  try {
+    const info = await invoke('app:uninstall-info', { id: row.id });
+    canRemoveData = info?.canRemoveData === true;
+  } catch { /* a shell that does not answer does not get the choice */ }
+
   panel.hidden = false;
   panel.innerHTML = `
     <div class="rline"><b>${i18n.tf('remove_title', { name: row.title })}</b></div>
     <div class="rline">${i18n.t('remove_body')}</div>
-    <label class="rcheck"><input type="checkbox" id="rm-data" /> ${i18n.t('remove_data')}</label>
+    ${canRemoveData ? `<label class="rcheck"><input type="checkbox" id="rm-data" /> ${i18n.t('remove_data')}</label>` : ''}
     <div class="rfoot">
       <button type="button" class="btn ghost" data-action="remove-cancel">${i18n.t('remove_cancel')}</button>
       <button type="button" class="btn accent" data-action="remove-send">${i18n.t('remove_confirm')}</button>
@@ -229,6 +238,7 @@ function paint() {
   paintToolbar();
 
   const view = PAGES[state.route] ?? home;
+  syncMotion();
   const noMotion = document.documentElement.classList.contains('no-motion');
   // The content is wrapped so the arrival animation has something of its own to move: the
   // scroll box stays where it is and only what is inside it comes in.
@@ -238,7 +248,13 @@ function paint() {
   // The content builds up instead of being present from the first frame: the billboard, then
   // each row, then each card in turn. The order is the page's own reading order, so nothing
   // has to be numbered by hand in every page.
-  revealed = noMotion ? 0 : reveal(page.firstElementChild);
+  // The first paint waits for the window to land, the way the approved clip does. That wait is
+  // baked into each block's own delay here, once. It used to be a --boot-delay variable set a
+  // moment later and then removed, and changing a delay restarts the animation: the page
+  // arrived, vanished and arrived again, which is a stutter with no cause on screen.
+  const wait = !launchDecided && !noMotion ? 1500 : 0;
+  revealed = noMotion ? 0 : reveal(page.firstElementChild, wait);
+  launchDecided = true;
 
   // The shell takes a picture of this page for a release, and it needs to know when the page has
   // drawn rather than guess with a timer. One word, after the content is in place.
@@ -261,7 +277,7 @@ function landed() {
 /* Numbers what arrives, in the order it is read: each block, and each card inside a row.
    The first block is the page's billboard: it comes in on its own, and the rows and cards
    follow once it has landed, the way the approved clip does it. */
-function reveal(root) {
+function reveal(root, wait = 0) {
   if (!root) return 0;
   const css = getComputedStyle(document.documentElement);
   const hero = parseFloat(css.getPropertyValue('--motion-hero')) || 400;
@@ -269,7 +285,7 @@ function reveal(root) {
   let i = 0;
   const step = (el) => {
     if (!el.classList) return;
-    const delay = i === 0 ? 0 : hero + (i - 1) * stagger;
+    const delay = wait + (i === 0 ? 0 : hero + (i - 1) * stagger);
     el.classList.add('reveal');
     el.style.setProperty('--d', `${delay}ms`);
     i++;
@@ -285,10 +301,22 @@ function reveal(root) {
   return i;
 }
 
+/* Whether the page moves at all. The switch in Settings used to skip only the launch and the
+   reveals, so "off" still animated every page change, every view transition and every hover.
+   One class decides it now, and both shells get it: a release render can still force it off
+   from the URL, which is what a picture needs. */
+let motionForced = false;
+let launchDecided = false;
+
+function syncMotion() {
+  document.documentElement.classList.toggle('no-motion', motionForced || state.settings.animation === false);
+}
+
 /* A repaint that the browser is allowed to animate: the card art travels into the page,
    the rest crossfades. A picture taken for a release asks for no motion, and then this is
    just the repaint. */
 function transition(run) {
+  syncMotion();
   const root = document.documentElement;
   if (root.classList.contains('no-motion') || typeof document.startViewTransition !== 'function') {
     run();
@@ -656,7 +684,8 @@ on('update:result', (data) => {
   // A preview can ask for a language or a palette in the URL, which is how a render of the
   // Arabic page or the light palette is taken without a shell to change the setting.
   const asked = new URLSearchParams(location.search);
-  if (asked.get('motion') === 'off') document.documentElement.classList.add('no-motion');
+  if (asked.get('motion') === 'off') motionForced = true;
+  syncMotion();
   if (asked.get('lang')) state.settings.lang = asked.get('lang');
   if (asked.get('palette')) state.settings.palette = asked.get('palette');
 
@@ -686,7 +715,7 @@ on('update:result', (data) => {
   paint();
 
   // The launch: the window arrives the way the approved walkthrough opens, and is handed over
-  // to the page once it has settled so nothing stays blurred behind a later repaint.
+  // to the page once it has settled so nothing stays held back behind a later repaint.
   const win = document.getElementById('win');
   if (win && !document.documentElement.classList.contains('no-motion') && state.settings.animation !== false) {
     win.classList.add('boot');
@@ -696,12 +725,10 @@ on('update:result', (data) => {
     const stagger = parseFloat(css.getPropertyValue('--motion-stagger')) || 110;
     const hero = parseFloat(css.getPropertyValue('--motion-hero')) || 400;
     const dur = parseFloat(css.getPropertyValue('--motion-reveal')) || 500;
-    document.documentElement.style.setProperty('--boot-delay', '1500ms');
-    // The wait comes off only once the last block has finished arriving: taking it off
-    // sooner would pull the blocks still waiting forward and they would jump in.
+    // Only the window's own arrival is timed here. The content's wait is already inside each
+    // block's delay, so nothing has to be rewritten when the window lands.
     setTimeout(() => {
       win.classList.remove('boot');
-      document.documentElement.style.removeProperty('--boot-delay');
     }, 1500 + (revealed > 1 ? hero + (revealed - 2) * stagger : 0) + dur + 80);
   }
 
