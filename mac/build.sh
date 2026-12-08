@@ -67,9 +67,20 @@ fi
 swift --version | head -2
 
 echo "== 2/6 Compiling (first build takes a minute or two)"
-swift build -c release --package-path "$DIR" 2>&1 | tee "$LOG"
-BIN="$(swift build -c release --package-path "$DIR" --show-bin-path)/$NAME"
+# One binary for both kinds of Mac. His is an Intel Hackintosh, and an arm64-only build is
+# refused there with "not supported on this type of Mac", so both slices are built and the
+# build fails loudly if the result is not universal.
+ARCHS="--arch arm64 --arch x86_64"
+swift build -c release $ARCHS --package-path "$DIR" 2>&1 | tee "$LOG"
+BIN="$(swift build -c release $ARCHS --package-path "$DIR" --show-bin-path)/$NAME"
 if [ ! -f "$BIN" ]; then echo "The build produced no binary. See $LOG"; exit 1; fi
+if command -v lipo >/dev/null 2>&1; then
+  echo "   architectures: $(lipo -archs "$BIN")"
+  case "$(lipo -archs "$BIN")" in
+    *x86_64*arm64*|*arm64*x86_64*) ;;
+    *) echo "The binary is not universal, so an Intel Mac cannot open it."; exit 1 ;;
+  esac
+fi
 
 echo "== 3/6 Assembling the app"
 rm -rf "$APP"
