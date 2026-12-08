@@ -148,6 +148,8 @@ jobs:
               schtasks /run /TN "MatboHub\Helper" | Out-Null
               Write-Host 'helperfirst: the helper ran before the Hub, as it does at logon'
               Start-Sleep -Seconds 8
+              $lnk = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\MatboHub.lnk'
+              Write-Host "helperfirst: the Start menu entry exists before the Hub opens: $(Test-Path $lnk)"
               Get-Process MatboHub -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*0.2.16-dev*' } | Stop-Process -Force
               Start-Sleep -Seconds 2
             } elseif ($shape -ne 'noregister') {

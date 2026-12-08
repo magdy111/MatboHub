@@ -79,25 +79,30 @@ public static class HelperServer
     }
 
     /// <summary>
-    /// True when another copy of this exe is running besides this process: the Hub's window, or a
-    /// second helper, either way not a moment to touch the Start menu.
+    /// True when the Hub's own window is up. The copy that owns the Hub creates the named event
+    /// that a second launch uses to raise it; the helper never creates it. A helper started from
+    /// the task at logon sees nothing here and repairs the entry, and a helper started by the Hub
+    /// sees the event and leaves the entry alone until the next start.
     /// </summary>
     private static bool HubIsRunning()
     {
         try
         {
-            var mine = Environment.ProcessId;
-            foreach (var process in System.Diagnostics.Process.GetProcessesByName("MatboHub"))
+            if (EventWaitHandle.TryOpenExisting(SingleInstance.EventName, out var handle))
             {
-                using (process)
+                using (handle)
                 {
-                    if (process.Id != mine) return true;
                 }
+
+                return true;
             }
         }
         catch (Exception ex)
         {
+            // If this cannot be answered, the entry is left alone: writing it is what killed the
+            // Hub, and a Start menu entry a day out of date is the smaller problem.
             Log.Warn($"Helper: could not tell whether the Hub is running ({HelperProtocol.Describe(ex)})");
+            return true;
         }
 
         return false;
