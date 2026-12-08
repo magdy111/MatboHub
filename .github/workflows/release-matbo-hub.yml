@@ -245,6 +245,20 @@ jobs:
           $lines | Set-Content -Path SHA256SUMS.txt -Encoding ascii
           Get-Content SHA256SUMS.txt
 
+      - name: Keep the built files
+        # The installer and the update zip are what a release carries. They are kept as an
+        # artifact too, so a build made from a branch can be attached to the release it belongs
+        # to without building it a second time.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-build-${{ steps.v.outputs.version }}
+          path: |
+            dist/*Setup-*.exe
+            matbohub-win-x64-*.zip
+            SHA256SUMS.txt
+          if-no-files-found: warn
+
       - name: Release notes
         id: notes
         shell: pwsh
