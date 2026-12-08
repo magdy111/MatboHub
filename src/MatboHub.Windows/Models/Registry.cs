@@ -70,7 +70,13 @@ public static class AppRegistry
     /// never offered as an app of its own: the rename is the app moving, not a second app.
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string> Retired =
-        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            // The Hub itself, which was called Apps Hub. The catalog still carries that id, so
+            // without this the page offers the old build beside the new one, and installing it
+            // puts the old app back in its old folder with its old shortcut.
+            [Services.Legacy.OldHubId] = "matbo-hub"
+        };
 
     /// <summary>
     /// Every app the Hub works from: the ones compiled into this build, plus any the catalog
