@@ -27,6 +27,14 @@ public static class HelperClient
     /// </summary>
     public static HelperReply? Send(HelperRequest request, int connectMs)
     {
+        // DIAGNOSTIC ONLY, never on main: lets a test run the app with no helper at all, so the
+        // installed shape can be compared with and without the elevated second copy.
+        if (Environment.GetEnvironmentVariable("MATBOHUB_NO_HELPER") == "1")
+        {
+            Log.Info("Helper: disabled by MATBOHUB_NO_HELPER, the caller falls back to doing it here");
+            return null;
+        }
+
         lock (Gate)
         {
             try
