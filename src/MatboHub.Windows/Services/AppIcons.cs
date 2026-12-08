@@ -7,7 +7,6 @@ using MatboHub.Models;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
-using Windows.Storage;
 
 namespace MatboHub.Services;
 
@@ -111,12 +110,29 @@ public static class AppIcons
         {
             if (!File.Exists(path)) return null;
 
-            var file = await StorageFile.GetFileFromPathAsync(path);
-            using var thumb = await file.GetThumbnailAsync(Windows.Storage.FileProperties.ThumbnailMode.SingleItem, 64);
-            if (thumb is null) return null;
+            // The shell's icon, read through GDI on a worker thread and encoded in memory. The
+            // same picture used to come from Windows.Storage on the UI thread, and that call is
+            // what took the whole process down at startup with a stowed exception.
+            var icon = await Task.Run(() => ShellIcon.Pixels(path));
+            if (icon is null) return null;
+
+            var (width, height, bgra) = icon.Value;
+            using var png = new Windows.Storage.Streams.InMemoryRandomAccessStream();
+            var encoder = await Windows.Graphics.Imaging.BitmapEncoder.CreateAsync(
+                Windows.Graphics.Imaging.BitmapEncoder.PngEncoderId, png);
+            encoder.SetPixelData(
+                Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8,
+                Windows.Graphics.Imaging.BitmapAlphaMode.Premultiplied,
+                (uint)width,
+                (uint)height,
+                96,
+                96,
+                bgra);
+            await encoder.FlushAsync();
+            png.Seek(0);
 
             var image = new BitmapImage();
-            await image.SetSourceAsync(thumb);
+            await image.SetSourceAsync(png);
             return image;
         }
         catch (Exception ex)
