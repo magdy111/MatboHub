@@ -114,7 +114,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shape: [loose, noregister, baseline, noshortcut, nosync]
+        shape: [baseline, noshortcut]
         repeat: [1, 2, 3]
 
     steps:
@@ -176,6 +176,8 @@ jobs:
           $text = if (Test-Path "$data\logs\hub.log") { Get-Content "$data\logs\hub.log" -Raw } else { '' }
           $last = if (Test-Path "$data\logs\hub.log") { (Get-Content "$data\logs\hub.log" | Select-Object -Last 1) } else { 'no log' }
           $helperRan = $text -match 'Helper: running as the elevated helper'
+          Write-Host "---- the app log of this run ----"
+          if ($text) { ($text -split "`n" | Select-Object -Last 120) | ForEach-Object { Write-Host "LOG: $_" } } else { Write-Host "LOG: no log file" }
           Write-Host "RESULT shape=$shape repeat=${{ matrix.repeat }} survived=$survived exit='$exit' helper_ran=$helperRan opened=$($text -match 'OnLaunched: window created') shared_ui=$($text -match 'the shared UI is up') last='$last'"
           Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
           $global:LASTEXITCODE = 0
