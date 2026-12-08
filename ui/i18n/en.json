@@ -196,5 +196,10 @@
   "builder_warnings": "warnings",
   "builder_zip": "Choose a zip",
   "nav_builder": "Builder",
-  "toast_installed_folder": "{name} is in {folder}, not Applications"
+  "toast_installed_folder": "{name} is in {folder}, not Applications",
+  "builder_stage_unpack": "Unpacking",
+  "builder_stage_check": "Checking the app",
+  "builder_stage_replace": "Replacing the old version",
+  "builder_stage_copy": "Copying into Applications",
+  "builder_stage_done": "Installed"
 }

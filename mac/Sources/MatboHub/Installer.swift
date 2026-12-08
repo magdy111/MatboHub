@@ -41,13 +41,13 @@ final class Installer {
 
     /// Unpacks `archive` and puts the app inside it into place, keeping the previous bundle.
     func install(archive: URL, appName: String, newVersion: String,
-                 progress: @escaping (Double, String) -> Void) throws -> Installed {
+                 progress: @escaping (Double, String, String) -> Void) throws -> Installed {
         try prepare()
         let work = workFolder.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try fm.createDirectory(at: work, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: work) }
 
-        progress(0.05, "Unpacking")
+        progress(0.05, "Unpacking", "unpack")
         let unpack = Process()
         unpack.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
         unpack.arguments = ["-x", "-k", archive.path, work.path]
@@ -55,12 +55,12 @@ final class Installer {
         unpack.waitUntilExit()
         guard unpack.terminationStatus == 0 else { throw HubError.unpackFailed }
 
-        progress(0.45, "Checking the app")
+        progress(0.45, "Checking the app", "check")
         guard let bundle = findApp(in: work) else { throw HubError.noAppInArchive }
         let infoPlist = bundle.appendingPathComponent("Contents/Info.plist")
         guard fm.fileExists(atPath: infoPlist.path) else { throw HubError.noAppInArchive }
 
-        progress(0.6, "Replacing the old version")
+        progress(0.6, "Replacing the old version", "replace")
         let target = destinationFolder().appendingPathComponent(appName + ".app")
         let incoming = identifier(of: bundle)
         var backup: URL?
@@ -79,7 +79,7 @@ final class Installer {
             backup = previous
         }
 
-        progress(0.75, "Copying into Applications")
+        progress(0.75, "Copying into Applications", "copy")
         let copy = Process()
         copy.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
         copy.arguments = [bundle.path, target.path]
@@ -91,7 +91,7 @@ final class Installer {
         }
 
         record(incoming, for: appName)
-        progress(1.0, "Installed")
+        progress(1.0, "Installed", "done")
         return Installed(appName: appName, version: newVersion, backup: backup,
                          folder: target.deletingLastPathComponent())
     }

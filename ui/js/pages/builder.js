@@ -1,7 +1,7 @@
 /* The Builder page. One page, two shells.
    Everything here comes from the builder: commands in BRIDGE.md: the Mac engine and the Windows
    shell answer the same way, so this file never learns which one is running it. */
-import { t } from '../i18n.js';
+import { t, has } from '../i18n.js';
 import { icon } from '../icons.js';
 
 const STEP_KEYS = ['builder_step_read', 'builder_step_resolve', 'builder_step_build', 'builder_step_package', 'builder_step_register'];
@@ -71,9 +71,14 @@ function activeCard(row, live, names) {
   if (!row) return '';
   const counts = live?.counts ?? { warnings: 0, errors: 0 };
   const install = live?.install;
+  /* The shell sends a code beside the sentence it would have written. A page that carries the
+     code shows its own words, so an Arabic page never prints an English stage; a shell that
+     sends only the sentence still gets it shown. */
+  const stageKey = install?.stageCode ? `builder_stage_${install.stageCode}` : '';
+  const stageWord = stageKey && has(stageKey) ? t(stageKey) : (install?.stage ?? '');
   const bar = install && install.percent < 100
     ? `<div class="binst"><div class="binst-bar" style="width:${Math.max(0, Math.min(100, install.percent))}%"></div>
-       <span>${install.stage ?? ''} ${Math.round(install.percent)}%</span></div>`
+       <span>${stageWord} ${Math.round(install.percent)}%</span></div>`
     : '';
 
   return `<div class="bactive">

@@ -646,7 +646,7 @@ on('builder:install', (data) => {
     if (state.route === 'builder') paint();
     return;
   }
-  blive(data.id).install = { percent: data.percent ?? 0, stage: data.stage ?? '' };
+  blive(data.id).install = { percent: data.percent ?? 0, stage: data.stage ?? '', stageCode: data.stageCode ?? '' };
   if (state.route === 'builder') paint();
 });
 

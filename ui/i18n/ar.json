@@ -196,5 +196,10 @@
   "builder_warnings": "تحذيرات",
   "builder_zip": "اختر ملف zip",
   "nav_builder": "المُنشئ",
-  "toast_installed_folder": "{name} اتحط في {folder}، مش في Applications"
+  "toast_installed_folder": "{name} اتحط في {folder}، مش في Applications",
+  "builder_stage_unpack": "فك الضغط",
+  "builder_stage_check": "فحص التطبيق",
+  "builder_stage_replace": "استبدال النسخة القديمة",
+  "builder_stage_copy": "النسخ إلى Applications",
+  "builder_stage_done": "تم التثبيت"
 }

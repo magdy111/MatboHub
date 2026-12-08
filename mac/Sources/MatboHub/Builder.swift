@@ -505,8 +505,11 @@ final class Builder {
         let appName = bundle.deletingPathExtension().lastPathComponent
         write(project.id, "Installing into \(installer.destinationFolder().path)...")
         do {
-            let installed = try installer.install(archive: zip, appName: appName, newVersion: version) { [weak self] percent, stage in
-                self?.onEvent?("builder:install", ["id": project.id, "percent": Int((percent * 100).rounded()), "stage": stage])
+            let installed = try installer.install(archive: zip, appName: appName, newVersion: version) { [weak self] percent, stage, code in
+                // The sentence is for a shell that has no words of its own for the step; the code is
+                // what the page translates, so an Arabic page never prints an English stage.
+                self?.onEvent?("builder:install", ["id": project.id, "percent": Int((percent * 100).rounded()),
+                                                   "stage": stage, "stageCode": code])
             }
             write(project.id, "Installed in \(installed.appName)")
         } catch {

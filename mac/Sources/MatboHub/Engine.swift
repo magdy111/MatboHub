@@ -766,7 +766,7 @@ final class Engine {
 
         DispatchQueue.global(qos: .userInitiated).async {
             do {
-                let placed = try self.installer.install(archive: archive, appName: appName, newVersion: version) { pct, stage in
+                let placed = try self.installer.install(archive: archive, appName: appName, newVersion: version) { pct, stage, _ in
                     self.emit("install.progress", ["id": id, "pct": pct * 100, "stage": stage])
                     // The strip keeps its place through the install: the transfer entry stays,
                     // with the stage named and no byte counts, which is what the Windows shell
