@@ -139,19 +139,21 @@ jobs:
             Copy-Item -Path 'C:\tmp-hub\MatboHub\*' -Destination $dir -Recurse -Force
             $exe = Join-Path $dir 'MatboHub.exe'
             if ($shape -eq 'helperfirst') {
-              # What a real machine does: the task runs at logon, repairs the entry, and only
-              # then is the Hub opened.
+              # What a real machine does, in the order it does it: the Hub has run once already,
+              # so the helper has a key, then the task starts the helper with no Hub open, the
+              # helper repairs the Start menu entry, and only then is the Hub opened.
               $p = Start-Process -FilePath $exe -ArgumentList '--helper-register','--quiet' -PassThru -Wait
               Write-Host "helper register exit: $($p.ExitCode)"
+              $first = Start-Process -FilePath $exe -PassThru
+              Start-Sleep -Seconds 12
               Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
-              Start-Sleep -Seconds 3
-              schtasks /run /TN "MatboHub\Helper" | Out-Null
-              Write-Host 'helperfirst: the helper ran before the Hub, as it does at logon'
-              Start-Sleep -Seconds 8
+              Start-Sleep -Seconds 4
+              $serving = Start-Process -FilePath $exe -ArgumentList '--helper-serve','--quiet' -PassThru
+              Start-Sleep -Seconds 10
               $lnk = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\MatboHub.lnk'
               Write-Host "helperfirst: the Start menu entry exists before the Hub opens: $(Test-Path $lnk)"
-              Get-Process MatboHub -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*0.2.16-dev*' } | Stop-Process -Force
-              Start-Sleep -Seconds 2
+              Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
+              Start-Sleep -Seconds 3
             } elseif ($shape -ne 'noregister') {
               $p = Start-Process -FilePath $exe -ArgumentList '--helper-register','--quiet' -PassThru -Wait
               Write-Host "helper register exit: $($p.ExitCode)"
