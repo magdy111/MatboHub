@@ -266,7 +266,7 @@ final class Engine {
         // disk, nothing to download, and the row says where it came from.
         for built in LocalApps.load() where !apps.contains(where: { ($0["id"] as? String) == built.id }) {
             let installed = installer.installedVersion(appName: built.name) ?? ""
-            var local: [String: Any] = [
+            let local: [String: Any] = [
                 "id": built.id,
                 "title": built.name,
                 "subtitle": built.description,
