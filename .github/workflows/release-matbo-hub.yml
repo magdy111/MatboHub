@@ -324,6 +324,15 @@ jobs:
           if (-not $setup) { throw 'no setup exe in dist' }
           & tools/upgrade-check.ps1 -OldSetupUrl "https://github.com/${{ github.repository }}/releases/download/v0.1.31/AppsHub-Setup-0.1.31.exe" -NewSetup $setup.FullName
 
+      - name: Open the Hub three times and watch it stay open
+        timeout-minutes: 25
+        shell: pwsh
+        run: |
+          # The upgrade check proves the install is right; this proves the thing he actually does,
+          # which is open the Hub. The old build died within a couple of seconds of starting in its
+          # install folder, so the bar is three runs watched for ninety seconds each, not one.
+          pwsh tools/launch-check.ps1 -Runs 3
+
       - name: Capture the pages
         id: capture
         timeout-minutes: 14
