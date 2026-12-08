@@ -46,7 +46,7 @@ function projectRow(row, live) {
   const detail = row.detail ?? '';
   const built = when(row);
   const meta = row.status === 'built' && built
-    ? `${t('builder_built_at')} ${built}${row.duration ? ` · ${row.duration}` : ''}`
+    ? `${t('builder_built_at')} ${built}${row.duration ? ` · <span class="ltr">${row.duration}</span>` : ''}`
     : row.status === 'failed' && row.message
       ? row.message
       : t('builder_status_never');
