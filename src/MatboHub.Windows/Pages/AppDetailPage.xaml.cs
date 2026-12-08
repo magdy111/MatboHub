@@ -638,6 +638,8 @@ public sealed partial class AppDetailPage : Page
         // The downloaded zip is no longer deleted here: the elevated install moves it into
         // the archive folder, so a bad release can be put back later.
 
+        var isHub = string.Equals(_entry.Id, "matbo-hub", StringComparison.OrdinalIgnoreCase);
+
         // The entry is written by the helper, never here: writing one from this process while the
         // Hub's window is up is what killed the Hub, and an install is no different. An
         // unpackaged app has no Start menu entry of its own, and Windows will not make one, so
