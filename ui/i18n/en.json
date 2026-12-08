@@ -195,5 +195,6 @@
   "builder_toolchain": "Build tools:",
   "builder_warnings": "warnings",
   "builder_zip": "Choose a zip",
-  "nav_builder": "Builder"
+  "nav_builder": "Builder",
+  "toast_installed_folder": "{name} is in {folder}, not Applications"
 }

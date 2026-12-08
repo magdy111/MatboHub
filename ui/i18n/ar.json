@@ -195,5 +195,6 @@
   "builder_toolchain": "أدوات البناء:",
   "builder_warnings": "تحذيرات",
   "builder_zip": "اختر ملف zip",
-  "nav_builder": "المُنشئ"
+  "nav_builder": "المُنشئ",
+  "toast_installed_folder": "{name} اتحط في {folder}، مش في Applications"
 }

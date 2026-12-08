@@ -596,6 +596,19 @@ on('catalog:rows', (data) => {
   paint();
 });
 
+/* Where an install landed. The Mac installs into ~/Applications when /Applications is not
+   writable, and a person who then looks in Launchpad finds nothing. The shell says the folder
+   it used; the page says it back, and says nothing when it is the usual one. */
+on('install.done', (data) => {
+  const raw = [data?.path, data?.folder, data?.installedInto, data?.location]
+    .find((value) => typeof value === 'string' && value.trim());
+  if (!raw) return;
+  const folder = raw.trim().replace(/\/+$/, '').replace(/\/[^/]+\.app$/i, '');
+  if (!folder || folder === '/Applications') return;
+  const name = state.rows.find((row) => row.id === data.id)?.title ?? data.id ?? '';
+  note(i18n.tf('toast_installed_folder', { name, folder }).trim());
+});
+
 /* What went wrong, in this language. The shell answers with a code and the page owns the words.
    A code this page has no line for is shown as it is: a new failure is visible the day it
    exists instead of arriving as English prose or as nothing at all. */
