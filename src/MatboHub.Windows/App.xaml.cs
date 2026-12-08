@@ -164,18 +164,15 @@ public partial class App : Application
                 if (!string.Equals(known.Id, "matbo-hub", StringComparison.OrdinalIgnoreCase)) InstallService.AdoptFromDisk(known.Id);
             }
 
-            // DIAGNOSTIC ONLY, never on main: lets a test run skip either of the two steps that
-            // only happen when the Hub lives under Program Files.
-            var doShortcut = Environment.GetEnvironmentVariable("MATBOHUB_NO_SHORTCUT") != "1";
+            // DIAGNOSTIC ONLY, never on main: lets a test run skip a step that only happens when
+            // the Hub lives under Program Files.
             var doAppsSync = Environment.GetEnvironmentVariable("MATBOHUB_NO_APPS_SYNC") != "1";
-            if (!doShortcut) Log.Info("Shortcut repair skipped by MATBOHUB_NO_SHORTCUT");
             if (!doAppsSync) Log.Info("Settings > Apps sync skipped by MATBOHUB_NO_APPS_SYNC");
 
-            // Repaired on every start, not only after an install, so a shortcut that was
-            // deleted or left pointing at an old version fixes itself with nobody asked.
-            // Off the launch thread: this is shell work, and the launch path must not wait on
-            // the shell. It is also where the Hub used to die before the window settled.
-            if (doShortcut) _ = Task.Run(() => ShortcutService.Ensure());
+            // The Start menu entry is repaired by the helper, not here. It is the same exe in the
+            // same install folder running as the same user, so it can write the per-user entry,
+            // and it is not a XAML window in the middle of starting: touching the shell from here
+            // is what killed the Hub every time it started from its install folder.
 
             // The same for the Settings > Apps entries: every installed app is rewritten to
             // point at the exe that exists now, and an entry whose app was deleted by hand is

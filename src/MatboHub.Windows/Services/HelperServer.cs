@@ -41,6 +41,7 @@ public static class HelperServer
         }
 
         PointTaskHere();
+        RepairShortcut();
 
         var idle = TimeSpan.FromMinutes(Math.Max(1, idleMinutes));
         var deadline = DateTimeOffset.UtcNow.Add(idle);
@@ -74,6 +75,34 @@ public static class HelperServer
                 Log.Info("Helper: exiting so the new version can take over");
                 return 0;
             }
+        }
+    }
+
+    /// <summary>
+    /// Puts the Start menu entry back on the version that is actually installed, from here rather
+    /// than from the Hub's own launch.
+    ///
+    /// The entry belongs in the per-user Start menu, and this process is the same exe, in the same
+    /// install folder, running as the same user: it can write the entry just as well as the Hub can.
+    /// What it does not have is a XAML window starting up at the same moment, which is where the
+    /// Hub was dying. Doing it here also means the entry is repaired at logon, when the task starts
+    /// and the Hub may not be running at all.
+    /// </summary>
+    private static void RepairShortcut()
+    {
+        if (Environment.GetEnvironmentVariable("MATBOHUB_NO_SHORTCUT") == "1")
+        {
+            Log.Info("Helper: shortcut repair skipped by MATBOHUB_NO_SHORTCUT");
+            return;
+        }
+
+        try
+        {
+            ShortcutService.Ensure();
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Helper: the shortcut could not be repaired ({HelperProtocol.Describe(ex)})");
         }
     }
 

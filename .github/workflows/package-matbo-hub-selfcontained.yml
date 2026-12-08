@@ -114,7 +114,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shape: [baseline, noshortcut]
+        shape: [loose, noregister, baseline, noshortcut, nosync]
         repeat: [1, 2, 3]
 
     steps:
@@ -154,7 +154,12 @@ jobs:
         shell: pwsh
         run: |
           $shape = '${{ matrix.shape }}'
-          if ($shape -eq 'noshortcut') { $env:MATBOHUB_NO_SHORTCUT = '1' }
+          if ($shape -eq 'noshortcut') {
+            $env:MATBOHUB_NO_SHORTCUT = '1'
+            # The helper is started by a scheduled task, so it does not inherit this shell's
+            # variables: the skip has to be machine-wide for the helper to see it.
+            setx /M MATBOHUB_NO_SHORTCUT 1 | Out-Null
+          }
           if ($shape -eq 'nosync') { $env:MATBOHUB_NO_APPS_SYNC = '1' }
           $task = schtasks /query /TN "MatboHub\Helper" 2>&1
           Write-Host "helper task before the run: $task"
