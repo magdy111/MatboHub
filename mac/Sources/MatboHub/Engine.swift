@@ -784,8 +784,10 @@ final class Engine {
                     self.transfers[id] = nil
                     self.probeInstalled()
                     self.log("installed \(appName) \(version)")
+                    // The page calls this "path": it is the folder the app actually went into, and
+                    // a toast names it when that is not /Applications.
                     self.emit("install.done", ["id": id, "version": version, "restart": isHub,
-                                               "folder": placed.folder.path])
+                                               "path": placed.folder.path])
                     self.onStateChanged?(self.state())
                     if isHub { self.relaunchHub() }
                 }
@@ -822,7 +824,7 @@ final class Engine {
                     self.probeInstalled()
                     self.log("rolled back \(appName) to \(restored.version)")
                     self.emit("install.done", ["id": id, "version": restored.version,
-                                               "rolledBack": true, "folder": restored.folder.path])
+                                               "rolledBack": true, "path": restored.folder.path])
                     self.onStateChanged?(self.state())
                 }
             } catch {
