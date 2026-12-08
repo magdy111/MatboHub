@@ -31,6 +31,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         engine.onActivity = { [weak self] icon, tooltip in
             self?.statusItem?.activity(icon: icon, tooltip: tooltip)
         }
+
+        retireOlderCopies()
+    }
+
+    /// An older Hub left on this Mac is moved out of Applications, never deleted, and the person
+    /// is told where it went. Off the main thread, so a slow disk cannot hold up the window, and
+    /// silent when there was nothing to do.
+    private func retireOlderCopies() {
+        DispatchQueue.global(qos: .utility).async {
+            let report = Retire.run()
+            for line in report.logLines { Log.info(line) }
+            guard !report.moved.isEmpty else { return }
+            let places = report.moved.map { "\($0.from.lastPathComponent) -> \($0.to.path)" }
+                .joined(separator: "\n")
+            DispatchQueue.main.async {
+                let arabic = (UserDefaults.standard.string(forKey: "lang") ?? "en") == "ar"
+                let alert = NSAlert()
+                alert.alertStyle = .informational
+                alert.messageText = arabic ? "نقلت نسخة قديمة من الهاب" : "An older Hub was moved"
+                alert.informativeText = arabic
+                    ? "لقيت نسخة قديمة اسمها Apps Hub في Applications ونقلتها هنا:\n\(places)\n\nمفيش حاجة اتمسحت، وتقدر ترجّعها من هناك. إعداداتك وبيانات البرامج زي ما هي."
+                    : "An older copy called Apps Hub was found in Applications and moved here:\n\(places)\n\nNothing was deleted, and you can put it back from there. Your settings and the apps' data were not touched."
+                alert.addButton(withTitle: arabic ? "تمام" : "OK")
+                alert.runModal()
+            }
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
