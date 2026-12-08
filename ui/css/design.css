@@ -332,3 +332,5 @@ button.btn { border: 0; margin: 0; appearance: none; font-family: inherit; line-
 .ar .btitle{font-size:13.5px}
 .ar .bhint,.ar .bstatus{font-size:12.5px}
 .bmono{unicode-bidi:isolate;direction:ltr;display:inline-block}
+.rcheck{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--text2);unicode-bidi:plaintext}
+.rcheck input{accent-color:var(--accent);width:14px;height:14px;flex:none}

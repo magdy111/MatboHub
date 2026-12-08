@@ -97,9 +97,13 @@ function closeMenu() {
 }
 
 function menuItems(kind) {
+  // Remove only appears for an app that is on this machine: it is the one item in this menu
+  // that takes something away, and offering it over nothing would be a threat, not a menu.
+  const here = state.rows.find(r => r.id === state.app)?.installed;
   return kind === 'app'
     ? [['folder', i18n.t('menu_app_folder')], ['release', i18n.t('menu_release_page')],
-       ['copyrepo', i18n.t('menu_copy_repo')]]
+       ['copyrepo', i18n.t('menu_copy_repo')],
+       ...(here ? [['remove', i18n.t('menu_remove')]] : [])]
     : [['logs', i18n.t('menu_logs_folder')], ['data', i18n.t('menu_data_folder')],
        ['about', i18n.t('menu_about')]];
 }
@@ -159,6 +163,11 @@ async function runMenuItem(act) {
       return;
     }
 
+    if (act === 'remove') {
+      openRemovePanel();
+      return;
+    }
+
     let out;
     if (act === 'folder') out = await invoke('shell:openFolder', { which: 'app', id: state.app });
     else if (act === 'logs' || act === 'data') out = await invoke('shell:openFolder', { which: act });
@@ -170,6 +179,30 @@ async function runMenuItem(act) {
   } catch (error) {
     menuNote(error.message);
   }
+}
+
+/* Removing an app deletes files, so it is asked for in a panel that says what goes and offers
+   the data folder as a separate choice, rather than done on the first press of a menu item. */
+function openRemovePanel() {
+  const row = state.rows.find(r => r.id === state.app);
+  const panel = document.getElementById('rpanel');
+  if (!row || !panel) return;
+
+  closeMenu();
+  panel.hidden = false;
+  panel.innerHTML = `
+    <div class="rline"><b>${i18n.tf('remove_title', { name: row.title })}</b></div>
+    <div class="rline">${i18n.t('remove_body')}</div>
+    <label class="rcheck"><input type="checkbox" id="rm-data" /> ${i18n.t('remove_data')}</label>
+    <div class="rfoot">
+      <button type="button" class="btn ghost" data-action="remove-cancel">${i18n.t('remove_cancel')}</button>
+      <button type="button" class="btn accent" data-action="remove-send">${i18n.t('remove_confirm')}</button>
+    </div>`;
+}
+
+function closeRemovePanel() {
+  const panel = document.getElementById('rpanel');
+  if (panel) { panel.hidden = true; panel.innerHTML = ''; }
 }
 
 function paint() {
@@ -400,6 +433,35 @@ document.addEventListener('click', async (event) => {
       note(out?.message || i18n.t('rolled_back'));
       paint();
     } catch (error) { note(error.message); }
+    return;
+  }
+  if (target.dataset.action === 'remove-cancel') {
+    closeRemovePanel();
+    return;
+  }
+  if (target.dataset.action === 'remove-send') {
+    const id = state.app;
+    if (!id) return;
+    const removeData = Boolean(document.getElementById('rm-data')?.checked);
+    try {
+      const out = await invoke('app:uninstall', { id, removeData });
+      if (out && out.ok === false) {
+        // The shell refused, and its sentence is the one to show: it knows why.
+        const panel = document.getElementById('rpanel');
+        if (panel) panel.innerHTML = `<div class="rline">${out.message ?? i18n.t('menu_nothing_here')}</div>
+          <div class="rfoot"><button type="button" class="btn ghost" data-action="remove-cancel">${i18n.t('back')}</button></div>`;
+        return;
+      }
+      closeRemovePanel();
+      state.rows = await rows();
+      state.checkedAt = lastCheck;
+      note(i18n.t('removed_ok'));
+      transition(() => go('apps'));
+    } catch (error) {
+      const panel = document.getElementById('rpanel');
+      if (panel) panel.innerHTML = `<div class="rline">${error.message}</div>
+        <div class="rfoot"><button type="button" class="btn ghost" data-action="remove-cancel">${i18n.t('back')}</button></div>`;
+    }
     return;
   }
   if (target.dataset.action === 'toggle-animation') {
