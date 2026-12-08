@@ -288,7 +288,7 @@ async function save(patch) {
 
 document.addEventListener('click', async (event) => {
   const target = event.target.closest(
-    '[data-nav],[data-app],[data-open],[data-install],[data-palette-choice],[data-accent-choice],[data-lang],[data-action],[data-hero],[data-menu],[data-menu-act],[data-zoom],[data-b-add],[data-b-build],[data-b-cancel],[data-b-log],[data-b-tools]');
+    '[data-nav],[data-app],[data-open],[data-launch],[data-install],[data-palette-choice],[data-accent-choice],[data-lang],[data-action],[data-hero],[data-menu],[data-menu-act],[data-zoom],[data-b-add],[data-b-build],[data-b-cancel],[data-b-log],[data-b-tools]');
   if (!target) return;
 
   if (target.dataset.menu) {
@@ -329,6 +329,14 @@ document.addEventListener('click', async (event) => {
   if (target.dataset.open) {
     event.stopPropagation();
     return void go('detail', target.dataset.open);
+  }
+  if (target.dataset.launch) {
+    // Open on an app's own page starts the app. It used to carry data-open, which meant "go to
+    // this app's page", so the button redrew the page it was already on and nothing started.
+    event.stopPropagation();
+    try { await invoke('app:open', { id: target.dataset.launch }); }
+    catch (error) { note(error.message); }
+    return;
   }
   if (target.dataset.bAdd) {
     // The page cannot open a picker, so the shell does: it answers with the path, and the page
@@ -372,6 +380,18 @@ document.addEventListener('click', async (event) => {
   if (target.dataset.action === 'check') {
     note(i18n.t('checking'));
     try { await invoke('catalog:refresh'); } catch { /* no shell */ }
+    return;
+  }
+  if (target.dataset.action === 'rollback') {
+    const id = state.app;
+    if (!id) return;
+    try {
+      const out = await invoke('app:rollback', { id });
+      state.rows = await rows();
+      state.checkedAt = lastCheck;
+      note(out?.message || i18n.t('rolled_back'));
+      paint();
+    } catch (error) { note(error.message); }
     return;
   }
   if (target.dataset.action === 'toggle-report') {

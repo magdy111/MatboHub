@@ -80,7 +80,7 @@ export function render(state) {
     ? `<button type="button" class="btn accent" disabled>${t('installing')}</button>`
     : a.update || !here
     ? `<button type="button" class="btn accent" data-install="${a.id}">${t(a.update ? 'update' : 'install')}</button>`
-    : `<button type="button" class="btn" data-open="${a.id}">${t('open')}</button>`;
+    : `<button type="button" class="btn" data-launch="${a.id}">${t('open')}</button>`;
 
   const line = a.update
     ? `<span style="color:var(--accent);display:inline-flex;vertical-align:-2px">${icon('check', 13)}</span> ${t('update_ready')}`

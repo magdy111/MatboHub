@@ -551,6 +551,16 @@ public static partial class SharedUi
                 };
             }
 
+            // The app actions a page's buttons send: Open, Show the folder, Roll back, Remove.
+            // The Mac answers all four under these names; these are the same calls the XAML app
+            // page made, so nothing here reimplements an install or a removal.
+            case "app:open":
+            case "app:reveal":
+            case "app:rollback":
+            case "app:uninstall":
+            case "app:uninstall-info":
+                return await AppAsync(method, p);
+
             // The Builder. One page in ui/ draws both shells, so every command the Mac answers
             // is answered here too, from the same services the XAML Builder page used.
             case "builder:state":
