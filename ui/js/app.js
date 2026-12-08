@@ -600,7 +600,7 @@ on('catalog:rows', (data) => {
    writable, and a person who then looks in Launchpad finds nothing. The shell says the folder
    it used; the page says it back, and says nothing when it is the usual one. */
 on('install.done', (data) => {
-  const raw = [data?.folder, data?.path, data?.installedInto, data?.location]
+  const raw = [data?.path, data?.folder, data?.installedInto, data?.location]
     .find((value) => typeof value === 'string' && value.trim());
   if (!raw) return;
   const folder = raw.trim().replace(/\/+$/, '').replace(/\/[^/]+\.app$/i, '');
