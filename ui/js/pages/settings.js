@@ -24,9 +24,9 @@ export function render(state) {
 
   <div class="gt">${t('g_updates')}</div>
   <div class="sgroup">
-    ${row(t('check_every'), '', `<span class="select">${everyLabel(s.checkEvery)} ${icon('chevR', 11, 'mirror')}</span>
+    ${row(t('check_every'), t('check_every_hint'), `<span class="meta">${everyLabel(s.checkEvery)}</span>
       <button type="button" class="btn" data-action="check">${icon('refresh', 13)} ${t('check_now')}</button>`)}
-    ${row(t('channel'), '', `<span class="select">${channelLabel(s.channel)} ${icon('chevR', 11, 'mirror')}</span>`)}
+    ${row(t('channel'), '', `<span class="meta">${channelLabel(s.channel)}</span>`)}
   </div>
 
   <div class="gt">${t('g_look')}</div>
@@ -36,7 +36,7 @@ export function render(state) {
       `<div class="seg">${[0.8, 0.9, 1, 1.1, 1.25].map(z =>
         `<div class="s${Math.abs((Number(s.zoom) || 1) - z) < 0.001 ? ' on' : ''}" data-zoom="${z}">${Math.round(z * 100)}%</div>`).join('')}</div>`)}
     ${row(t('anim'), t('anim_hint'), `<div data-action="toggle-animation">${toggle(s.animation !== false)}</div>`)}
-    ${row(t('follow_sys'), '', toggle(s.followSystem !== false))}
+    ${s.followSystem === undefined ? '' : row(t('follow_sys'), '', toggle(s.followSystem !== false))}
   </div>
 
   <div class="gt">${t('g_lang')}</div>

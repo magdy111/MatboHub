@@ -77,7 +77,8 @@ export function render(state) {
   const here = Boolean(a.installed);
   const busy = state.installing === a.id;
   const action = busy
-    ? `<button type="button" class="btn accent" disabled>${t('installing')}</button>`
+    ? `<button type="button" class="btn accent" disabled>${t('installing')}</button>
+       <button type="button" class="btn" data-t-cancel="${a.id}">${t('cancel')}</button>`
     : a.update || !here
     ? `<button type="button" class="btn accent" data-install="${a.id}">${t(a.update ? 'update' : 'install')}</button>`
     : `<button type="button" class="btn" data-launch="${a.id}">${t('open')}</button>`;

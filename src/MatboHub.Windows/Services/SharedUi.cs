@@ -337,7 +337,10 @@ public static partial class SharedUi
         ["totalBytes"] = state.Total,
         ["rateBytes"] = (long)state.BytesPerSecond,
         ["stage"] = state.Stage.ToString(),
-        ["running"] = state.Running
+        ["running"] = state.Running,
+        // Once the bytes are all here the install cannot be stopped, and a Cancel that cannot
+        // work is worse than no button.
+        ["cancellable"] = state.Cancellable
     };
 
     private static string Size(long bytes)
@@ -456,7 +459,12 @@ public static partial class SharedUi
                     ["autoReport"] = settings.AutoReport,
                     ["accent"] = settings.Accent,
                     ["accentOn"] = settings.AccentOn,
-                    ["zoom"] = settings.Zoom
+                    ["zoom"] = settings.Zoom,
+                    // The page prints these two as facts. It used to fall back to 30 minutes and
+                    // "Stable" when the shell said nothing, so it promised a schedule this Hub
+                    // does not keep and a channel it was not on.
+                    ["checkEvery"] = settings.CheckIntervalMinutes > 0 ? settings.CheckIntervalMinutes : 5,
+                    ["channel"] = settings.Channel ?? "stable"
                 };
             }
 
@@ -511,6 +519,18 @@ public static partial class SharedUi
 
             case "catalog:rows":
                 return new JsonObject { ["rows"] = Rows(), ["checkedAt"] = CheckedAt() };
+
+            case "transfer:cancel":
+            {
+                // The transfer the page is drawing, stopped the way the XAML page stopped it.
+                var stopped = TransferService.Cancel();
+                Log.Info($"Transfer: cancel asked for and {(stopped ? "taken" : "too late")}");
+                return new JsonObject
+                {
+                    ["ok"] = stopped,
+                    ["code"] = stopped ? "" : "nothing_to_cancel"
+                };
+            }
 
             case "transfer:list":
             {

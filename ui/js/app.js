@@ -288,7 +288,7 @@ async function save(patch) {
 
 document.addEventListener('click', async (event) => {
   const target = event.target.closest(
-    '[data-nav],[data-app],[data-open],[data-launch],[data-install],[data-palette-choice],[data-accent-choice],[data-lang],[data-action],[data-hero],[data-menu],[data-menu-act],[data-zoom],[data-b-add],[data-b-build],[data-b-cancel],[data-b-log],[data-b-tools]');
+    '[data-nav],[data-app],[data-open],[data-launch],[data-t-cancel],[data-install],[data-palette-choice],[data-accent-choice],[data-lang],[data-action],[data-hero],[data-menu],[data-menu-act],[data-zoom],[data-b-add],[data-b-build],[data-b-cancel],[data-b-log],[data-b-tools]');
   if (!target) return;
 
   if (target.dataset.menu) {
@@ -329,6 +329,14 @@ document.addEventListener('click', async (event) => {
   if (target.dataset.open) {
     event.stopPropagation();
     return void go('detail', target.dataset.open);
+  }
+  if (target.dataset.tCancel) {
+    // A transfer the person started can be stopped. The shell answers false when there is
+    // nothing left to stop, which is not a failure worth a message.
+    event.stopPropagation();
+    try { await invoke('transfer:cancel', { id: target.dataset.tCancel }); }
+    catch (error) { note(error.message); }
+    return;
   }
   if (target.dataset.launch) {
     // Open on an app's own page starts the app. It used to carry data-open, which meant "go to
@@ -393,6 +401,9 @@ document.addEventListener('click', async (event) => {
       paint();
     } catch (error) { note(error.message); }
     return;
+  }
+  if (target.dataset.action === 'toggle-animation') {
+    return void save({ animation: state.settings.animation === false });
   }
   if (target.dataset.action === 'toggle-report') {
     return void save({ autoReport: state.settings.autoReport === false });

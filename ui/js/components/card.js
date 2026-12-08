@@ -15,7 +15,7 @@ export function card(a, index = 0, busy = false) {
     </div>
     <div class="strip"><img src="${a.icon}" alt="" style="view-transition-name:art-${a.id}" />
       <div><div class="nm">${a.title}${a.beta ? ` <span class="btag">${t('beta')}</span>` : ''}</div><div class="ver"><span class="ltr">${a.version}</span></div></div>
-      <div class="act"><button type="button" class="pill up" disabled>${t('installing')}</button></div>
+      <div class="act"><button type="button" class="pill" data-t-cancel="${a.id}">${t('cancel')}</button></div>
     </div>
   </div>`;
   }
@@ -64,6 +64,11 @@ export function paintTransfer(id, transfer) {
     total: size(transfer.totalBytes, transfer.total),
     rate: size(transfer.rateBytes, transfer.rate)
   });
+
+  // Stopping is only possible while the shell is still moving bytes: once it is installing, a
+  // Cancel that cannot work is worse than no button, so it goes.
+  const stop = document.querySelector(`[data-t-cancel="${id}"]`);
+  if (stop && transfer.cancellable === false) stop.hidden = true;
 
   const holder = document.querySelector(`[data-prog="${id}"]`);
   if (holder) {
