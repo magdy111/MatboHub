@@ -766,7 +766,7 @@ final class Engine {
 
         DispatchQueue.global(qos: .userInitiated).async {
             do {
-                _ = try self.installer.install(archive: archive, appName: appName, newVersion: version) { pct, stage in
+                let placed = try self.installer.install(archive: archive, appName: appName, newVersion: version) { pct, stage in
                     self.emit("install.progress", ["id": id, "pct": pct * 100, "stage": stage])
                     // The strip keeps its place through the install: the transfer entry stays,
                     // with the stage named and no byte counts, which is what the Windows shell
@@ -784,7 +784,8 @@ final class Engine {
                     self.transfers[id] = nil
                     self.probeInstalled()
                     self.log("installed \(appName) \(version)")
-                    self.emit("install.done", ["id": id, "version": version, "restart": isHub])
+                    self.emit("install.done", ["id": id, "version": version, "restart": isHub,
+                                               "folder": placed.folder.path])
                     self.onStateChanged?(self.state())
                     if isHub { self.relaunchHub() }
                 }
@@ -820,7 +821,8 @@ final class Engine {
                 DispatchQueue.main.async {
                     self.probeInstalled()
                     self.log("rolled back \(appName) to \(restored.version)")
-                    self.emit("install.done", ["id": id, "version": restored.version, "rolledBack": true])
+                    self.emit("install.done", ["id": id, "version": restored.version,
+                                               "rolledBack": true, "folder": restored.folder.path])
                     self.onStateChanged?(self.state())
                 }
             } catch {

@@ -134,14 +134,16 @@ enum BuilderGate {
         return String(afterOpen[..<close]).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Hub history that predates this version: the log, a replaced app, or the Hub in place.
+    /// Whether this machine has actually used the Builder, which is the only thing that opens it
+    /// without a grant. The Hub being installed is not evidence of that: every Mac that installs
+    /// the Hub has it, so a check for it would put the Builder in front of everyone. The Builder's
+    /// own folder is evidence, because nothing but the Builder creates it, and an empty one is not
+    /// enough: there has to be a project, a built app or a build log inside.
     private static func hasEarlierHistory() -> Bool {
         let fm = FileManager.default
-        if fm.fileExists(atPath: Log.file.path) { return true }
-        let replaced = supportFolder.appendingPathComponent("Replaced Apps", isDirectory: true)
-        if let items = try? fm.contentsOfDirectory(atPath: replaced.path), !items.isEmpty { return true }
-        let hub = URL(fileURLWithPath: "/Applications/MatboHub.app")
-        return fm.fileExists(atPath: hub.path)
+        let root = supportFolder.appendingPathComponent("Builder", isDirectory: true)
+        guard let items = try? fm.contentsOfDirectory(atPath: root.path) else { return false }
+        return !items.isEmpty
     }
 
     private static func output(_ tool: String, _ args: [String]) -> String {

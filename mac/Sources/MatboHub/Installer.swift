@@ -13,6 +13,9 @@ final class Installer {
         let appName: String
         let version: String
         let backup: URL?
+        /// The folder the app actually went into. /Applications unless it is not writable, and the
+        /// page says so when it is not: an app in ~/Applications does not appear in Launchpad.
+        let folder: URL
     }
 
     private let fm = FileManager.default
@@ -89,7 +92,8 @@ final class Installer {
 
         record(incoming, for: appName)
         progress(1.0, "Installed")
-        return Installed(appName: appName, version: newVersion, backup: backup)
+        return Installed(appName: appName, version: newVersion, backup: backup,
+                         folder: target.deletingLastPathComponent())
     }
 
     /// Puts the most recent replaced bundle back. The version being replaced is kept, so a
@@ -111,7 +115,8 @@ final class Installer {
             current = kept
         }
         try fm.moveItem(at: newest, to: target)
-        return Installed(appName: appName, version: restoredVersion, backup: current)
+        return Installed(appName: appName, version: restoredVersion, backup: current,
+                         folder: target.deletingLastPathComponent())
     }
 
     /// The versions kept from earlier installs, newest first. Names are
