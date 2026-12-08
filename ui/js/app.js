@@ -349,6 +349,15 @@ document.addEventListener('click', async (event) => {
     try { await invoke('builder:cancel', { id: target.dataset.bCancel }); } catch (error) { note(error.message); }
     return;
   }
+  if (target.dataset.bRemove) {
+    // Forgets the project in the Builder list. The folder and its files are untouched, so
+    // adding the folder again brings it back with its last build intact.
+    try {
+      await invoke('builder:remove', { id: target.dataset.bRemove });
+      await loadBuilder();
+    } catch (error) { note(error.message); }
+    return;
+  }
   if (target.dataset.bLog) {
     try { await invoke('builder:openLog', { id: target.dataset.bLog }); } catch (error) { note(error.message); }
     return;

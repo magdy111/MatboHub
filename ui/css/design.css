@@ -292,3 +292,43 @@ button.btn { border: 0; margin: 0; appearance: none; font-family: inherit; line-
 /* A control with nothing to do says so instead of looking pressable: Update all is disabled when
    there is nothing to update, and the pointer and the colours follow. */
 .btn[disabled]{opacity:.45;cursor:default;box-shadow:none}
+
+/* ---- Builder ----
+   Laid out with the card and row vocabulary Settings already uses, so a Builder row reads like
+   every other row in the Hub. The steps strip and the log box are the only new shapes. */
+.bhead{display:flex;align-items:flex-start;gap:14px;margin-bottom:13px}
+.bhead .bact{margin-inline-start:auto}
+.btag{display:inline-block;margin-inline-start:8px;padding:1px 7px;border-radius:7px;background:var(--accent);color:var(--accent-ink);font-size:10.5px;font-weight:600;vertical-align:middle;unicode-bidi:plaintext}
+.bsteps{display:flex;gap:7px;flex-wrap:wrap;margin:2px 0 10px}
+.bstep{padding:3px 10px;border-radius:999px;background:var(--fill);color:var(--text3);font-size:11.5px;unicode-bidi:plaintext}
+.bstep.is-running{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.bstep.is-done{background:color-mix(in srgb,var(--text) 15%,transparent);color:var(--text)}
+.bstep.is-failed{background:color-mix(in srgb,var(--accent) 24%,transparent);color:var(--text)}
+.bstep.is-skipped{opacity:.55}
+.blog{height:200px;overflow:auto;border-radius:10px;background:var(--fill);padding:10px 12px;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;line-height:1.55;white-space:pre;unicode-bidi:plaintext;color:var(--text2);direction:ltr;text-align:left}
+.bproj{border-radius:14px;background:var(--card);box-shadow:0 0 0 .5px var(--line),0 1px 2px rgba(0,0,0,.06);overflow:hidden;margin-bottom:13px}
+.brow{display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.brow:last-child{border-bottom:0}
+.bico{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);flex:none}
+.bmain{min-width:0;flex:1}
+.btitle{font-size:13px;font-weight:600;unicode-bidi:plaintext}
+.bver{display:inline-block;margin-inline-start:9px;font-size:11px;font-weight:500;color:var(--text3);unicode-bidi:isolate}
+.bhint{font-size:11.5px;color:var(--text3);margin-top:2px;line-height:1.45;unicode-bidi:plaintext}
+.bstatus{font-size:11.5px;color:var(--text2);margin-top:2px;unicode-bidi:plaintext}
+.bact{display:flex;align-items:center;gap:8px;flex:none}
+.bactive{border-radius:14px;background:var(--card);box-shadow:0 0 0 .5px var(--line),0 1px 2px rgba(0,0,0,.06);padding:14px 16px;margin-bottom:13px}
+.bactive-head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.bbuilding{font-size:12px;color:var(--text2)}
+.binst{position:relative;height:18px;border-radius:9px;background:var(--fill);overflow:hidden;margin-bottom:9px}
+.binst-bar{height:100%;background:var(--accent)}
+.binst span{position:absolute;inset:0;display:grid;place-items:center;font-size:10.5px;color:var(--text)}
+.bfoot{display:flex;align-items:center;gap:10px;margin-top:9px;font-size:11.5px;color:var(--text3)}
+.bfoot .btn{margin-inline-start:auto}
+.bempty{border-radius:14px;border:1px dashed var(--line);padding:26px 18px;text-align:center;margin-bottom:13px}
+.bempty-title{font-size:15px;font-weight:600;margin-bottom:4px}
+.bempty .bact{justify-content:center;margin-top:12px}
+.bdrop{border-radius:14px;border:1px dashed var(--line);padding:14px 16px;font-size:12.5px;margin-bottom:13px;unicode-bidi:plaintext}
+.bdrop .bhint{display:block}
+.ar .btitle{font-size:13.5px}
+.ar .bhint,.ar .bstatus{font-size:12.5px}
+.bmono{unicode-bidi:isolate;direction:ltr;display:inline-block}

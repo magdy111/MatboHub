@@ -23,7 +23,8 @@ function rowActions(row, live) {
   if (row.running) return `<button type="button" class="btn" data-b-cancel="${row.id}">${t('builder_cancel')}</button>`;
   const label = row.status === 'built' ? t('builder_rebuild') : t('builder_build');
   const log = row.logPath ? `<button type="button" class="btn ghost" data-b-log="${row.id}">${t('builder_openlog')}</button>` : '';
-  return `${log}<button type="button" class="btn accent" data-b-build="${row.id}">${label}</button>`;
+  const remove = `<button type="button" class="btn ghost" data-b-remove="${row.id}" title="${t('builder_remove')}">${t('builder_remove')}</button>`;
+  return `${remove}${log}<button type="button" class="btn accent" data-b-build="${row.id}">${label}</button>`;
 }
 
 function projectRow(row, live) {
@@ -41,7 +42,7 @@ function projectRow(row, live) {
   return `<div class="brow${row.running ? ' is-running' : ''}${row.status === 'failed' ? ' is-failed' : ''}">
     <div class="bico">${icon('build', 16)}</div>
     <div class="bmain">
-      <div class="btitle">${row.name}${row.version ? `<span class="bver">${row.version}</span>` : ''}</div>
+      <div class="btitle">${row.name}${row.version ? `<span class="bver" dir="ltr">${row.version}</span>` : ''}</div>
       <div class="bhint">${detail}${counted}</div>
       <div class="bstatus">${meta}</div>
     </div>
@@ -90,7 +91,7 @@ export function render(state) {
   const tool = b.toolchain ?? {};
 
   const tools = tool.found
-    ? `<div class="page-sub">${t('builder_toolchain')} ${tool.version ?? ''}</div>`
+    ? `<div class="page-sub">${t('builder_toolchain')} <span class="bmono" dir="ltr">\u200E${tool.version ?? ''}</span></div>`
     : `<div class="page-sub">${t('builder_no_toolchain')}</div>
        <button type="button" class="btn accent" data-b-tools>${t('builder_install_tools')}</button>`;
 
