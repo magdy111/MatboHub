@@ -36,6 +36,20 @@ jobs:
           Write-Host "building $sha"
         id: v
 
+      - name: The report key
+        shell: pwsh
+        env:
+          REPORT_KEY: ${{ secrets.REPORT_KEY }}
+        run: |
+          # The same step the release workflow runs: the key is written into the build from the
+          # Actions secret, so a zip built here can report its own crash the way the Setup does.
+          # A build that cannot report cost us an hour on the wrong binary.
+          if (-not $env:REPORT_KEY) { Write-Error 'The REPORT_KEY secret is not set'; exit 1 }
+          $file = 'src/MatboHub.Windows/Services/ReportKey.g.cs'
+          $text = "namespace MatboHub.Services;`n`ninternal static class ReportKeyStore`n{`n    public const string Key = `"$($env:REPORT_KEY)`";`n}`n"
+          Set-Content -Path $file -Value $text -Encoding utf8
+          Write-Host "report key written for this build ($($env:REPORT_KEY.Length) characters)"
+
       - name: Restore
         shell: pwsh
         run: dotnet restore src/MatboHub.Windows/MatboHub.Windows.csproj -r win-x64

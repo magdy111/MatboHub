@@ -173,7 +173,9 @@ public partial class App : Application
 
             // Repaired on every start, not only after an install, so a shortcut that was
             // deleted or left pointing at an old version fixes itself with nobody asked.
-            if (doShortcut) ShortcutService.Ensure();
+            // Off the launch thread: this is shell work, and the launch path must not wait on
+            // the shell. It is also where the Hub used to die before the window settled.
+            if (doShortcut) _ = Task.Run(() => ShortcutService.Ensure());
 
             // The same for the Settings > Apps entries: every installed app is rewritten to
             // point at the exe that exists now, and an entry whose app was deleted by hand is

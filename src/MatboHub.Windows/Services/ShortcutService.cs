@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
 
 namespace MatboHub.Services;
 
@@ -156,48 +158,106 @@ public static class ShortcutService
         }
     }
 
+    // The entry is written and read through the shell's own COM objects, typed, rather than
+    // through a late-bound WScript.Shell call. The late-bound call runs on the launch thread and
+    // when it fails the failure arrives as a stowed exception that nothing above it can catch:
+    // that is what killed the Hub every time it started from its install folder. A typed
+    // interface fails as an ordinary exception the caller can log.
+    [ComImport]
+    [Guid("00021401-0000-0000-C000-000000000046")]
+    private class ShellLinkCoClass
+    {
+    }
+
+    [ComImport]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [Guid("000214F9-0000-0000-C000-000000000046")]
+    private interface IShellLinkW
+    {
+        void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszFile, int cch, IntPtr pfd, uint fFlags);
+        void GetIDList(out IntPtr ppidl);
+        void SetIDList(IntPtr pidl);
+        void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszName, int cch);
+        void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string pszName);
+        void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszDir, int cch);
+        void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string pszDir);
+        void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszArgs, int cch);
+        void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string pszArgs);
+        void GetHotkey(out short pwHotkey);
+        void SetHotkey(short wHotkey);
+        void GetShowCmd(out int piShowCmd);
+        void SetShowCmd(int iShowCmd);
+        void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszIconPath, int cch, out int piIcon);
+        void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string pszIconPath, int iIcon);
+        void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string pszPathRel, uint dwReserved);
+        void Resolve(IntPtr hwnd, uint fFlags);
+        void SetPath([MarshalAs(UnmanagedType.LPWStr)] string pszFile);
+    }
+
+    [ComImport]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [Guid("0000010b-0000-0000-C000-000000000046")]
+    private interface IPersistFile
+    {
+        void GetClassID(out Guid pClassID);
+        [PreserveSig]
+        int IsDirty();
+        void Load([MarshalAs(UnmanagedType.LPWStr)] string pszFileName, uint dwMode);
+        void Save([MarshalAs(UnmanagedType.LPWStr)] string pszFileName, [MarshalAs(UnmanagedType.Bool)] bool fRemember);
+        void SaveCompleted([MarshalAs(UnmanagedType.LPWStr)] string pszFileName);
+        void GetCurFile([MarshalAs(UnmanagedType.LPWStr)] out string ppszFileName);
+    }
+
+    private const uint StgmRead = 0;
+
+    private static IShellLinkW NewLink() => (IShellLinkW)new ShellLinkCoClass();
+
+    private static void Release(object com)
+    {
+        try
+        {
+            if (Marshal.IsComObject(com)) Marshal.ReleaseComObject(com);
+        }
+        catch (Exception)
+        {
+        }
+    }
+
     private static void Write(string path, string exePath, string description)
     {
         var folder = Path.GetDirectoryName(exePath) ?? "";
-        var shellType = Type.GetTypeFromProgID("WScript.Shell");
-        if (shellType is null)
+        var link = NewLink();
+        try
         {
-            Log.Warn("Shortcut: WScript.Shell is not available on this machine");
-            return;
+            link.SetPath(exePath);
+            link.SetWorkingDirectory(folder);
+            link.SetIconLocation(exePath, 0);
+            link.SetDescription(description);
+            ((IPersistFile)link).Save(path, true);
+            Log.Info($"Shortcut: '{Path.GetFileName(path)}' now points at {exePath}");
         }
-
-        var shellObject = Activator.CreateInstance(shellType);
-        if (shellObject is null)
+        finally
         {
-            Log.Warn("Shortcut: WScript.Shell could not be created");
-            return;
+            Release(link);
         }
-
-        dynamic shell = shellObject;
-        dynamic link = shell.CreateShortcut(path);
-        link.TargetPath = exePath;
-        link.WorkingDirectory = folder;
-        link.IconLocation = exePath;
-        link.Description = description;
-        link.Save();
-
-        Log.Info($"Shortcut: '{Path.GetFileName(path)}' now points at {exePath}");
     }
 
     private static string TargetOf(string path)
     {
         try
         {
-            var shellType = Type.GetTypeFromProgID("WScript.Shell");
-            if (shellType is null) return "";
-
-            var shellObject = Activator.CreateInstance(shellType);
-            if (shellObject is null) return "";
-
-            dynamic shell = shellObject;
-            dynamic link = shell.CreateShortcut(path);
-            string target = link.TargetPath;
-            return target ?? "";
+            var link = NewLink();
+            try
+            {
+                ((IPersistFile)link).Load(path, StgmRead);
+                var buffer = new StringBuilder(1024);
+                link.GetPath(buffer, buffer.Capacity, IntPtr.Zero, 0);
+                return buffer.ToString();
+            }
+            finally
+            {
+                Release(link);
+            }
         }
         catch (Exception ex)
         {
