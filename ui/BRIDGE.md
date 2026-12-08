@@ -81,7 +81,7 @@ These are the ones the pages listen to. Each carries `{event, data}` in the enve
 | `settings.changed` | `{key, value}` |
 | `system.appearance` | `"light"` or `"dark"` |
 | `toast` | `{message}` |
-| `install.done` | `{id, path?, version?}`; `path` is the folder the app went into, sent when that is not `/Applications` |
+| `install.done` | `{id, folder?, version?}`; `folder` is the directory the app went into, and the page says where it went when it is not `/Applications` |
 
 The Mac engine also emits the first build's `download.progress`, `download.done`,
 `download.failed`, `install.progress` and `install.failed`. No page listens to them; they are
