@@ -820,7 +820,10 @@ public static partial class SharedUi
 
         foreach (var row in App.Updates.Rows)
         {
-            var icon = Local("img/" + row.Id + "-256.png") ?? row.IconUrl;
+            // The Hub's own pictures are named matbohub-* while its id is matbo-hub, so the
+            // page asked for art that is not there and drew the Hub with no pictures at all.
+            var art = Art(row.Id);
+            var icon = Local("img/" + art + "-256.png") ?? row.IconUrl;
             rows.Add(new JsonObject
             {
                 ["id"] = row.Id,
@@ -831,8 +834,8 @@ public static partial class SharedUi
                 ["descriptionAr"] = row.DescriptionLongAr,
                 ["beta"] = row.Beta,
                 ["icon"] = icon,
-                ["card"] = Local("img/" + row.Id + "-card.png") ?? row.CardUrl,
-                ["hero"] = Local("img/" + row.Id + "-hero.png") ?? row.HeroCardUrl,
+                ["card"] = Local("img/" + art + "-card.png") ?? row.CardUrl,
+                ["hero"] = Local("img/" + art + "-hero.png") ?? row.HeroCardUrl,
                 ["version"] = row.AvailableVersion,
                 ["installed"] = row.InstalledVersion,
                 ["update"] = row.HasUpdate,
@@ -881,13 +884,20 @@ public static partial class SharedUi
         return at is null ? "" : at.Value.LocalDateTime.ToString("MMM d, yyyy");
     }
 
+    /// <summary>
+    /// The name an app's pictures are filed under. It is the app's id for every app but the Hub,
+    /// whose art was drawn before it had an id and is named matbohub-*.
+    /// </summary>
+    private static string Art(string id) =>
+        string.Equals(id, "matbo-hub", StringComparison.OrdinalIgnoreCase) ? "matbohub" : id;
+
     /// <summary>The two pictures the page shows of the app, at the size it shows them.</summary>
     private static JsonArray Shots(string id)
     {
         var shots = new JsonArray();
         foreach (var kind in new[] { "card", "hero" })
         {
-            var local = Local("img/" + id + "-" + kind + ".png");
+            var local = Local("img/" + Art(id) + "-" + kind + ".png");
             if (local is not null) shots.Add(local);
         }
         return shots;
