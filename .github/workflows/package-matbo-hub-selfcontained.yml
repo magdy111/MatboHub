@@ -114,7 +114,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shape: [loose, noregister, baseline, noshortcut, nosync]
+        shape: [loose, noregister, baseline, noshortcut, nosync, helperfirst]
         repeat: [1, 2, 3]
 
     steps:
@@ -138,7 +138,19 @@ jobs:
             Expand-Archive -Path $zip.FullName -DestinationPath C:\tmp-hub -Force
             Copy-Item -Path 'C:\tmp-hub\MatboHub\*' -Destination $dir -Recurse -Force
             $exe = Join-Path $dir 'MatboHub.exe'
-            if ($shape -ne 'noregister') {
+            if ($shape -eq 'helperfirst') {
+              # What a real machine does: the task runs at logon, repairs the entry, and only
+              # then is the Hub opened.
+              $p = Start-Process -FilePath $exe -ArgumentList '--helper-register','--quiet' -PassThru -Wait
+              Write-Host "helper register exit: $($p.ExitCode)"
+              Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
+              Start-Sleep -Seconds 3
+              schtasks /run /TN "MatboHub\Helper" | Out-Null
+              Write-Host 'helperfirst: the helper ran before the Hub, as it does at logon'
+              Start-Sleep -Seconds 8
+              Get-Process MatboHub -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*0.2.16-dev*' } | Stop-Process -Force
+              Start-Sleep -Seconds 2
+            } elseif ($shape -ne 'noregister') {
               $p = Start-Process -FilePath $exe -ArgumentList '--helper-register','--quiet' -PassThru -Wait
               Write-Host "helper register exit: $($p.ExitCode)"
               Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force

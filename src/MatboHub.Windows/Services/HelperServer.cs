@@ -79,6 +79,31 @@ public static class HelperServer
     }
 
     /// <summary>
+    /// True when another copy of this exe is running besides this process: the Hub's window, or a
+    /// second helper, either way not a moment to touch the Start menu.
+    /// </summary>
+    private static bool HubIsRunning()
+    {
+        try
+        {
+            var mine = Environment.ProcessId;
+            foreach (var process in System.Diagnostics.Process.GetProcessesByName("MatboHub"))
+            {
+                using (process)
+                {
+                    if (process.Id != mine) return true;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Helper: could not tell whether the Hub is running ({HelperProtocol.Describe(ex)})");
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Puts the Start menu entry back on the version that is actually installed, from here rather
     /// than from the Hub's own launch.
     ///
@@ -93,6 +118,16 @@ public static class HelperServer
         if (Environment.GetEnvironmentVariable("MATBOHUB_NO_SHORTCUT") == "1")
         {
             Log.Info("Helper: shortcut repair skipped by MATBOHUB_NO_SHORTCUT");
+            return;
+        }
+
+        // Never write the entry while the Hub's own window is running. Every run that died did
+        // so a second or two after this write, with the window already up, and the runs where
+        // the entry was not written did not die at all. The entry is not urgent: it is repaired
+        // here at logon, or by the next install or update, both of which happen with no Hub open.
+        if (HubIsRunning())
+        {
+            Log.Info("Helper: the Hub is running, so the Start menu entry is left for the next start");
             return;
         }
 
