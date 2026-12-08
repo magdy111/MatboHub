@@ -41,6 +41,7 @@ public static class HelperServer
         }
 
         PointTaskHere();
+        RepairShortcut();
 
         var idle = TimeSpan.FromMinutes(Math.Max(1, idleMinutes));
         var deadline = DateTimeOffset.UtcNow.Add(idle);
@@ -74,6 +75,74 @@ public static class HelperServer
                 Log.Info("Helper: exiting so the new version can take over");
                 return 0;
             }
+        }
+    }
+
+    /// <summary>
+    /// True when the Hub's own window is up. The copy that owns the Hub creates the named event
+    /// that a second launch uses to raise it; the helper never creates it. A helper started from
+    /// the task at logon sees nothing here and repairs the entry, and a helper started by the Hub
+    /// sees the event and leaves the entry alone until the next start.
+    /// </summary>
+    private static bool HubIsRunning()
+    {
+        try
+        {
+            if (EventWaitHandle.TryOpenExisting(SingleInstance.EventName, out var handle))
+            {
+                using (handle)
+                {
+                }
+
+                return true;
+            }
+        }
+        catch (Exception ex)
+        {
+            // If this cannot be answered, the entry is left alone: writing it is what killed the
+            // Hub, and a Start menu entry a day out of date is the smaller problem.
+            Log.Warn($"Helper: could not tell whether the Hub is running ({HelperProtocol.Describe(ex)})");
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Puts the Start menu entry back on the version that is actually installed, from here rather
+    /// than from the Hub's own launch.
+    ///
+    /// The entry belongs in the per-user Start menu, and this process is the same exe, in the same
+    /// install folder, running as the same user: it can write the entry just as well as the Hub can.
+    /// What it does not have is a XAML window starting up at the same moment, which is where the
+    /// Hub was dying. Doing it here also means the entry is repaired at logon, when the task starts
+    /// and the Hub may not be running at all.
+    /// </summary>
+    private static void RepairShortcut()
+    {
+        if (Environment.GetEnvironmentVariable("MATBOHUB_NO_SHORTCUT") == "1")
+        {
+            Log.Info("Helper: shortcut repair skipped by MATBOHUB_NO_SHORTCUT");
+            return;
+        }
+
+        // Never write the entry while the Hub's own window is running. Every run that died did
+        // so a second or two after this write, with the window already up, and the runs where
+        // the entry was not written did not die at all. The entry is not urgent: it is repaired
+        // here at logon, or by the next install or update, both of which happen with no Hub open.
+        if (HubIsRunning())
+        {
+            Log.Info("Helper: the Hub is running, so the Start menu entry is left for the next start");
+            return;
+        }
+
+        try
+        {
+            ShortcutService.Ensure();
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Helper: the shortcut could not be repaired ({HelperProtocol.Describe(ex)})");
         }
     }
 
@@ -215,6 +284,7 @@ public static class HelperServer
             "prune" => Prune(request),
             "register-task" => RegisterTask(request),
             "uninstall" => RemoveApp(request.Id ?? ""),
+            "shortcut" => WriteShortcut(request),
             _ => Refuse($"Unknown request '{request.Op}'")
         };
     }
@@ -344,6 +414,33 @@ public static class HelperServer
 
         var ok = HelperTask.Register(exe, out var message);
         return new HelperReply { Ok = ok, Message = message };
+    }
+
+    /// <summary>
+    /// Writes a Start menu entry from here, never from the Hub's own process.
+    ///
+    /// Writing one of these while the Hub is running is what killed it: every crash we could
+    /// reproduce followed the write by a second or two. The entry is the same either way, and
+    /// this process has no window starting up beside it.
+    /// </summary>
+    private static HelperReply WriteShortcut(HelperRequest request)
+    {
+        var exe = request.ExePath ?? "";
+        if (string.IsNullOrEmpty(exe) || !File.Exists(exe))
+        {
+            return Refuse($"there is no exe to point an entry at: '{exe}'");
+        }
+
+        if (string.Equals(request.Id, "matbo-hub", StringComparison.OrdinalIgnoreCase))
+        {
+            ShortcutService.PointAt(exe);
+        }
+        else
+        {
+            ShortcutService.EnsureApp(request.Name ?? "", exe);
+        }
+
+        return new HelperReply { Ok = true, Message = "entry written", ExePath = exe };
     }
 
     private static HelperReply Refuse(string message)

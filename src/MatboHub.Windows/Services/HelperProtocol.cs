@@ -12,6 +12,7 @@ public sealed class HelperRequest
 {
     public string Op { get; set; } = "";
     public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
     public string Version { get; set; } = "";
     public string ZipPath { get; set; } = "";
     public string Sha256 { get; set; } = "";

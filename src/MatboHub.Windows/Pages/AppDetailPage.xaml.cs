@@ -639,18 +639,13 @@ public sealed partial class AppDetailPage : Page
         // the archive folder, so a bad release can be put back later.
 
         var isHub = string.Equals(_entry.Id, "matbo-hub", StringComparison.OrdinalIgnoreCase);
-        if (isHub)
-        {
-            ShortcutService.PointAt(install.ExePath);
-        }
-        else
-        {
-            // An unpackaged app has no Start menu entry of its own, and Windows will not make
-            // one, so the install writes it: named from the catalog, pointing at this version's
-            // exe, with the app's own icon. An update rewrites it, because the version folder
-            // it pointed at is deleted right after.
-            ShortcutService.EnsureApp(_entry.Name, install.ExePath);
-        }
+
+        // The entry is written by the helper, never here: writing one from this process while the
+        // Hub's window is up is what killed the Hub, and an install is no different. An
+        // unpackaged app has no Start menu entry of its own, and Windows will not make one, so
+        // the helper writes it: named from the catalog, pointing at this version's exe. An update
+        // rewrites it, because the version folder it pointed at is deleted right after.
+        HelperClient.Shortcut(_entry.Id, _entry.Name, install.ExePath);
 
         // The entry in Settings > Apps, written from this unelevated process so it lands in the
         // hive of the person who asked for the install.
@@ -1032,7 +1027,7 @@ public sealed partial class AppDetailPage : Page
         {
             var runningBefore = InstallService.RunningVersion("matbo-hub");
             var target = InstallService.CurrentVersion("matbo-hub");
-            ShortcutService.PointAt(result.ExePath);
+            HelperClient.Shortcut("matbo-hub", "MatboHub", result.ExePath);
             SetStatus(InfoBarSeverity.Success, Localization.T("detail.rolledback"), Localization.T("detail.rolledback.opening"));
 
             if (App.StartUpdateHandoff("matbo-hub", result.ExePath, target, runningBefore))
