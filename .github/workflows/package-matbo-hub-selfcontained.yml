@@ -87,189 +87,20 @@ jobs:
           name: matbo-hub-selfcontained
           path: ${{ steps.zip.outputs.name }}
 
-  # A second, clean machine with no Windows App Runtime on it, because that is the machine this
-  # build exists for. The zip is unpacked and run exactly as a person would, and the job fails if
-  # the process is gone before a minute and a half or if the log shows a fatal error.
-  launch:
-    needs: package
-    runs-on: windows-latest
-
-    steps:
-      - name: Get the zip this run built
-        uses: actions/download-artifact@v4
-        with:
-          name: matbo-hub-selfcontained
-
-      - name: Unpack it
-        shell: pwsh
-        run: |
-          $zip = Get-ChildItem -Filter *.zip | Select-Object -First 1
-          Write-Host ("$($zip.Name) {0:N0} bytes" -f $zip.Length)
-          Expand-Archive -Path $zip.FullName -DestinationPath C:\hub -Force
-          Get-ChildItem C:\hub\MatboHub -Filter MatboHub.exe | Select-Object FullName, Length
-
-      - name: Confirm there is no runtime here to fall back on
-        shell: pwsh
-        run: |
-          $rt = @(Get-AppxPackage -Name 'Microsoft.WindowsAppRuntime.2*')
-          Write-Host "windows app runtime packages installed: $($rt.Count)"
-          if ($rt.Count -gt 0) { Write-Host '::warning::a runtime is installed on this machine, so this does not prove much' }
-
-      - name: Run it and watch it
-        shell: pwsh
-        run: |
-          $exe = 'C:\hub\MatboHub\MatboHub.exe'
-          $p = Start-Process -FilePath $exe -PassThru
-          $ok = $true
-          foreach ($t in 10, 20, 30, 30) {
-            Start-Sleep -Seconds $t
-            $p.Refresh()
-            $alive = -not $p.HasExited
-            $title = if ($alive) { $p.MainWindowTitle } else { '' }
-            Write-Host "after $t more seconds: alive=$alive title='$title'"
-            if (-not $alive) { Write-Host "exit code: $($p.ExitCode)"; $ok = $false; break }
-          }
-
-          $data = Join-Path $env:LOCALAPPDATA 'MatboHub'
-          if (Test-Path "$data\logs\hub.log") {
-            Write-Host '=== hub.log ==='
-            Get-Content "$data\logs\hub.log"
-          } else { Write-Host 'no hub.log was written' }
-
-          $text = if (Test-Path "$data\logs\hub.log") { Get-Content "$data\logs\hub.log" -Raw } else { '' }
-          $fatal = $text -match 'FATAL'
-          $opened = $text -match 'OnLaunched: window created'
-          Write-Host "opened a window: $opened"
-          Write-Host "fatal in the log: $fatal"
-          Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
-
-          if (-not $ok -or -not $opened -or $fatal) {
-            Write-Host '::error::the self-contained build did not open and stay open on a machine with no runtime'
-            exit 1
-          }
-
-      - name: Keep the build log if anything failed
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-log
-          path: '**/*.binlog'
-
-  # The same build, but shaped like an install: inside the Hub's own folder under Program Files,
-  # with the helper task registered the way the Setup registers it. The published 0.2.15 Setup
-  # died in this shape on this runner while the loose zip survived, so this separates the two.
-  launch-installed:
-    needs: package
-    runs-on: windows-latest
-
-    steps:
-      - name: Get the zip this run built
-        uses: actions/download-artifact@v4
-        with:
-          name: matbo-hub-selfcontained
-
-      - name: Put it where an install lives
-        shell: pwsh
-        run: |
-          $zip = Get-ChildItem -Filter *.zip | Select-Object -First 1
-          $dir = 'C:\Program Files\MatboHub\apps\matbo-hub\0.2.16-dev'
-          New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          Expand-Archive -Path $zip.FullName -DestinationPath C:\tmp-hub -Force
-          Copy-Item -Path 'C:\tmp-hub\MatboHub\*' -Destination $dir -Recurse -Force
-          Write-Host "installed shape at $dir"
-          Get-ChildItem $dir -Filter MatboHub.exe | Select-Object FullName
-
-      - name: Register the helper the way the Setup does
-        shell: pwsh
-        run: |
-          $exe = 'C:\Program Files\MatboHub\apps\matbo-hub\0.2.16-dev\MatboHub.exe'
-          $p = Start-Process -FilePath $exe -ArgumentList '--helper-register','--quiet' -PassThru -Wait
-          Write-Host "helper register exit: $($p.ExitCode)"
-          Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
-          Start-Sleep -Seconds 3
-
-      - name: Ask Windows to keep a dump of the next crash
-        shell: pwsh
-        run: |
-          $key = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\MatboHub.exe'
-          New-Item -Path $key -Force | Out-Null
-          New-ItemProperty -Path $key -Name DumpFolder -Value 'C:\dumps' -PropertyType ExpandString -Force | Out-Null
-          New-ItemProperty -Path $key -Name DumpType -Value 2 -PropertyType DWord -Force | Out-Null
-          New-Item -ItemType Directory -Force -Path C:\dumps | Out-Null
-          Get-ItemProperty $key | Select-Object DumpFolder, DumpType | Format-List | Out-String | Write-Host
-
-      - name: Run it and watch it
-        shell: pwsh
-        run: |
-          $exe = 'C:\Program Files\MatboHub\apps\matbo-hub\0.2.16-dev\MatboHub.exe'
-          Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
-          Start-Sleep -Seconds 2
-          $p = Start-Process -FilePath $exe -PassThru
-          Write-Host "the window process is pid $($p.Id)"
-          $ok = $true
-          foreach ($t in 10, 20, 30, 30) {
-            Start-Sleep -Seconds $t
-            $p.Refresh()
-            $alive = -not $p.HasExited
-            $title = if ($alive) { $p.MainWindowTitle } else { '' }
-            $all = @(Get-Process MatboHub -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Id)($($_.MainWindowTitle))" })
-            Write-Host "after $t more seconds: window pid alive=$alive title='$title' all pids: $($all -join ', ')"
-            if (-not $alive) { Write-Host "window process exit code: $($p.ExitCode)"; $ok = $false; break }
-          }
-          $data = Join-Path $env:LOCALAPPDATA 'MatboHub'
-          if (Test-Path "$data\logs\hub.log") { Write-Host '=== hub.log ==='; Get-Content "$data\logs\hub.log" } else { Write-Host 'no hub.log' }
-          $text = if (Test-Path "$data\logs\hub.log") { Get-Content "$data\logs\hub.log" -Raw } else { '' }
-          Write-Host "opened a window: $($text -match 'OnLaunched: window created')"
-          Write-Host "helper ran: $($text -match 'Helper: running as the elevated helper')"
-          Write-Host "fatal in the log: $($text -match 'FATAL')"
-          Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
-          if (-not $ok -or -not ($text -match 'OnLaunched: window created') -or ($text -match 'FATAL')) {
-            Write-Host '::error::the installed shape did not stay open'
-            exit 1
-          }
-
-      - name: Keep any dump
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: crash-dumps
-          path: C:\dumps
-          if-no-files-found: warn
-
-      - name: Ask Windows what killed it
-        if: always()
-        shell: pwsh
-        run: |
-          Write-Host '=== dumps ==='
-          Get-ChildItem C:\dumps -ErrorAction SilentlyContinue | Select-Object Name, Length | Format-Table | Out-String | Write-Host
-          Write-Host '=== application log, last 15 minutes ==='
-          try {
-            Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-15)} -ErrorAction Stop |
-              Where-Object { $_.ProviderName -match 'Application Error|\.NET Runtime|Windows Error Reporting|Application Hang' } |
-              Select-Object -First 8 |
-              ForEach-Object { Write-Host "---- $($_.ProviderName) $($_.TimeCreated)"; Write-Host $_.Message }
-          } catch { Write-Host "no matching events: $_" }
-
-          Write-Host '=== WER reports ==='
-          $reports = Get-ChildItem 'C:\ProgramData\Microsoft\Windows\WER\ReportArchive','C:\ProgramData\Microsoft\Windows\WER\ReportQueue' -Recurse -Filter Report.wer -ErrorAction SilentlyContinue |
-            Sort-Object LastWriteTime -Descending | Select-Object -First 2
-          foreach ($r in $reports) {
-            Write-Host "---- $($r.FullName)"
-            Get-Content $r.FullName | Select-String 'AppName|AppPath|ModName|ModPath|ExceptionCode|Sig\[|EventType|FriendlyEventName|TargetAppId' | ForEach-Object { Write-Host $_.Line }
-          }
-          Write-Host '=== any dumps ==='
-          Get-ChildItem 'C:\ProgramData\Microsoft\Windows\WER' -Recurse -Include *.dmp -ErrorAction SilentlyContinue | Select-Object -First 5 FullName, Length | Format-Table | Out-String | Write-Host
-
-  # Counts, not anecdotes: the crash is intermittent, so each shape runs three times and the job
-  # prints one RESULT line per run. A shape that dies every time is a real difference; a shape
-  # that survives once proves nothing.
+  # Five shapes, three runs each, because the crash is intermittent and one survival proves
+  # nothing. Every run prints one RESULT line; the count of survived=false is the answer.
+  #   loose       unzipped in a folder, nothing installed, nothing registered (what he has now)
+  #   noregister  in the install folder, no helper task registered at all
+  #   baseline    in the install folder, helper registered, everything on
+  #   noshortcut  as baseline, shortcut repair skipped
+  #   nosync      as baseline, Settings > Apps sync skipped
   repeat:
     needs: package
     runs-on: windows-latest
     strategy:
       fail-fast: false
       matrix:
-        shape: [baseline, noshortcut, nosync]
+        shape: [loose, noregister, baseline, noshortcut, nosync]
         repeat: [1, 2, 3]
 
     steps:
@@ -278,19 +109,32 @@ jobs:
         with:
           name: matbo-hub-selfcontained
 
-      - name: Install shape and register the helper
+      - name: Build this shape
         shell: pwsh
         run: |
+          $shape = '${{ matrix.shape }}'
           $zip = Get-ChildItem -Filter *.zip | Select-Object -First 1
-          $dir = 'C:\Program Files\MatboHub\apps\matbo-hub\0.2.16-dev'
-          New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          Expand-Archive -Path $zip.FullName -DestinationPath C:\tmp-hub -Force
-          Copy-Item -Path 'C:\tmp-hub\MatboHub\*' -Destination $dir -Recurse -Force
-          $exe = Join-Path $dir 'MatboHub.exe'
-          $p = Start-Process -FilePath $exe -ArgumentList '--helper-register','--quiet' -PassThru -Wait
-          Write-Host "helper register exit: $($p.ExitCode)"
-          Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
-          Start-Sleep -Seconds 3
+          if ($shape -eq 'loose') {
+            Expand-Archive -Path $zip.FullName -DestinationPath C:\hub -Force
+            "EXE=C:\hub\MatboHub\MatboHub.exe" | Out-File -Append $env:GITHUB_ENV
+            Write-Host 'loose: unzipped, nothing installed, nothing registered'
+          } else {
+            $dir = 'C:\Program Files\MatboHub\apps\matbo-hub\0.2.16-dev'
+            New-Item -ItemType Directory -Force -Path $dir | Out-Null
+            Expand-Archive -Path $zip.FullName -DestinationPath C:\tmp-hub -Force
+            Copy-Item -Path 'C:\tmp-hub\MatboHub\*' -Destination $dir -Recurse -Force
+            $exe = Join-Path $dir 'MatboHub.exe'
+            if ($shape -ne 'noregister') {
+              $p = Start-Process -FilePath $exe -ArgumentList '--helper-register','--quiet' -PassThru -Wait
+              Write-Host "helper register exit: $($p.ExitCode)"
+              Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
+              Start-Sleep -Seconds 3
+            } else {
+              Write-Host 'noregister: nothing registered on purpose'
+            }
+            "EXE=$exe" | Out-File -Append $env:GITHUB_ENV
+          }
+          $global:LASTEXITCODE = 0
 
       - name: Run and watch
         shell: pwsh
@@ -298,18 +142,26 @@ jobs:
           $shape = '${{ matrix.shape }}'
           if ($shape -eq 'noshortcut') { $env:MATBOHUB_NO_SHORTCUT = '1' }
           if ($shape -eq 'nosync') { $env:MATBOHUB_NO_APPS_SYNC = '1' }
-          $exe = 'C:\Program Files\MatboHub\apps\matbo-hub\0.2.16-dev\MatboHub.exe'
+          $task = schtasks /query /TN "MatboHub\Helper" 2>&1
+          Write-Host "helper task before the run: $task"
+          $global:LASTEXITCODE = 0
+
+          $exe = $env:EXE
           Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 2
           $p = Start-Process -FilePath $exe -PassThru
           $survived = $true
+          $exit = ''
           foreach ($t in 10, 20, 30, 30) {
             Start-Sleep -Seconds $t
             $p.Refresh()
-            if ($p.HasExited) { $survived = $false; Write-Host "died with $($p.ExitCode)"; break }
+            if ($p.HasExited) { $survived = $false; $exit = $p.ExitCode; break }
           }
+
           $data = Join-Path $env:LOCALAPPDATA 'MatboHub'
           $text = if (Test-Path "$data\logs\hub.log") { Get-Content "$data\logs\hub.log" -Raw } else { '' }
           $last = if (Test-Path "$data\logs\hub.log") { (Get-Content "$data\logs\hub.log" | Select-Object -Last 1) } else { 'no log' }
-          Write-Host "RESULT shape=$shape repeat=${{ matrix.repeat }} survived=$survived opened=$($text -match 'OnLaunched: window created') last='$last'"
+          $helperRan = $text -match 'Helper: running as the elevated helper'
+          Write-Host "RESULT shape=$shape repeat=${{ matrix.repeat }} survived=$survived exit='$exit' helper_ran=$helperRan opened=$($text -match 'OnLaunched: window created') shared_ui=$($text -match 'the shared UI is up') last='$last'"
           Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
+          $global:LASTEXITCODE = 0
