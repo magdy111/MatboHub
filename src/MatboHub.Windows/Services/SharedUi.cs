@@ -24,7 +24,7 @@ namespace MatboHub.Services;
 /// The web view is served from a virtual host (https://hub.local/) rather than file://,
 /// the way the Mac serves the same files from app://, so the pages get a real origin.
 /// </summary>
-public static class SharedUi
+public static partial class SharedUi
 {
     public const string Contract = "hub.bridge.v1";
     private const string Host = "hub.local";
@@ -550,6 +550,18 @@ public static class SharedUi
                     ["number"] = attempt.Number
                 };
             }
+
+            // The Builder. One page in ui/ draws both shells, so every command the Mac answers
+            // is answered here too, from the same services the XAML Builder page used.
+            case "builder:state":
+            case "builder:choose":
+            case "builder:add":
+            case "builder:build":
+            case "builder:cancel":
+            case "builder:remove":
+            case "builder:openLog":
+            case "builder:installTools":
+                return await BuilderAsync(method, p);
 
             case "catalog:refresh":
                 // "Check again" and the page that lists updates both land here.

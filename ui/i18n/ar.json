@@ -161,6 +161,7 @@
   "builder_empty_sub": "أشِر المُنشئ إلى مجلد مشروع أو أفلِت ملف zip. يبني التطبيق ويضيفه إلى كل التطبيقات ويثبّته كأي تطبيق آخر.",
   "builder_errors": "أخطاء",
   "builder_install_tools": "ثبّت أدوات البناء",
+  "builder_installing_tools": "يثبّت أدوات البناء...",
   "builder_line": "يبني تطبيقاتك على هذا الجهاز",
   "builder_loading": "يقرأ حالة المُنشئ...",
   "builder_logsaved": "يُحفظ السجل أولًا بأول",

@@ -6,6 +6,17 @@ import { icon } from '../icons.js';
 
 const STEP_KEYS = ['builder_step_read', 'builder_step_resolve', 'builder_step_build', 'builder_step_package', 'builder_step_register'];
 
+/* A build's date, in the language the page is in. The shell sends the moment, not a sentence:
+   a date written by the shell arrives in the shell's language, which is not always this one. */
+function when(row) {
+  const iso = row.builtAtISO;
+  if (!iso) return row.builtAt ?? '';
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return row.builtAt ?? iso;
+  return new Intl.DateTimeFormat(document.documentElement.lang || 'en',
+    { day: 'numeric', month: 'short', year: 'numeric' }).format(at);
+}
+
 function pill(name, state) {
   const s = state ? ` is-${state}` : '';
   return `<span class="bstep${s}">${name}</span>`;
@@ -33,8 +44,9 @@ function projectRow(row, live) {
     ? ` · ${counts.warnings} ${t('builder_warnings')}, ${counts.errors} ${t('builder_errors')}`
     : '';
   const detail = row.detail ?? '';
-  const meta = row.status === 'built' && row.builtAt
-    ? `${t('builder_built_at')} ${row.builtAt}${row.duration ? ` · ${row.duration}` : ''}`
+  const built = when(row);
+  const meta = row.status === 'built' && built
+    ? `${t('builder_built_at')} ${built}${row.duration ? ` · ${row.duration}` : ''}`
     : row.status === 'failed' && row.message
       ? row.message
       : t('builder_status_never');
@@ -90,10 +102,13 @@ export function render(state) {
   const active = projects.find(r => r.running);
   const tool = b.toolchain ?? {};
 
+  const install = state.toolInstall;
   const tools = tool.found
     ? `<div class="page-sub">${t('builder_toolchain')} <span class="bmono" dir="ltr">\u200E${tool.version ?? ''}</span></div>`
     : `<div class="page-sub">${t('builder_no_toolchain')}</div>
-       <button type="button" class="btn accent" data-b-tools>${t('builder_install_tools')}</button>`;
+       ${install
+         ? `<div class="bhint">${install.stage || t('builder_installing_tools')}</div>`
+         : `<button type="button" class="btn accent" data-b-tools>${t('builder_install_tools')}</button>`}`;
 
   const empty = !projects.length
     ? `<div class="bempty">

@@ -25,6 +25,7 @@ const state = {
   route: 'home',
   builder: null,
   blive: {},
+  toolInstall: null,
   app: null,
   query: '',
   rows: [],
@@ -504,7 +505,13 @@ on('builder:counts', (data) => {
 });
 
 on('builder:install', (data) => {
-  if (!data?.id) return;
+  // No id: the shell is bringing in the build tools rather than building a project, so the line
+  // belongs under the header where the missing-toolchain sentence is.
+  if (!data?.id) {
+    state.toolInstall = { stage: data?.stage ?? '' };
+    if (state.route === 'builder') paint();
+    return;
+  }
   blive(data.id).install = { percent: data.percent ?? 0, stage: data.stage ?? '' };
   if (state.route === 'builder') paint();
 });
@@ -521,10 +528,19 @@ on('builder:line', (data) => {
 });
 
 on('builder:done', async (data) => {
-  if (!data?.id) return;
+  if (!data?.id) {
+    // The build-tools install finished: re-read the state so the line either becomes a version
+    // or the button comes back.
+    state.toolInstall = null;
+    await loadBuilder();
+    return;
+  }
   state.blive[data.id] = { steps: {}, lines: state.blive[data.id]?.lines ?? [] };
   if (data.message) note(data.message);
   try { state.builder = await invoke('builder:state'); } catch { /* the row keeps its last state */ }
+  // A build that registered an app changes the catalog too, so the list is read again rather
+  // than left showing the apps that existed before the build.
+  if (data.ok) { try { state.rows = await rows(); state.checkedAt = lastCheck; } catch { /* the old list stands */ } }
   if (state.route === 'builder') paint();
 });
 
