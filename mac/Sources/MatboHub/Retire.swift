@@ -9,16 +9,30 @@ import AppKit
 /// and only the .app bundle moves.
 ///
 /// The match is on the bundle identifier, never on the file name alone, so an app that happens
-/// to be called AppsHub but is not ours is left where it is and the log says why.
+/// to be called MatboHub or AppsHub but is not ours is left where it is and the log says why.
+///
+/// Two things count as ours: a second bundle carrying the running Hub's own identifier, which is
+/// another copy of this app, and the identifiers the Hub carried under its old name. It looks in
+/// /Applications and ~/Applications only: a copy in Downloads is the person's own download, not
+/// the Hub's to move.
 enum Retire {
 
-    /// The identifiers that mean "an older Hub". The old product name was Apps Hub, so these are
-    /// the two shapes that name would have carried. Nothing else is ever treated as ours.
+    /// The identifier the running Hub carries. A second bundle with it is another copy of the Hub.
+    static var ourIdentifier: String {
+        Bundle.main.bundleIdentifier ?? "com.magdy.matbohub"
+    }
+
+    /// The running Hub's own bundle. It is never moved, whatever else is on disk.
+    static var runningBundle: URL { Bundle.main.bundleURL.standardizedFileURL }
+
+    /// Identifiers the Hub carried under its old name, Apps Hub. Kept so a machine that somehow
+    /// has one still has it retired, and harmless when nothing matches: no Mac build the repo has
+    /// ever published carried one of these, every one of them was com.magdy.matbohub.
     static let oldIdentifiers: Set<String> = ["com.magdy.appshub", "com.matbo.appshub"]
 
-    /// A name that looks like the old Hub. Used only to decide what to look at closely and what
-    /// to explain in the log; the identifier above decides whether anything is moved.
-    private static let oldNameHint = "appshub"
+    /// Names that look like a Hub. Used only to decide what to look at closely and what to explain
+    /// in the log; the identifier above decides whether anything is moved.
+    private static let nameHints = ["appshub", "matbohub", "matbo-hub"]
 
     struct Moved {
         let from: URL
@@ -65,16 +79,18 @@ enum Retire {
                                                        options: [.skipsHiddenFiles])) ?? []
             for app in entries where app.pathExtension.lowercased() == "app" {
                 let identifier = self.identifier(of: app)
-                let nameLooksOurs = app.deletingPathExtension().lastPathComponent
+                let flatName = app.deletingPathExtension().lastPathComponent
                     .lowercased().replacingOccurrences(of: " ", with: "")
-                    .contains(oldNameHint)
-                let isOurs = identifier.map { oldIdentifiers.contains($0) } ?? false
+                let nameLooksOurs = nameHints.contains { flatName.contains($0) }
+                let isAnotherCopy = identifier != nil && identifier == ourIdentifier
+                let isOldName = identifier.map { oldIdentifiers.contains($0) } ?? false
+                let isRunningCopy = app.standardizedFileURL == runningBundle
 
-                // Anything that is neither named like the old Hub nor carries its identifier is
+                // Anything that is neither named like a Hub nor carries an identifier of ours is
                 // simply not this code's business.
-                if !isOurs && !nameLooksOurs { continue }
+                if !isAnotherCopy && !isOldName && !nameLooksOurs { continue }
 
-                guard isOurs else {
+                guard isAnotherCopy || isOldName else {
                     let seen = identifier ?? "no identifier"
                     report.leftNotOurs.append((app, seen))
                     report.logLines.append("retire: left \(app.path) alone, its identifier is "
@@ -83,7 +99,14 @@ enum Retire {
                 }
 
                 let id = identifier ?? ""
-                if isRunning(identifier: id) {
+                if isRunningCopy {
+                    // The copy that is running is never moved, and it is not a problem.
+                    report.logLines.append("retire: \(app.path) is the copy that is running")
+                    continue
+                }
+                // An old-name build is only left alone when it is actually running; another copy
+                // of the Hub shares the running app's identifier, so it cannot be tested that way.
+                if !isAnotherCopy && isRunning(identifier: id) {
                     report.leftRunning.append(app)
                     report.logLines.append("retire: \(app.path) is running, so it was left where it is;"
                                            + " the next launch will move it once it has quit")

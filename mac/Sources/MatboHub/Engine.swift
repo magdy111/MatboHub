@@ -125,6 +125,7 @@ final class Engine {
         case "settings:get":
             done(["palette": settings()["palette"] as Any, "lang": settings()["lang"] as Any,
                   "animation": settings()["animate"] as Any, "accent": defaults.string(forKey: "accent") ?? "",
+                  "accentOn": accentOn, "zoom": zoom,
                   "autoReport": settings()["autoReport"] as Any,
                   "checkEvery": settings()["checkEvery"] as Any,
                   "channel": settings()["channel"] as Any,
@@ -138,6 +139,8 @@ final class Engine {
             saveSettings(args); done(true, nil)
         case "transfer:list":
             done(["transfers": Array(transfers.values)], nil)
+        case "transfer:cancel":
+            cancel(appId: args["id"] as? String, done: done)
         case "app:install":
             installFlow(appId: args["id"] as? String, done: done)
         case "catalog:refresh":
@@ -174,7 +177,7 @@ final class Engine {
         case "shell:metrics":
             done(["platform": "mac",
                   "version": hubVersion,
-                  "titlebarInset": 0,
+                  "titlebarInset": titlebarInset,
                   "minimumWidth": 1100,
                   "minimumHeight": 760], nil)
         // The five lines the app page prints about this machine, read by the same reader the
@@ -233,20 +236,26 @@ final class Engine {
             let latest = app["latest"] as? String ?? ""
             let repo = app["repo"] as? String ?? ""
             let tag = latestRelease[id]?["tag_name"] as? String ?? ""
+            let art = artName(id)
             return [
                 "id": id,
                 "title": name,
                 "subtitle": app["desc"] as? String ?? "",
-                "icon": "img/\(id)-256.png",
-                "card": "img/\(id)-card.png",
-                "hero": "img/\(id)-hero.png",
+                "subtitleAr": app["desc_ar"] as? String ?? "",
+                // The catalog carries the exact file names, and it is the only place that knows
+                // the Hub's own art is filed under matbohub-* while its id is matbo-hub.
+                "icon": (app["icon"] as? String) ?? "img/\(art)-256.png",
+                "card": (app["card"] as? String) ?? "img/\(art)-card.png",
+                "hero": (app["hero"] as? String) ?? "img/\(art)-hero.png",
                 "version": latest,
                 "installed": installed,
                 "update": app["update"] as? Bool ?? false,
                 "size": app["size"] as? String ?? "",
                 "category": app["category"] as? String ?? "",
-                "notes": app["notes"] as? String ?? "",
-                "notesAr": app["notesAr"] as? String ?? "",
+                // The page parses one markdown blob and takes the Arabic half out of it, so the
+                // release body goes across whole and the Arabic bullets are the fallback.
+                "notes": app["notesBody"] as? String ?? "",
+                "notesAr": (app["notes_ar"] as? [String] ?? []).joined(separator: "\n"),
                 "published": app["published"] as? String ?? "",
                 "shots": shots(id: id, app: app),
                 "history": history(app),
@@ -309,20 +318,37 @@ final class Engine {
     /// with none falls back to the card and hero art the grid already draws.
     private func shots(id: String, app: [String: Any]) -> [String] {
         if let shots = app["shots"] as? [String], !shots.isEmpty { return Array(shots.prefix(2)) }
-        return ["img/\(id)-card.png", "img/\(id)-hero.png"]
+        let art = artName(id)
+        return ["img/\(art)-card.png", "img/\(art)-hero.png"]
+    }
+
+    /// The name an app's pictures are filed under. It is the app's id for every app but the Hub,
+    /// whose art was drawn before it had an id and is named matbohub-*.
+    private func artName(_ id: String) -> String {
+        id == "matbo-hub" ? "matbohub" : id
     }
 
     /// The two lines the app page's history draws: the release it is offering, then the version
     /// on disk when that is a different one. Same shape the Windows shell sends.
     private func history(_ app: [String: Any]) -> [[String: Any]] {
         var out: [[String: Any]] = []
+        let id = app["id"] as? String ?? ""
+        let name = app["name"] as? String ?? id
         let latest = app["latest"] as? String ?? ""
         let installed = app["inst"] as? String ?? ""
-        if !latest.isEmpty {
+        // A row that says "downloaded" has to mean the file is here. The offered version is only
+        // listed once its archive is on disk; otherwise the history would claim a download that
+        // never happened and the page would offer a Restore with nothing behind it.
+        if !latest.isEmpty, archives[id] != nil || installed == latest {
             out.append(["version": latest, "tag": "downloaded", "date": app["published"] as? String ?? ""])
         }
         if !installed.isEmpty && installed != latest {
             out.append(["version": installed, "tag": "installed", "date": ""])
+        }
+        // The versions the installer kept when it replaced them, newest first: these are the ones
+        // Restore can actually put back.
+        for kept in installer.backups(appName: name) where kept != installed && kept != latest {
+            out.append(["version": kept, "tag": "installed", "date": ""])
         }
         return out
     }
@@ -352,7 +378,7 @@ final class Engine {
             refresh { [weak self] _, _ in
                 guard let self = self else { return }
                 if self.latestRelease[id] == nil {
-                    done(nil, "There is no Mac download for this app yet.")
+                    done(nil, HubError.noMacAsset.code)
                 } else {
                     begin()
                 }
@@ -370,10 +396,35 @@ final class Engine {
         out["lang"] = defaults.string(forKey: "lang") ?? "en"
         out["channel"] = defaults.string(forKey: "channel") ?? "stable"
         out["checkEvery"] = defaults.object(forKey: "checkEvery") == nil ? 30 : defaults.integer(forKey: "checkEvery")
-        out["animate"] = defaults.object(forKey: "animate") == nil ? true : defaults.bool(forKey: "animate")
+        out["animate"] = animationOn
+        out["accentOn"] = accentOn
+        out["zoom"] = zoom
         out["followSystem"] = defaults.object(forKey: "followSystem") == nil ? true : defaults.bool(forKey: "followSystem")
         out["autoReport"] = defaults.object(forKey: "autoReport") == nil ? true : defaults.bool(forKey: "autoReport")
         return out
+    }
+
+    /// Motion is on unless the page turned it off. The page saves "animation"; this shell used to
+    /// read "animate", so a switch turned off came back on at the next launch. The page's name is
+    /// read first and the older one is still honoured, so a Mac already set keeps its choice.
+    private var animationOn: Bool {
+        if let n = defaults.object(forKey: "animation") as? NSNumber { return n.boolValue }
+        if let n = defaults.object(forKey: "animate") as? NSNumber { return n.boolValue }
+        return true
+    }
+
+    /// The accent colour switch, off only when the page turned it off.
+    private var accentOn: Bool {
+        if let n = defaults.object(forKey: "accentOn") as? NSNumber { return n.boolValue }
+        return true
+    }
+
+    /// The interface size, kept in the same range the Windows shell uses.
+    private var zoom: Double {
+        let stored = defaults.object(forKey: "zoom") == nil ? 1.0 : defaults.double(forKey: "zoom")
+        if stored < 0.8 { return 0.8 }
+        if stored > 1.5 { return 1.5 }
+        return (stored * 100).rounded() / 100
     }
 
     private func saveSettings(_ args: [String: Any]) {
@@ -388,7 +439,11 @@ final class Engine {
             } else if let b = value as? Bool {
                 defaults.set(b, forKey: key)
             } else if let n = value as? NSNumber {
-                defaults.set(n.intValue, forKey: key)
+                // A whole number stays whole (30 minutes). A size like 0.9 has to keep its
+                // fraction, or 80% and 90% both become 0 and the page springs back to 100%.
+                let d = n.doubleValue
+                if d == d.rounded() { defaults.set(n.intValue, forKey: key) }
+                else { defaults.set(d, forKey: key) }
             }
         }
         if args["checkEvery"] != nil || args["channel"] != nil { startTimer() }
@@ -435,7 +490,7 @@ final class Engine {
         guard let id = appId, let app = anyApp(id) else {
             done(nil, "Unknown app"); return
         }
-        guard let bundle = bundleURL(app) else { done(nil, "Not installed yet"); return }
+        guard let bundle = bundleURL(app) else { done(nil, HubError.notInstalled.code); return }
         NSWorkspace.shared.activateFileViewerSelecting([bundle])
         done(true, nil)
     }
@@ -530,6 +585,7 @@ final class Engine {
             apps[i]["latest"] = ""
             apps[i]["size"] = ""
             apps[i]["published"] = ""
+            apps[i]["notesBody"] = ""
             apps[i]["notes_en"] = []
             apps[i]["notes_ar"] = []
             latestRelease[id] = nil
@@ -549,7 +605,9 @@ final class Engine {
             if let stamp = newest.release["published_at"] as? String {
                 apps[i]["published"] = shortDate(stamp)
             }
-            let parsed = notes(from: (newest.release["body"] as? String) ?? "")
+            let body = (newest.release["body"] as? String) ?? ""
+            let parsed = notes(from: body)
+            apps[i]["notesBody"] = body
             apps[i]["notes_en"] = parsed.en
             apps[i]["notes_ar"] = parsed.ar
 
@@ -631,7 +689,7 @@ final class Engine {
               let url = URL(string: urlString) else {
             let names = ((release["assets"] as? [[String: Any]]) ?? []).compactMap { $0["name"] as? String }
             log("no Mac asset in \(release["tag_name"] as? String ?? "the latest release"): \(names.joined(separator: ", "))")
-            done(nil, HubError.noMacAsset.localizedDescription); return
+            done(nil, HubError.noMacAsset.code); return
         }
 
         let name = (asset["name"] as? String) ?? "\(id)-\(version)-mac.zip"
@@ -791,7 +849,7 @@ final class Engine {
             done(["trashed": trashed.path], nil)
         } catch {
             log("remove failed \(appName): \(error.localizedDescription)")
-            done(nil, error.localizedDescription)
+            done(nil, (error as? HubError)?.code ?? error.localizedDescription)
         }
     }
 
@@ -821,8 +879,8 @@ final class Engine {
         let id = appId ?? "matbo-hub"
         let app = apps.first(where: { ($0["id"] as? String) == id })
         let name = (app?["name"] as? String) ?? "MatboHub"
-        let version = (app?["installed"] as? String) ?? (id == "matbo-hub" ? hubVersion : "not installed")
-        let onDisk = (app?["installed"] as? String) ?? ""
+        let version = (app?["inst"] as? String) ?? (id == "matbo-hub" ? hubVersion : "")
+        let onDisk = (app?["inst"] as? String) ?? ""
 
         DispatchQueue.global(qos: .userInitiated).async {
             let outcome = LogReport.send(appName: name, appId: id, appVersion: version, hub: self.hubVersion,
@@ -962,6 +1020,20 @@ final class Engine {
               "commit": buildStamp,
               "logPath": Log.file.path,
               "dataPath": installer.supportFolder.path], nil)
+    }
+
+    /// The strip at the top of the window that the traffic lights sit in. The page pads its
+    /// sidebar and its toolbar by this, so nothing it draws ends up under the buttons. Measured
+    /// from the window's own close button, and the standard title bar height when there is no
+    /// window to measure.
+    private var titlebarInset: Double {
+        guard let window = NSApp.windows.first(where: { $0 is HubWindow }) ?? NSApp.keyWindow else { return 28 }
+        if let button = window.standardWindowButton(.closeButton) {
+            let inWindow = button.convert(button.bounds, to: nil)
+            let fromTop = window.frame.height - inWindow.maxY
+            if fromTop > 0 && fromTop < 60 { return (fromTop + 8).rounded() }
+        }
+        return 28
     }
 
     private var buildStamp: String {

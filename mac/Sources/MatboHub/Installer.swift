@@ -16,6 +16,7 @@ final class Installer {
     }
 
     private let fm = FileManager.default
+    private var warnedAboutFallback = false
 
     var supportFolder: URL {
         let base = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -58,8 +59,15 @@ final class Installer {
 
         progress(0.6, "Replacing the old version")
         let target = destinationFolder().appendingPathComponent(appName + ".app")
+        let incoming = identifier(of: bundle)
         var backup: URL?
         if fm.fileExists(atPath: target.path) {
+            // The bundle in place is only ours to move when it is the same app. A different
+            // identifier means an unrelated app happens to carry the same file name, and it is
+            // left exactly where it is rather than moved out from under someone.
+            if let incoming = incoming, let existing = identifier(of: target), incoming != existing {
+                throw HubError.copyFailed
+            }
             let stamp = Int(Date().timeIntervalSince1970)
             let held = installedVersion(appName: appName) ?? "unknown"
             let previous = backupsFolder.appendingPathComponent("\(appName)-\(held)-\(stamp).app")
@@ -79,6 +87,7 @@ final class Installer {
             throw HubError.copyFailed
         }
 
+        record(incoming, for: appName)
         progress(1.0, "Installed")
         return Installed(appName: appName, version: newVersion, backup: backup)
     }
@@ -131,6 +140,13 @@ final class Installer {
     func uninstall(appName: String) throws -> URL {
         let target = destinationFolder().appendingPathComponent(appName + ".app")
         guard fm.fileExists(atPath: target.path) else { throw HubError.notInstalled }
+        // Only a bundle the Hub put there is ours to trash. If the identifier on disk is not the
+        // one recorded when it was installed, this is some other app wearing the same name.
+        if let recorded = recordedIdentifier(for: appName),
+           let actual = identifier(of: target), recorded != actual {
+            Log.warn("installer: \(appName) carries \(actual) on disk, not \(recorded), so it was left alone")
+            throw HubError.copyFailed
+        }
         var trashed: NSURL?
         try fm.trashItem(at: target, resultingItemURL: &trashed)
         return (trashed as URL?) ?? target
@@ -174,7 +190,45 @@ final class Installer {
         if fm.isWritableFile(atPath: applications.path) { return applications }
         let local = URL(fileURLWithPath: NSHomeDirectory() + "/Applications", isDirectory: true)
         try? fm.createDirectory(at: local, withIntermediateDirectories: true)
+        if !warnedAboutFallback {
+            warnedAboutFallback = true
+            Log.warn("installer: /Applications is not writable, so apps are put in \(local.path) and will not appear in Launchpad")
+        }
         return local
+    }
+
+    /// The identifier a bundle carries, read from its own Info.plist.
+    private func identifier(of bundle: URL) -> String? {
+        let plist = bundle.appendingPathComponent("Contents/Info.plist")
+        guard let data = try? Data(contentsOf: plist),
+              let parsed = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
+              let info = parsed as? [String: Any] else { return nil }
+        return info["CFBundleIdentifier"] as? String
+    }
+
+    /// What the Hub installed under each name, so a later removal can tell our bundle from an
+    /// unrelated app that happens to share the name.
+    private var recordsFile: URL { supportFolder.appendingPathComponent("Installed.json") }
+
+    private func record(_ identifier: String?, for appName: String) {
+        guard let identifier = identifier, !identifier.isEmpty else { return }
+        var map: [String: String] = [:]
+        if let data = try? Data(contentsOf: recordsFile),
+           let object = try? JSONSerialization.jsonObject(with: data),
+           let existing = object as? [String: String] {
+            map = existing
+        }
+        map[appName] = identifier
+        if let data = try? JSONSerialization.data(withJSONObject: map, options: [.prettyPrinted]) {
+            try? data.write(to: recordsFile, options: .atomic)
+        }
+    }
+
+    func recordedIdentifier(for appName: String) -> String? {
+        guard let data = try? Data(contentsOf: recordsFile),
+              let object = try? JSONSerialization.jsonObject(with: data),
+              let map = object as? [String: String] else { return nil }
+        return map[appName]
     }
 
     private func findApp(in folder: URL) -> URL? {

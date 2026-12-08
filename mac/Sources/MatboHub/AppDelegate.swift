@@ -49,10 +49,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let arabic = (UserDefaults.standard.string(forKey: "lang") ?? "en") == "ar"
                 let alert = NSAlert()
                 alert.alertStyle = .informational
-                alert.messageText = arabic ? "نقلت نسخة قديمة من الهاب" : "An older Hub was moved"
+                alert.messageText = arabic ? "نقلت نسخة زيادة من الهاب" : "A second copy of the Hub was moved"
                 alert.informativeText = arabic
-                    ? "لقيت نسخة قديمة اسمها Apps Hub في Applications ونقلتها هنا:\n\(places)\n\nمفيش حاجة اتمسحت، وتقدر ترجّعها من هناك. إعداداتك وبيانات البرامج زي ما هي."
-                    : "An older copy called Apps Hub was found in Applications and moved here:\n\(places)\n\nNothing was deleted, and you can put it back from there. Your settings and the apps' data were not touched."
+                    ? "كان في أكتر من نسخة من MatboHub في مجلد التطبيقات، فنقلت الزيادة هنا:\n\(places)\n\nمفيش حاجة اتمسحت، وتقدر ترجّعها من هناك. إعداداتك وبيانات البرامج زي ما هي."
+                    : "There was more than one copy of MatboHub in your Applications folders, so the extra one was moved here:\n\(places)\n\nNothing was deleted, and you can put it back from there. Your settings and the apps' data were not touched."
                 alert.addButton(withTitle: arabic ? "تمام" : "OK")
                 alert.runModal()
             }
