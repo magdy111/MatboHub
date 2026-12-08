@@ -10,6 +10,7 @@ import * as updates from './pages/updates.js';
 import * as themes from './pages/themes.js';
 import * as detail from './pages/detail.js';
 import * as settings from './pages/settings.js';
+import * as builder from './pages/builder.js';
 
 const NAV = [
   { id: 'home', key: 'nav_home', icon: 'home' },
@@ -18,10 +19,12 @@ const NAV = [
   { id: 'themes', key: 'nav_themes', icon: 'palette' }
 ];
 
-const PAGES = { home, apps, updates, themes, detail, settings };
+const PAGES = { home, apps, updates, themes, detail, settings, builder };
 
 const state = {
   route: 'home',
+  builder: null,
+  blive: {},
   app: null,
   query: '',
   rows: [],
@@ -33,6 +36,12 @@ const state = {
 
 const page = document.getElementById('page');
 let revealed = 0;
+
+/* The Builder row exists only when the shell says the machine lock is open. A locked machine
+   does not draw the door at all, and the route falls back to Apps if it is reached by hand. */
+function navItems() {
+  return state.builder?.unlocked ? [...NAV, { id: 'builder', key: 'nav_builder', icon: 'build' }] : NAV;
+}
 
 function navRow(item, active, badge) {
   const on = item.id === active ? ' on' : '';
@@ -46,7 +55,7 @@ function paintSidebar() {
   const badge = pending ? String(pending) : '';
 
   document.getElementById('sidebar').innerHTML = `
-    <div class="nav">${NAV.map(n => navRow(n, active, n.id === 'updates' ? badge : '')).join('')}</div>
+    <div class="nav">${navItems().map(n => navRow(n, active, n.id === 'updates' ? badge : '')).join('')}</div>
     <div class="side-bottom">
       ${navRow({ id: 'settings', key: 'nav_settings', icon: 'sliders' }, active)}
       <div class="side-sep"></div>
@@ -254,7 +263,14 @@ function transition(run) {
   document.startViewTransition(run);
 }
 
+async function loadBuilder() {
+  try { state.builder = await invoke('builder:state'); }
+  catch { state.builder = null; }
+  paint();
+}
+
 function go(route, appId = null) {
+  if (route === 'builder') { state.route = route; history.replaceState(null, '', '#builder'); void loadBuilder(); return; }
   state.route = route;
   state.app = appId;
   history.replaceState(null, '', appId ? `#${route}/${appId}` : `#${route}`);
@@ -271,7 +287,7 @@ async function save(patch) {
 
 document.addEventListener('click', async (event) => {
   const target = event.target.closest(
-    '[data-nav],[data-app],[data-open],[data-install],[data-palette-choice],[data-accent-choice],[data-lang],[data-action],[data-hero],[data-menu],[data-menu-act],[data-zoom]');
+    '[data-nav],[data-app],[data-open],[data-install],[data-palette-choice],[data-accent-choice],[data-lang],[data-action],[data-hero],[data-menu],[data-menu-act],[data-zoom],[data-b-add],[data-b-build],[data-b-cancel],[data-b-log],[data-b-tools]');
   if (!target) return;
 
   if (target.dataset.menu) {
@@ -312,6 +328,34 @@ document.addEventListener('click', async (event) => {
   if (target.dataset.open) {
     event.stopPropagation();
     return void go('detail', target.dataset.open);
+  }
+  if (target.dataset.bAdd) {
+    // The page cannot open a picker, so the shell does: it answers with the path, and the page
+    // sends that straight back. Nothing is added without a path coming back.
+    const kind = target.dataset.bAdd;
+    try {
+      const picked = await invoke('builder:choose', { kind });
+      if (!picked?.path) return;
+      await invoke('builder:add', { kind, path: picked.path });
+      await loadBuilder();
+    } catch (error) { note(error.message); }
+    return;
+  }
+  if (target.dataset.bBuild) {
+    try { await invoke('builder:build', { id: target.dataset.bBuild }); } catch (error) { note(error.message); }
+    return;
+  }
+  if (target.dataset.bCancel) {
+    try { await invoke('builder:cancel', { id: target.dataset.bCancel }); } catch (error) { note(error.message); }
+    return;
+  }
+  if (target.dataset.bLog) {
+    try { await invoke('builder:openLog', { id: target.dataset.bLog }); } catch (error) { note(error.message); }
+    return;
+  }
+  if (target.dataset.bTools !== undefined) {
+    try { await invoke('builder:installTools'); } catch (error) { note(error.message); }
+    return;
   }
   if (target.dataset.nav) return void go(target.dataset.nav);
   if (target.dataset.app) return void go('detail', target.dataset.app);
@@ -431,6 +475,50 @@ function reason(data) {
   return data?.message ?? '';
 }
 
+/* The Builder reports its work as it happens. The page keeps the live part in state.blive and
+   repaints on a step or a count; a log line is written straight into its own box so a build that
+   prints quickly does not repaint the page once per line. */
+function blive(id) {
+  return state.blive[id] ?? (state.blive[id] = { steps: {}, lines: [] });
+}
+
+on('builder:step', (data) => {
+  if (!data?.id) return;
+  blive(data.id).steps[data.step] = data.state;
+  if (state.route === 'builder') paint();
+});
+
+on('builder:counts', (data) => {
+  if (!data?.id) return;
+  blive(data.id).counts = { warnings: data.warnings ?? 0, errors: data.errors ?? 0 };
+  if (state.route === 'builder') paint();
+});
+
+on('builder:install', (data) => {
+  if (!data?.id) return;
+  blive(data.id).install = { percent: data.percent ?? 0, stage: data.stage ?? '' };
+  if (state.route === 'builder') paint();
+});
+
+on('builder:line', (data) => {
+  if (!data?.id) return;
+  const live = blive(data.id);
+  live.lines.push(`${data.time ?? ''} ${data.text ?? ''}`.trim());
+  const box = document.getElementById('blog');
+  if (box && box.dataset.id === data.id) {
+    box.textContent = live.lines.join('\n');
+    box.scrollTop = box.scrollHeight;
+  }
+});
+
+on('builder:done', async (data) => {
+  if (!data?.id) return;
+  state.blive[data.id] = { steps: {}, lines: state.blive[data.id]?.lines ?? [] };
+  if (data.message) note(data.message);
+  try { state.builder = await invoke('builder:state'); } catch { /* the row keeps its last state */ }
+  if (state.route === 'builder') paint();
+});
+
 on('update:started', (data) => {
   const row = state.rows.find(r => r.id === data?.id);
   note(i18n.tf('toast_installing', { name: row?.title ?? data?.id ?? '', version: data?.version ?? '' }).trim());
@@ -460,6 +548,10 @@ on('update:result', (data) => {
 
   // The app page prints what machine the app runs on, from the same reader the report uses.
   state.facts = await facts();
+
+  // A shell that answers with the lock open gets the Builder row; one that does not answer, or
+  // answers locked, does not. Nothing else in the page decides this.
+  try { state.builder = await invoke('builder:state'); } catch { /* no Builder on this shell yet */ }
 
   try {
     const metrics = await invoke('shell:metrics');
