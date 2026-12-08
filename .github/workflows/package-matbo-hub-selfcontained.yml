@@ -416,3 +416,107 @@ jobs:
           Write-Host "fatal in the log: $($text -match 'FATAL')"
           Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
           if (-not $ok) { Write-Host '::error::the installed shape dies with the bookkeeping skipped too'; exit 1 }
+
+  launch-installed-noshortcut:
+    needs: package
+    runs-on: windows-latest
+
+    steps:
+      - name: Get the zip this run built
+        uses: actions/download-artifact@v4
+        with:
+          name: matbo-hub-selfcontained
+
+      - name: Put it where an install lives and register the helper
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem -Filter *.zip | Select-Object -First 1
+          $dir = 'C:\Program Files\MatboHub\apps\matbo-hub\0.2.16-dev'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Expand-Archive -Path $zip.FullName -DestinationPath C:\tmp-hub -Force
+          Copy-Item -Path 'C:\tmp-hub\MatboHub\*' -Destination $dir -Recurse -Force
+          $exe = Join-Path $dir 'MatboHub.exe'
+          $p = Start-Process -FilePath $exe -ArgumentList '--helper-register','--quiet' -PassThru -Wait
+          Write-Host "helper register exit: $($p.ExitCode)"
+          Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 3
+
+      - name: Run it with MATBOHUB_NO_SHORTCUT set, and watch it
+        shell: pwsh
+        run: |
+          $env:MATBOHUB_NO_SHORTCUT = '1'
+          $exe = 'C:\Program Files\MatboHub\apps\matbo-hub\0.2.16-dev\MatboHub.exe'
+          Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          $p = Start-Process -FilePath $exe -PassThru
+          $ok = $true
+          foreach ($t in 10, 20, 30, 30) {
+            Start-Sleep -Seconds $t
+            $p.Refresh()
+            $alive = -not $p.HasExited
+            $title = if ($alive) { $p.MainWindowTitle } else { '' }
+            $all = @(Get-Process MatboHub -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+            Write-Host "after $t more seconds: alive=$alive title='$title' pids: $($all -join ', ')"
+            if (-not $alive) { Write-Host "exit code: $($p.ExitCode)"; $ok = $false; break }
+          }
+          $data = Join-Path $env:LOCALAPPDATA 'MatboHub'
+          $text = if (Test-Path "$data\logs\hub.log") { Get-Content "$data\logs\hub.log" -Raw } else { '' }
+          if (Test-Path "$data\logs\hub.log") { Write-Host '=== hub.log ==='; Get-Content "$data\logs\hub.log" }
+          Write-Host "a helper ran: $($text -match 'Helper: running as the elevated helper')"
+          Write-Host "opened a window: $($text -match 'OnLaunched: window created')"
+          Write-Host "shared UI up: $($text -match 'the shared UI is up')"
+          Write-Host "fatal in the log: $($text -match 'FATAL')"
+          Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
+          if (-not $ok) { Write-Host '::error::the installed shape still dies with MATBOHUB_NO_SHORTCUT set'; exit 1 }
+
+  launch-installed-nosync:
+    needs: package
+    runs-on: windows-latest
+
+    steps:
+      - name: Get the zip this run built
+        uses: actions/download-artifact@v4
+        with:
+          name: matbo-hub-selfcontained
+
+      - name: Put it where an install lives and register the helper
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem -Filter *.zip | Select-Object -First 1
+          $dir = 'C:\Program Files\MatboHub\apps\matbo-hub\0.2.16-dev'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Expand-Archive -Path $zip.FullName -DestinationPath C:\tmp-hub -Force
+          Copy-Item -Path 'C:\tmp-hub\MatboHub\*' -Destination $dir -Recurse -Force
+          $exe = Join-Path $dir 'MatboHub.exe'
+          $p = Start-Process -FilePath $exe -ArgumentList '--helper-register','--quiet' -PassThru -Wait
+          Write-Host "helper register exit: $($p.ExitCode)"
+          Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 3
+
+      - name: Run it with MATBOHUB_NO_APPS_SYNC set, and watch it
+        shell: pwsh
+        run: |
+          $env:MATBOHUB_NO_APPS_SYNC = '1'
+          $exe = 'C:\Program Files\MatboHub\apps\matbo-hub\0.2.16-dev\MatboHub.exe'
+          Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          $p = Start-Process -FilePath $exe -PassThru
+          $ok = $true
+          foreach ($t in 10, 20, 30, 30) {
+            Start-Sleep -Seconds $t
+            $p.Refresh()
+            $alive = -not $p.HasExited
+            $title = if ($alive) { $p.MainWindowTitle } else { '' }
+            $all = @(Get-Process MatboHub -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+            Write-Host "after $t more seconds: alive=$alive title='$title' pids: $($all -join ', ')"
+            if (-not $alive) { Write-Host "exit code: $($p.ExitCode)"; $ok = $false; break }
+          }
+          $data = Join-Path $env:LOCALAPPDATA 'MatboHub'
+          $text = if (Test-Path "$data\logs\hub.log") { Get-Content "$data\logs\hub.log" -Raw } else { '' }
+          if (Test-Path "$data\logs\hub.log") { Write-Host '=== hub.log ==='; Get-Content "$data\logs\hub.log" }
+          Write-Host "a helper ran: $($text -match 'Helper: running as the elevated helper')"
+          Write-Host "opened a window: $($text -match 'OnLaunched: window created')"
+          Write-Host "shared UI up: $($text -match 'the shared UI is up')"
+          Write-Host "fatal in the log: $($text -match 'FATAL')"
+          Get-Process MatboHub -ErrorAction SilentlyContinue | Stop-Process -Force
+          if (-not $ok) { Write-Host '::error::the installed shape still dies with MATBOHUB_NO_APPS_SYNC set'; exit 1 }
