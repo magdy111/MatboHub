@@ -554,7 +554,7 @@ final class Engine {
             apps[i]["notes_ar"] = parsed.ar
 
             let installed = apps[i]["inst"] as? String ?? ""
-            apps[i]["update"] = (!installed.isEmpty && installed != newest.version)
+            apps[i]["update"] = (!installed.isEmpty && newer(newest.version, than: installed))
         }
     }
 
