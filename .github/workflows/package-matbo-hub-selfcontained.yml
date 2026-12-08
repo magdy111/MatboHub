@@ -215,3 +215,25 @@ jobs:
             Write-Host '::error::the installed shape did not stay open'
             exit 1
           }
+
+      - name: Ask Windows what killed it
+        if: always()
+        shell: pwsh
+        run: |
+          Write-Host '=== application log, last 15 minutes ==='
+          try {
+            Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-15)} -ErrorAction Stop |
+              Where-Object { $_.ProviderName -match 'Application Error|\.NET Runtime|Windows Error Reporting|Application Hang' } |
+              Select-Object -First 8 |
+              ForEach-Object { Write-Host "---- $($_.ProviderName) $($_.TimeCreated)"; Write-Host $_.Message }
+          } catch { Write-Host "no matching events: $_" }
+
+          Write-Host '=== WER reports ==='
+          $reports = Get-ChildItem 'C:\ProgramData\Microsoft\Windows\WER\ReportArchive','C:\ProgramData\Microsoft\Windows\WER\ReportQueue' -Recurse -Filter Report.wer -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 2
+          foreach ($r in $reports) {
+            Write-Host "---- $($r.FullName)"
+            Get-Content $r.FullName | Select-String 'AppName|AppPath|ModName|ModPath|ExceptionCode|Sig\[|EventType|FriendlyEventName|TargetAppId' | ForEach-Object { Write-Host $_.Line }
+          }
+          Write-Host '=== any dumps ==='
+          Get-ChildItem 'C:\ProgramData\Microsoft\Windows\WER' -Recurse -Include *.dmp -ErrorAction SilentlyContinue | Select-Object -First 5 FullName, Length | Format-Table | Out-String | Write-Host
