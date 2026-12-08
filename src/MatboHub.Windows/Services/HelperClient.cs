@@ -262,6 +262,19 @@ public static class HelperClient
     }
 
     /// <summary>Null means nothing answered; a reply with Ok=false is the helper's answer.</summary>
+    /// <summary>
+    /// Asks the helper to write a Start menu entry. The Hub never writes one itself: doing that
+    /// while its own window is up is what killed it, so a helper that cannot be reached means no
+    /// entry now, and the one at the next start fixes it.
+    /// </summary>
+    public static bool Shortcut(string id, string name, string exePath, int connectMs = 5000)
+    {
+        var reply = Send(new HelperRequest { Op = "shortcut", Id = id, Name = name, ExePath = exePath }, connectMs);
+        var ok = reply?.Ok == true;
+        if (!ok) Log.Warn($"Shortcut: the helper did not write the entry for '{id}' ({reply?.Message ?? "no answer"})");
+        return ok;
+    }
+
     public static HelperReply? Uninstall(string id, int connectMs = 5000)
     {
         return Send(new HelperRequest { Op = "uninstall", Id = id }, connectMs);

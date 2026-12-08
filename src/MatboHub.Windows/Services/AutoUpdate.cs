@@ -149,7 +149,7 @@ public static class AutoUpdate
 
         if (string.Equals(row.Id, "matbo-hub", StringComparison.OrdinalIgnoreCase))
         {
-            ShortcutService.PointAt(install.ExePath);
+            HelperClient.Shortcut("matbo-hub", "MatboHub", install.ExePath);
             InstalledAppsService.Sync();
 
             // The same handoff the button uses: a detached launcher starts the new build, waits
@@ -178,7 +178,7 @@ public static class AutoUpdate
             return;
         }
 
-        ShortcutService.EnsureApp(entry.Name, install.ExePath);
+        HelperClient.Shortcut(row.Id, entry.Name, install.ExePath);
         InstalledAppsService.Sync();
 
         var oldFolder = System.IO.Path.Combine(InstallService.AppRoot(row.Id), previous);

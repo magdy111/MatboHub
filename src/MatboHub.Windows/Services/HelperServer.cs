@@ -284,6 +284,7 @@ public static class HelperServer
             "prune" => Prune(request),
             "register-task" => RegisterTask(request),
             "uninstall" => RemoveApp(request.Id ?? ""),
+            "shortcut" => WriteShortcut(request),
             _ => Refuse($"Unknown request '{request.Op}'")
         };
     }
@@ -413,6 +414,33 @@ public static class HelperServer
 
         var ok = HelperTask.Register(exe, out var message);
         return new HelperReply { Ok = ok, Message = message };
+    }
+
+    /// <summary>
+    /// Writes a Start menu entry from here, never from the Hub's own process.
+    ///
+    /// Writing one of these while the Hub is running is what killed it: every crash we could
+    /// reproduce followed the write by a second or two. The entry is the same either way, and
+    /// this process has no window starting up beside it.
+    /// </summary>
+    private static HelperReply WriteShortcut(HelperRequest request)
+    {
+        var exe = request.ExePath ?? "";
+        if (string.IsNullOrEmpty(exe) || !File.Exists(exe))
+        {
+            return Refuse($"there is no exe to point an entry at: '{exe}'");
+        }
+
+        if (string.Equals(request.Id, "matbo-hub", StringComparison.OrdinalIgnoreCase))
+        {
+            ShortcutService.PointAt(exe);
+        }
+        else
+        {
+            ShortcutService.EnsureApp(request.Name ?? "", exe);
+        }
+
+        return new HelperReply { Ok = true, Message = "entry written", ExePath = exe };
     }
 
     private static HelperReply Refuse(string message)
