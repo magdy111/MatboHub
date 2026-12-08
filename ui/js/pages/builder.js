@@ -26,7 +26,12 @@ function pill(name, state) {
    shell has not mentioned yet is drawn as waiting rather than left out, so the strip never
    changes width under the reader's eyes. */
 function strip(names, live) {
-  const list = names?.length ? names : STEP_KEYS.map(k => t(k));
+  /* The shell sends the five step names in its own language, which is English. An Arabic page
+     shows its own words for the same steps: a run of Latin words in an RTL line lays out right
+     to left, so the strip read in reverse and the build looked like it ran backwards. The index
+     still matches, so a step's state lands on the same pill either way. */
+  const arabic = (document.documentElement.lang || '').toLowerCase().startsWith('ar');
+  const list = (!arabic && names?.length) ? names : STEP_KEYS.map(k => t(k));
   return `<div class="bsteps">${list.map((name, i) => pill(name, live?.steps?.[i])).join('')}</div>`;
 }
 
