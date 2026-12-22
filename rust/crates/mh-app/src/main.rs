@@ -1,0 +1,163 @@
+//! The MatboHub binary.
+//!
+//! Order matters here and it is deliberate: the log opens first, the crash hook goes in second,
+//! the marker says "starting", and only then does anything else happen. If the window never
+//! appears, the log says how far this run got.
+
+mod catalog_sync;
+mod crash;
+mod logging;
+mod settings;
+
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use gpui::prelude::*;
+use gpui::{point, px, size, App, Bounds, TitlebarOptions, WindowBounds, WindowOptions};
+
+use mh_core::i18n::Lang;
+use mh_platform::{paths, WindowState};
+use mh_ui::{Hub, HubEvent};
+
+/// What the command line can change. Everything here is for testing and for CI; a person starting
+/// the Hub from the Start menu or the Dock passes nothing.
+#[derive(Debug, Default)]
+struct Options {
+    lang: Option<Lang>,
+    palette: Option<String>,
+    /// Quit after this many milliseconds, so a CI job can prove the window opened and then end.
+    smoke_ms: Option<u64>,
+}
+
+fn parse_options() -> Options {
+    let mut options = Options::default();
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--lang" => options.lang = args.next().as_deref().and_then(Lang::parse),
+            "--palette" => options.palette = args.next(),
+            "--smoke" => options.smoke_ms = args.next().and_then(|value| value.parse().ok()),
+            other => logging::warn(format!("ignoring an argument it does not know: {other}")),
+        }
+    }
+    options
+}
+
+fn main() {
+    let data = paths::data_dir();
+    let logs = paths::log_dir();
+    let _ = logging::init(&logs);
+    crash::install(logs.clone());
+    let unfinished = crash::note_start(&logs);
+
+    logging::info(format!(
+        "MatboHub {} starting on {} {}",
+        mh_core::APP_VERSION,
+        std::env::consts::OS,
+        std::env::consts::ARCH
+    ));
+    if unfinished {
+        logging::warn("the previous run never finished starting: something stopped it early");
+    }
+
+    let options = parse_options();
+    let mut settings = settings::Settings::load(&paths::settings_file());
+    if let Some(lang) = options.lang {
+        settings.set_lang(lang);
+    }
+    if let Some(palette) = options.palette.clone() {
+        settings.palette = palette;
+    }
+
+    let (catalog, source) = catalog_sync::best_available(&data);
+    logging::info(format!("catalog: {} apps from {source}", catalog.apps.len()));
+
+    let registry = mh_engine::state::Registry::load(&data.join("installed.json"));
+    let installed: BTreeMap<String, String> = registry
+        .apps
+        .iter()
+        .map(|(id, app)| (id.clone(), app.version.clone()))
+        .collect();
+    logging::info(format!("registry: {} apps installed", installed.len()));
+
+    let window_state = WindowState::load(&paths::window_state_file());
+    logging::info(format!(
+        "window: {}x{} at {},{}",
+        window_state.width, window_state.height, window_state.x, window_state.y
+    ));
+
+    let lang = settings.lang();
+    let palette = settings.palette();
+    let settings_path = paths::settings_file();
+    let shared_settings = Arc::new(Mutex::new(settings));
+    let smoke_ms = options.smoke_ms;
+    let data_for_thread = data.clone();
+    let logs_for_ui = logs.clone();
+
+    gpui_platform::application().run(move |cx: &mut App| {
+        match mh_ui::fonts::register(cx) {
+            Ok(()) => logging::info("fonts: Inter and IBM Plex Sans Arabic are loaded"),
+            Err(error) => logging::warn(format!("fonts: {error}; the system fonts will be used")),
+        }
+
+        let handler = {
+            let shared = shared_settings.clone();
+            let path = settings_path.clone();
+            Arc::new(move |event: HubEvent| {
+                logging::info(format!("event: {event:?}"));
+                if let HubEvent::Language(lang) = &event {
+                    if let Ok(mut settings) = shared.lock() {
+                        settings.set_lang(*lang);
+                        if let Err(error) = settings.save(&path) {
+                            logging::warn(format!("settings: could not be saved ({error})"));
+                        }
+                    }
+                }
+            })
+        };
+
+        let catalog_for_view = catalog.clone();
+        let installed_for_view = installed.clone();
+        let hub = cx.new(move |cx| {
+            let mut hub = Hub::new(cx);
+            hub.set_catalog(catalog_for_view);
+            hub.set_installed(installed_for_view);
+            hub.set_language(lang);
+            hub.set_palette(palette);
+            hub.with_handler(handler)
+        });
+
+        let bounds = Bounds::new(
+            point(px(window_state.x), px(window_state.y)),
+            size(px(window_state.width), px(window_state.height)),
+        );
+        let window_options = WindowOptions {
+            window_bounds: Some(WindowBounds::Windowed(bounds)),
+            titlebar: Some(TitlebarOptions {
+                title: Some(mh_core::APP_NAME.into()),
+                appears_transparent: false,
+                traffic_light_position: None,
+            }),
+            window_min_size: Some(size(px(760.0), px(560.0))),
+            app_id: Some(mh_core::APP_NAME.to_string()),
+            ..Default::default()
+        };
+
+        cx.open_window(window_options, move |_window, _cx| hub)
+            .detach_and_log_err(cx);
+        cx.activate(true);
+        crash::note_running(&logs_for_ui);
+        logging::info("window: open");
+
+        catalog_sync::refresh_in_background(data_for_thread);
+
+        if let Some(milliseconds) = smoke_ms {
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(milliseconds));
+                logging::info("smoke: the window stayed open, quitting");
+                std::process::exit(0);
+            });
+        }
+    });
+}

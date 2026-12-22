@@ -1,0 +1,14 @@
+[package]
+name = "mh-ui"
+description = "The Hub's window, drawn with GPUI: the frame, the billboard, the cards and the motion."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+gpui = "0.3.0"
+gpui_platform = "0.3.0"
+mh-core = { path = "../mh-core" }
+mh-platform = { path = "../mh-platform" }
+serde_json.workspace = true

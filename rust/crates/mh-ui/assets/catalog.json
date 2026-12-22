@@ -1,0 +1,201 @@
+{
+  "generated": "2026-12-07T14:19:29.0668212Z",
+  "apps": [
+    {
+      "id": "appshub",
+      "version": "0.1.31",
+      "tag": "v0.1.31",
+      "asset": "appshub-win-x64-0.1.31.zip",
+      "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/legacy/appshub-icon-256.png",
+      "screenshots": [],
+      "size": 12204400,
+      "sha256": "4db79ac6f792305092c81dca6fa91cd84e228a4ac0f3e445151151bbb9ce4d98",
+      "publicAsset": "appshub-public-win-x64-0.1.31.zip",
+      "publicSize": 12203869,
+      "publicSha256": "9eef63dd10f26539f9cbbcb15a3abae194d59e44a3e64ef1e26e2f3e12a3bd6a",
+      "prerelease": false,
+      "published": "2026-12-05T07:46:36.5458815Z",
+      "notes": "# 0.1.31\r\n\r\n\n- Setup and the release page now carry instructions in Arabic and English: first run, the permission and SmartScreen prompts, the helper, installing an app, and how the public build differs.\r\n- The release stops if those instructions are missing or only in one language.",
+      "notesAr": "- صار في ملف التثبيت وفي صفحة الإصدار تعليمات بالعربية والإنجليزية: أول تشغيل، ونافذتا الصلاحيات وSmartScreen، والمساعد، وتثبيت تطبيق، والفرق بين النسخة العامة والشخصية.\r\n- يتوقف الإصدار إذا غابت هذه التعليمات أو وُجدت بلغة واحدة فقط.",
+      "platforms": [
+        "windows-x64"
+      ],
+      "downloads": {
+        "windows-x64": {
+          "asset": "appshub-win-x64-0.1.31.zip",
+          "size": 12204400,
+          "sha256": "4db79ac6f792305092c81dca6fa91cd84e228a4ac0f3e445151151bbb9ce4d98",
+          "setup": "AppsHub-Setup-0.1.31.exe",
+          "setupSize": 9347124,
+          "setupSha256": "a849173fbc0463eb59e441f2faa06248fbc49bbf219daca61f427b2538822b07",
+          "publicAsset": "appshub-public-win-x64-0.1.31.zip",
+          "publicSize": 12203869,
+          "publicSha256": "9eef63dd10f26539f9cbbcb15a3abae194d59e44a3e64ef1e26e2f3e12a3bd6a",
+          "publicSetup": "AppsHub-Public-Setup-0.1.31.exe",
+          "publicSetupSize": 9339269,
+          "publicSetupSha256": "f4f8f34cda08adf19200bbc302527be51af8af97a1b73c298b413b5aa55e98a8"
+        }
+      },
+      "card": "",
+      "heroCard": "",
+      "name": "MatboHub",
+      "description": "Everything you build or install on this PC, in one place.",
+      "category": "Utilities",
+      "categoryAr": "أدوات",
+      "glyph": "\\uE7B8",
+      "dataFolder": "MatboHub"
+    },
+    {
+      "id": "matbo-hub",
+      "version": "0.2.15",
+      "tag": "matbo-hub-v0.2.15",
+      "platforms": [
+        "windows-x64",
+        "macos-arm64"
+      ],
+      "downloads": {
+        "windows-x64": {
+          "asset": "matbohub-win-x64-0.2.15.zip",
+          "size": 22586366,
+          "sha256": "d10e9d099d1f3b20e598a8de8411393c77aac2bf76f222e532a3445be7a53768",
+          "version": "0.2.15",
+          "tag": "matbo-hub-v0.2.15",
+          "published": "2026-12-07T13:50:06Z",
+          "notes": "",
+          "notesAr": "",
+          "setup": "MatboHub-Setup-0.2.15.exe",
+          "setupSize": 17716824,
+          "setupSha256": "a30a9de736eb33fb7cc49b49ed459a58b16285b8d82da036c8d035231e66a0ab"
+        },
+        "macos-arm64": {
+          "asset": "MatboHub-0.2.15-mac.dmg",
+          "size": 10120042,
+          "sha256": "ffaafb08f778dccf1a868217f82b654a2b96fd2cb003a4537d3bf4024b5e6ee4",
+          "version": "0.2.15",
+          "tag": "matbo-hub-v0.2.15",
+          "published": "2026-12-07T13:50:06Z",
+          "notes": "",
+          "notesAr": ""
+        }
+      },
+      "asset": "matbohub-win-x64-0.2.15.zip",
+      "size": 22586366,
+      "sha256": "d10e9d099d1f3b20e598a8de8411393c77aac2bf76f222e532a3445be7a53768",
+      "publicAsset": "matbohub-public-win-x64-0.1.32.zip",
+      "publicSize": 12205331,
+      "publicSha256": "1a19503ff89b2b374aa3b90ec1207e2f4b84227deefdf051d8568f15633d1cf6",
+      "prerelease": false,
+      "published": "2026-12-07T13:50:06Z",
+      "notes": "matbo-hub 0.2.15",
+      "notesAr": "- صارت الواجهة العربية بخط IBM Plex Sans Arabic مضمَّنًا داخل الهب: العناوين والنصوص وأسماء البطاقات، كلٌّ منها بالوزن الذي يطلبه أصلًا.\n- الخط يُوزَّع بترخيص SIL Open Font License، ونصّ الترخيص يسافر معه في مجلد التطبيق.\n- الواجهة الإنجليزية كما هي، على خط النظام حتى تقرّر فيها.",
+      "screenshots": [],
+      "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/matbohub-256.png",
+      "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-card.png",
+      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/matbohub-hero.png",
+      "name": "MatboHub",
+      "description": "Every app, one place",
+      "category": "Utilities",
+      "categoryAr": "أدوات",
+      "glyph": "\\uE7B8",
+      "dataFolder": "MatboHub",
+      "descriptionAr": "يثبّت تطبيقاتك ويحدّثها",
+      "descriptionLongAr": "يجمع تطبيقاتك كلها في شاشة واحدة، وينزّل التطبيق ويتأكد أن الملف سليم قبل تثبيته، ثم يحدّثه تلقائيًا ويحتفظ بالنسخة القديمة للرجوع إليها."
+    },
+    {
+      "id": "project-archiver",
+      "version": "0.2.8",
+      "tag": "project-archiver-v0.2.8",
+      "asset": "projectarchiver-win-x64-0.2.8.zip",
+      "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/project-archiver-256.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/project-archiver-1-scan.png",
+        "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/project-archiver-2-after-effects.png",
+        "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/project-archiver-3-resolve.png",
+        "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/project-archiver-4-settings.png"
+      ],
+      "size": 119083552,
+      "sha256": "639357f7841db01ec4ae620410bf6e195bd6dc02093001d1017a0e79dd64b842",
+      "prerelease": false,
+      "published": "2026-12-06T16:28:19.0655734Z",
+      "notes": "# 0.2.8\r\n\r\n- تنظيف ملفات «.part» يتعرّف على أي ملف ينتهي بـ«.zip.part»، لا على الاسم الذي يكتبه التطبيق وحده، فلا تبقى بقايا أرشيفات أخرى في مجلد الوجهة.\r\n- الاستعادة تحذف ملف «.part» الذي تركه استعادة توقفت في منتصفها، بدل أن يبقى نسخة ثانية من الأرشيف.\r\n- تعرض النافذة «جارٍ القراءة…» أثناء فحص المشروع، فلا تبدو واقفة بلا سبب على المشاريع الكبيرة.\r\n\n\n---\n\nProject Archiver - تعليمات التشغيل / How to use\r\n===============================================\r\n\r\nقبل البدء\r\n- نسخة تجريبية. اعمل دائمًا على نسخة من مشروعك، لا على الأصل.\r\n- التطبيق لا يحتاج إلى تثبيت ولا إلى صلاحيات مسؤول.\r\n\r\n1. فك الضغط والتشغيل\r\n- فك ضغط الملف في مجلد تستطيع الكتابة فيه، مثل سطح المكتب أو المستندات، وليس Program Files.\r\n- شغّل ProjectArchiver.exe.\r\n- عند أول تشغيل يظهر تحذير ويندوز لأن النسخة غير موقّعة: اضغط More info ثم Run anyway.\r\n\r\n2. اختيار المشروع\r\n- من صفحة \"أرشفة\"، اسحب ملف المشروع إلى المربع أو اضغط \"اختيار ملف المشروع\".\r\n- الصيغ المدعومة: ‎.prproj لـ Premiere Pro، و‎.aep و‎.aepx لـ After Effects، و‎.drp لـ DaVinci Resolve.\r\n- الضغط: بلا ضغط (الافتراضي)، أو متوازن، أو أصغر حجم. ملف المشروع نفسه يُخزَّن دائمًا بلا ضغط ليبقى بايتًا ببايت، وتقدير المساحة يبقى على الحجم قبل الضغط.\r\n- يعرض التطبيق عدد الملفات المستخدمة وغير المستخدمة والمفقودة وحجم الوسائط، ثم سطر \"ما جرى التحقق منه وعلى ماذا\". اقرأه قبل المتابعة.\r\n\r\n3. الأرشفة\r\n- اضغط \"ابدأ الأرشفة\" واختر مكان حفظ الأرشيف، وهو ملف ‎.zip.\r\n- ينسخ التطبيق الوسائط المستخدمة فقط، ويتحقق من كل ملف بعد النسخ إذا كان مفتاح التحقق مفعّلًا.\r\n- لا يعدّل ملف المشروع الأصلي ولا أي ملف وسائط.\r\n\r\n4. الاستعادة\r\n- من صفحة \"استعادة\": اختر الأرشيف، ثم مجلد الاستعادة، ثم \"ابدأ الاستعادة\".\r\n- تُكتب الوسائط داخل مجلد Media.\r\n- في Premiere Pro و After Effects يُكتب المشروع المعاد ربطه في أعلى المجلد، ويُحفظ الأصل دون تعديل في مجلد Original.\r\n- في DaVinci Resolve لا يُعدّل ملف ‎.drp إطلاقًا: يُنسخ كما هو، ثم تفتحه وتوجّه البرنامج إلى مجلد الوسائط باستخدام الملف Media-map.txt.\r\n- إذا وُجد في الوجهة ملف مختلف عن الأرشيف يتوقف التطبيق ويسألك: الاحتفاظ بالنسختين، أو الاستبدال، أو الإلغاء. لا يُستبدل شيء دون قرارك.\r\n\r\n5. الإعدادات: السجل والتقرير التلقائي\r\n- \"تسجيل ما يجري في التطبيق\": يكتب سجلًا على جهازك في المجلد ‎%LOCALAPPDATA%\\ProjectArchiver\\logs.\r\n- \"إرسال تقرير تلقائي\": عند حدوث عطل يُرسل تقريرًا قصيرًا إلى خادم خاص بنا حتى نعرف مكان المشكلة.\r\n- ما يُرسل: إصدار التطبيق، وإصدار ويندوز، والعملية، والمرحلة التي توقف عندها، والأعداد، ونطاق الحجم، وكود الخطأ ورسالته، وآخر أسطر السجل.\r\n- ما لا يُرسل: أسماء ملفاتك، ولا مساراتها، ولا اسم المستخدم، ولا اسم الجهاز، ولا أي وسائط.\r\n- أوقف المفتاح فلا يُرسل شيء إطلاقًا، ويبقى السجل على جهازك.\r\n- كل ما يكتبه التطبيق على جهازك في مجلد واحد: ‎%LOCALAPPDATA%\\ProjectArchiver.\r\n\r\n6. ما لم يُختبر بعد\r\n- لم يُفتح أي مشروع داخل Premiere Pro أو After Effects أو DaVinci Resolve.\r\n- لا ملف ‎.aepx حقيقي، ولا ملف ‎.drp يشير إلى فيديو، ولا مشاريع كبيرة (عدة جيجابايت).\r\n- إذا توقفت العملية، أرسل لنا التقرير التلقائي أو ملف السجل، وسنعرف مكان المشكلة.\r\n\r\n---------------------------------------------------------------------\r\n\r\nBefore you start\r\n- This is a beta. Always work on a copy of your project, never on the original.\r\n- The app needs no installation and no administrator rights.\r\n\r\n1. Unzip and run\r\n- Unzip the file into a folder you can write to, such as the Desktop or Documents, not Program Files.\r\n- Run ProjectArchiver.exe.\r\n- On first run Windows shows a warning because the build is not code-signed: click More info, then Run anyway.\r\n\r\n2. Choosing a project\r\n- On the Archive page, drag the project file onto the box, or click \"Choose project file\".\r\n- Supported formats: .prproj for Premiere Pro, .aep and .aepx for After Effects, .drp for DaVinci Resolve.\r\n- Compression: store (the default), balanced, or smallest. The project file itself is always stored uncompressed so it stays byte for byte, and the space estimate stays on the uncompressed size.\r\n- The app shows how many files are used, unused and missing, the media size, and a line saying what was verified and on what. Read it before you continue.\r\n\r\n3. Archiving\r\n- Click \"Start archiving\" and choose where to save the archive, a .zip file.\r\n- The app copies only the media the project uses, and verifies every file after copying if the verify switch is on.\r\n- It never modifies the original project file or any media file.\r\n\r\n4. Restoring\r\n- On the Restore page: choose the archive, choose the restore folder, then \"Start restoring\".\r\n- Media is written into a Media folder.\r\n- For Premiere Pro and After Effects the relinked project is written at the top of the folder, and the untouched original is kept in the Original folder.\r\n- For DaVinci Resolve the .drp is never modified: it is copied byte for byte, and you open it and point Resolve at the media folder using Media-map.txt.\r\n- If a file at the destination differs from the archive, the app stops and asks: keep both, replace, or cancel. Nothing is replaced without your answer.\r\n\r\n5. Settings: the log and the auto-report\r\n- \"Log what the app is doing\": writes a log on your machine in %LOCALAPPDATA%\\ProjectArchiver\\logs.\r\n- \"Send an automatic report\": when something fails, sends a short report to our own server so we can find the problem.\r\n- What it sends: app version, Windows version, the operation, the stage it reached, counts, a size range, the error code and message, and the last lines of the log.\r\n- What it does not send: your file names, your paths, your user name, your machine name, or any media.\r\n- Switch it off and nothing is sent at all; the log stays on your machine.\r\n- Everything the app writes on your machine lives in one folder: %LOCALAPPDATA%\\ProjectArchiver.\r\n\r\n6. What has not been tested yet\r\n- No project has been opened inside Premiere Pro, After Effects or DaVinci Resolve.\r\n- No real .aepx file, no .drp that references video, and no large (multi-GB) project.\r\n- If an operation fails, send us the automatic report or the log file and we will find where it broke.\r\n\r\n",
+      "platforms": [
+        "windows-x64"
+      ],
+      "downloads": {
+        "windows-x64": {
+          "asset": "projectarchiver-win-x64-0.2.8.zip",
+          "size": 119083552,
+          "sha256": "639357f7841db01ec4ae620410bf6e195bd6dc02093001d1017a0e79dd64b842"
+        }
+      },
+      "publicAsset": "",
+      "publicSize": 0,
+      "publicSha256": "",
+      "notesAr": "- الاستعادة: زر البدء متاح دائمًا. إذا نقص الأرشيف أو مجلد الاستعادة يقول أيّهما ينقص، بدل أن يبقى معطّلًا بلا سبب.\n- الاستعادة: قائمة بأرشيفاتك داخل الصفحة، تُبنى من الأرشيفات التي يتذكرها التطبيق ومن فحص آخر مجلد أرشيف. كل صف يستعيد من مساره هو، فلا تحتاج إلى البحث عن الملف مرة أخرى.\n- الاستعادة: إذا رفض التطبيق الطلب لأن عملية أخرى تعمل، يقول ذلك بوضوح ويعيد الزر، بدل أن يبقى سطر التقدّم عالقًا.\n- الاستعادة: كل ضغطة مرفوضة تُكتب في سجل التطبيق.\n- الأرشفة: عند عدم وجود مقاطع مستخدمة يبقى الزر معطّلًا لكن الصفحة تذكر السبب، وقائمة الملفات الفارغة لم تعد ترسم بطاقة فارغة.\n- الأرشفة: مربع «إبقاء المقاطع المفقودة» كان محددًا ومعطّلًا، فبدا كخيار غير مسموح لك. صار سطرًا يشرح ما يحدث فعلًا: المقاطع المفقودة تُسجَّل في التقرير ولا تُنسخ.\n- شريط التنقّل الجانبي صار له أيقونات حقيقية بدل المربعات الفارغة.\n- منقول من فرع العمل ولم يُنشر قبل الآن: الصفحة وحدها هي المسموح لها بتشغيل التطبيق (رمز يُجدَّد مع كل تشغيل، مع فحص للمضيف والمنشأ)، والتشغيل الذي يفشل يحذف ملفه الجزئي فلا يبقى شيء خلفه.",
+      "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/project-archiver-card.png",
+      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/project-archiver-hero.png",
+      "name": "Project Archiver",
+      "description": "Archive and restore",
+      "category": "Utilities",
+      "categoryAr": "أدوات",
+      "glyph": "\\uE7B8",
+      "dataFolder": "ProjectArchiver",
+      "descriptionAr": "أرشفة المشروع واسترجاعه",
+      "descriptionLongAr": "يأخذ مشروعك مع الملفات التي يستخدمها فقط ويحفظها في أرشيف واحد، وتستعيده وقت ما تريد، دون أن يمسّ المشروع الأصلي.",
+      "beta": true
+    },
+    {
+      "id": "transfer",
+      "version": "1.0.9",
+      "tag": "transfer-v1.0.9",
+      "asset": "transfer-win-x64-1.0.9.zip",
+      "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/transfer-256.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/transfer-1-main.png",
+        "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/transfer-2-failures.png"
+      ],
+      "size": 121074782,
+      "sha256": "bf2b20302c7dccc83ce16e01ec057ae9c50f8e1069e79754de696fce9fcd8d10",
+      "prerelease": false,
+      "published": "2026-12-06T20:47:53.17449Z",
+      "notes": "# Transfer 1.0.9\r\n\r\n## English\r\n\r\n- Version 1.0.8 was never added to the catalog: its release step stopped before it got there. 1.0.9 is the same change, so go straight from 1.0.7.\r\n- A source drive that goes away no longer fails every file one by one. The copy shows a single card for the offline source, waits for the drive to come back (it checks every five seconds, for up to an hour) and carries on from the bytes already copied. Files on other drives keep copying meanwhile.\r\n\r\n## العربية\r\n\r\n- الإصدار 1.0.8 لم يُضف إلى الفهرس قط: توقفت خطوة إصداره قبل الوصول إلى ذلك. الإصدار 1.0.9 يحمل التغيير نفسه، فالانتقال يكون مباشرة من 1.0.7.\r\n- لم يعد انقطاع قرص المصدر يُفشل الملفات واحدًا بعد الآخر. تظهر بطاقة واحدة للمصدر المنقطع، وينتظر النقل عودة القرص (يفحصه كل خمس ثوانٍ وحتى ساعة)، ثم يكمل من البايتات التي نُسخت. أما الملفات على الأقراص الأخرى فيستمر نقلها خلال ذلك.\r\n",
+      "platforms": [
+        "windows-x64"
+      ],
+      "downloads": {
+        "windows-x64": {
+          "asset": "transfer-win-x64-1.0.9.zip",
+          "size": 121074782,
+          "sha256": "bf2b20302c7dccc83ce16e01ec057ae9c50f8e1069e79754de696fce9fcd8d10"
+        }
+      },
+      "publicAsset": "",
+      "publicSize": 0,
+      "publicSha256": "",
+      "notesAr": "- الإصدار 1.0.8 لم يُضف إلى الفهرس قط: توقفت خطوة إصداره قبل الوصول إلى ذلك. الإصدار 1.0.9 يحمل التغيير نفسه، فالانتقال يكون مباشرة من 1.0.7.\n- لم يعد انقطاع قرص المصدر يُفشل الملفات واحدًا بعد الآخر. تظهر بطاقة واحدة للمصدر المنقطع، وينتظر النقل عودة القرص (يفحصه كل خمس ثوانٍ وحتى ساعة)، ثم يكمل من البايتات التي نُسخت. أما الملفات على الأقراص الأخرى فيستمر نقلها خلال ذلك.",
+      "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/transfer-card.png",
+      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/cards/transfer-hero.png",
+      "descriptionAr": "ينسخ، يتحقق، يكمل",
+      "descriptionLongAr": "ينقل ملفاتك ومجلداتك، وإذا توقف النقل يكمل من حيث توقف، ويتأكد أن كل ملف وصل سليمًا، ولا يغيّر الملف الأصلي."
+    },
+    {
+      "id": "video-assets",
+      "version": "0.1.8",
+      "tag": "video-assets-v0.1.8",
+      "asset": "videoassets-win-x64-0.1.8.zip",
+      "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/icons/video-assets-256.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/video-assets-1-scene.png",
+        "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/video-assets-2-empty.png",
+        "https://raw.githubusercontent.com/magdy111/MatboHub/main/assets/screenshots/video-assets-3-notes.png"
+      ],
+      "size": 11978771,
+      "sha256": "e14044c4199dca3a15b6ef2b519a7fbb2b37979666a639cd6bf7ebb0a5a6be5a",
+      "prerelease": false,
+      "published": "2026-12-07T14:19:29.0623133Z",
+      "notes": "# 0.1.8\r\n\r\n## English\r\n- A card now opens big over the page: a picture at its own size with zoom, a clip playing with its transport, the arrows walking the cards of the scene you were looking at, and one button to open the file in its own folder.\r\n\r\n## العربية\r\n- البطاقة تُفتح الآن كبيرة فوق الصفحة: الصورة بحجمها مع التكبير، والمقطع يعمل مع أدواته، والأسهم تنقلك بين بطاقات المشهد الذي كنت تشاهده، وزر واحد يفتح الملف في مجلده.\r\n",
+      "descriptionAr": "لكل مشهد صوره ونصه",
+      "descriptionLongAr": "يفتح مجلد المشروع ويعرض كل مشهد وملفاته بجانب النص والملاحظة، ويحفظ المفضلة، ولا يغيّر شيئًا في مجلدك."
+    }
+  ]
+}

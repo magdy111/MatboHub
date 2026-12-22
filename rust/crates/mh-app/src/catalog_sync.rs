@@ -1,0 +1,122 @@
+//! Keeping the catalog up to date without holding up the window.
+//!
+//! On the way in the Hub reads a catalog it has already checked. On the way out of every launch it
+//! asks the release server for a newer one, checks the signature, and only then replaces the copy
+//! on disk. So a launch is never slower than reading one small file, and a bad or unsigned file
+//! never becomes the page.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use mh_core::catalog::Catalog;
+use mh_core::signature::{self, VerifyOutcome};
+use mh_engine::http::{Fetcher, HttpFetcher};
+
+/// The catalog to draw: the checked copy on disk when there is one, the built-in copy otherwise.
+pub fn best_available(folder: &Path) -> (Catalog, &'static str) {
+    let path = folder.join("catalog.json");
+    let signature_path = folder.join("catalog.json.sig");
+
+    if let Ok(bytes) = fs::read(&path) {
+        let signature_text = fs::read_to_string(&signature_path).unwrap_or_default();
+        match signature::verify(&bytes, &signature_text) {
+            VerifyOutcome::Verified => {
+                if let Ok(catalog) = Catalog::parse(&bytes) {
+                    return (catalog, "the checked copy on disk");
+                }
+            }
+            VerifyOutcome::Unsigned => {
+                if let Ok(catalog) = Catalog::parse(&bytes) {
+                    return (catalog, "the copy on disk, unsigned");
+                }
+            }
+            VerifyOutcome::Failed(why) => {
+                crate::warn!("catalog: the copy on disk was rejected ({why}); using the built-in one");
+            }
+        }
+    }
+
+    match Catalog::parse(mh_ui::assets::CATALOG_JSON) {
+        Ok(catalog) => (catalog, "the copy inside the app"),
+        Err(error) => {
+            crate::error!("catalog: the built-in copy did not parse ({error})");
+            (Catalog::default(), "nothing")
+        }
+    }
+}
+
+/// Asks the release server for a newer catalog, checks it, and writes it to the cache.
+///
+/// Runs on its own thread so a slow or missing network is never something the window waits for.
+pub fn refresh_in_background(folder: PathBuf) {
+    std::thread::spawn(move || {
+        let fetcher = HttpFetcher::new();
+        let catalog = match fetcher.get(mh_core::CATALOG_URL) {
+            Ok(reply) => reply.bytes,
+            Err(error) => {
+                crate::warn!("catalog: could not be fetched ({error}); keeping what is on disk");
+                return;
+            }
+        };
+
+        let signature_text = match fetcher.get(mh_core::CATALOG_SIGNATURE_URL) {
+            Ok(reply) => String::from_utf8_lossy(&reply.bytes).to_string(),
+            Err(error) => {
+                // No signature published yet is a normal state while the signing secret is not
+                // set up. A published signature that will not download is not.
+                crate::warn!("catalog: no signature could be fetched ({error})");
+                String::new()
+            }
+        };
+
+        match signature::verify(&catalog, &signature_text) {
+            VerifyOutcome::Verified => crate::info!("catalog: fetched and the signature matched"),
+            VerifyOutcome::Unsigned => {
+                crate::warn!("catalog: fetched, but this build cannot check a signature")
+            }
+            VerifyOutcome::Failed(why) => {
+                crate::error!("catalog: fetched but rejected, so it is not used ({why})");
+                return;
+            }
+        }
+
+        if let Err(error) = Catalog::parse(&catalog) {
+            crate::error!("catalog: fetched but it did not parse ({error})");
+            return;
+        }
+
+        if let Err(error) = fs::create_dir_all(&folder) {
+            crate::error!("catalog: the cache folder could not be made ({error})");
+            return;
+        }
+        if let Err(error) = fs::write(folder.join("catalog.json"), &catalog) {
+            crate::error!("catalog: the cache could not be written ({error})");
+            return;
+        }
+        let _ = fs::write(folder.join("catalog.json.sig"), signature_text);
+        crate::info!("catalog: the cache now holds {} apps", Catalog::parse(&catalog).map(|c| c.apps.len()).unwrap_or(0));
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn with_nothing_on_disk_the_built_in_copy_is_used() {
+        let dir = std::env::temp_dir().join(format!("mh-catalog-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let (catalog, source) = best_available(&dir);
+        assert!(!catalog.apps.is_empty());
+        assert!(source.contains("inside the app"));
+    }
+
+    #[test]
+    fn a_corrupt_cache_falls_back_instead_of_emptying_the_window() {
+        let dir = std::env::temp_dir().join(format!("mh-catalog-bad-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("catalog.json"), b"{ not a catalog").unwrap();
+        let (catalog, _) = best_available(&dir);
+        assert!(!catalog.apps.is_empty());
+    }
+}

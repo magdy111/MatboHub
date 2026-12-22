@@ -1,0 +1,113 @@
+name: rust-hub
+
+# The Rust Hub is built here and nowhere else. The owner's machine has no Rust toolchain and a
+# limited connection, so every build, every test and every screenshot comes out of these runners.
+
+on:
+  push:
+    branches: ['rust/**']
+    paths: ['rust/**', '.github/workflows/rust-hub.yml']
+  pull_request:
+    paths: ['rust/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  tests:
+    name: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      # The data, the motion, the engine and the platform layer all build and test on a plain
+      # Linux box, which is the point of keeping the window out of them.
+      - name: Test the crates that are not the window
+        working-directory: rust
+        run: cargo test -p mh-core -p mh-engine -p mh-platform
+      - name: The engine without its network transport
+        working-directory: rust
+        run: cargo test -p mh-engine --no-default-features
+
+  build:
+    name: build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            name: windows-x64
+            binary: matbohub.exe
+          # The owner's Mac is an x86_64 Hackintosh, so both Mac architectures have to build.
+          - os: macos-13
+            target: x86_64-apple-darwin
+            name: macos-x64
+            binary: matbohub
+          - os: macos-14
+            target: aarch64-apple-darwin
+            name: macos-arm64
+            binary: matbohub
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          key: ${{ matrix.target }}
+
+      - name: Build the Hub
+        working-directory: rust
+        run: cargo build --release -p mh-app --target ${{ matrix.target }}
+
+      - name: Upload the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: matbohub-${{ matrix.name }}
+          path: rust/target/${{ matrix.target }}/release/${{ matrix.binary }}
+          if-no-files-found: error
+
+      # The window has to be seen, not assumed. On Windows the runner has a desktop session, so the
+      # build is started for real, given a few seconds, photographed, and then closed.
+      - name: Open the window and photograph it
+        if: matrix.name == 'windows-x64'
+        shell: pwsh
+        run: |
+          $exe = "rust\target\${{ matrix.target }}\release\${{ matrix.binary }}"
+          $process = Start-Process -FilePath $exe -ArgumentList '--smoke','25000' -PassThru
+          Start-Sleep -Seconds 8
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $bitmap.Save("$PWD\hub-window.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $graphics.Dispose()
+          $bitmap.Dispose()
+          Write-Host "screenshot written"
+          Get-Process -Id $process.Id -ErrorAction SilentlyContinue | Stop-Process -Force
+          if (Test-Path "$env:LOCALAPPDATA\MatboHub\logs") {
+            Copy-Item -Recurse "$env:LOCALAPPDATA\MatboHub\logs" "$PWD\hub-logs"
+          }
+
+      - name: Keep the screenshot and the log
+        if: matrix.name == 'windows-x64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: matbohub-windows-x64-screenshot
+          path: |
+            hub-window.png
+            hub-logs
+          if-no-files-found: warn

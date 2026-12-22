@@ -1,0 +1,181 @@
+//! The colours, straight out of the approved design's `tokens.css`. The Hub keeps its own copy
+//! of the values rather than reading the stylesheet, because the WebView build will be deleted
+//! once this one is proven, and a design that lives in two places drifts.
+
+/// A colour, kept as plain numbers so this crate needs no graphics library.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Rgba {
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+    pub a: f32,
+}
+
+impl Rgba {
+    pub const fn rgb(hex: u32) -> Rgba {
+        Rgba { r: ((hex >> 16) & 0xFF) as u8, g: ((hex >> 8) & 0xFF) as u8, b: (hex & 0xFF) as u8, a: 1.0 }
+    }
+
+    pub const fn alpha(hex: u32, a: f32) -> Rgba {
+        Rgba { r: ((hex >> 16) & 0xFF) as u8, g: ((hex >> 8) & 0xFF) as u8, b: (hex & 0xFF) as u8, a }
+    }
+
+    /// The same colour at a different opacity, for a hover or a scrim.
+    pub fn with_alpha(self, a: f32) -> Rgba {
+        Rgba { a, ..self }
+    }
+}
+
+/// Which palette the window is drawn in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Palette {
+    #[default]
+    Matbo,
+    Paper,
+    Midnight,
+    Graphite,
+    Amber,
+    Ink,
+}
+
+impl Palette {
+    /// The palette's name as the Themes page writes it.
+    pub fn id(self) -> &'static str {
+        match self {
+            Palette::Matbo => "matbo",
+            Palette::Paper => "paper",
+            Palette::Midnight => "midnight",
+            Palette::Graphite => "graphite",
+            Palette::Amber => "amber",
+            Palette::Ink => "ink",
+        }
+    }
+
+    pub fn is_light(self) -> bool {
+        matches!(self, Palette::Paper)
+    }
+}
+
+/// Every colour the window draws with.
+#[derive(Debug, Clone, Copy)]
+pub struct Tokens {
+    pub content: Rgba,
+    pub card: Rgba,
+    pub text: Rgba,
+    pub text2: Rgba,
+    pub text3: Rgba,
+    pub line: Rgba,
+    pub fill: Rgba,
+    pub fill2: Rgba,
+    pub sel: Rgba,
+    pub glass: Rgba,
+    pub accent: Rgba,
+    pub accent_ink: Rgba,
+    /// The strip under a card's artwork. Black in every palette, on purpose.
+    pub strip: Rgba,
+    /// The four corner colours of the wall behind the window.
+    pub wall: [Rgba; 4],
+}
+
+impl Tokens {
+    pub fn of(palette: Palette) -> Tokens {
+        let mut tokens = match palette {
+            Palette::Paper => Tokens::paper(),
+            _ => Tokens::matbo(),
+        };
+        tokens.accent = match palette {
+            Palette::Matbo | Palette::Paper => tokens.accent,
+            Palette::Midnight => Rgba::rgb(0x5B8CFF),
+            Palette::Graphite => Rgba::rgb(0xA9B0BC),
+            Palette::Amber => Rgba::rgb(0xE0A33E),
+            Palette::Ink => Rgba::rgb(0x38B2A3),
+        };
+        if palette != Palette::Matbo && palette != Palette::Paper {
+            tokens.content = match palette {
+                Palette::Midnight => Rgba::rgb(0x101827),
+                Palette::Graphite => Rgba::rgb(0x232326),
+                Palette::Amber => Rgba::rgb(0x211A12),
+                Palette::Ink => Rgba::rgb(0x0D1416),
+                _ => tokens.content,
+            };
+            tokens.card = match palette {
+                Palette::Midnight => Rgba::rgb(0x18223A),
+                Palette::Graphite => Rgba::rgb(0x2C2C31),
+                Palette::Amber => Rgba::rgb(0x2C2317),
+                Palette::Ink => Rgba::rgb(0x142023),
+                _ => tokens.card,
+            };
+        }
+        tokens
+    }
+
+    fn matbo() -> Tokens {
+        Tokens {
+            content: Rgba::rgb(0x1B1B1E),
+            card: Rgba::rgb(0x242428),
+            text: Rgba::rgb(0xEDEDF0),
+            text2: Rgba::rgb(0x9B9BA3),
+            text3: Rgba::rgb(0x7E7E87),
+            line: Rgba::alpha(0xFFFFFF, 0.09),
+            fill: Rgba::alpha(0xFFFFFF, 0.075),
+            fill2: Rgba::alpha(0xFFFFFF, 0.13),
+            sel: Rgba::alpha(0xFFFFFF, 0.105),
+            glass: Rgba::alpha(0x1E1F24, 0.72),
+            accent: Rgba::rgb(0xD9824E),
+            accent_ink: Rgba::rgb(0x1A1208),
+            strip: Rgba::rgb(0x0E0E10),
+            wall: [Rgba::rgb(0x1D2A52), Rgba::rgb(0x3A1F45), Rgba::rgb(0x0D2F36), Rgba::rgb(0x0B0D14)],
+        }
+    }
+
+    fn paper() -> Tokens {
+        Tokens {
+            content: Rgba::rgb(0xF5F5F7),
+            card: Rgba::rgb(0xFFFFFF),
+            text: Rgba::rgb(0x191A1C),
+            text2: Rgba::rgb(0x6F6F76),
+            text3: Rgba::rgb(0x93939B),
+            line: Rgba::alpha(0x000000, 0.09),
+            fill: Rgba::alpha(0x000000, 0.055),
+            fill2: Rgba::alpha(0x000000, 0.10),
+            sel: Rgba::alpha(0x000000, 0.075),
+            glass: Rgba::alpha(0xFAFAFC, 0.76),
+            accent: Rgba::rgb(0xC8703D),
+            accent_ink: Rgba::rgb(0xFFFFFF),
+            strip: Rgba::rgb(0x0E0E10),
+            wall: [Rgba::rgb(0xCFE0FF), Rgba::rgb(0xFFD9E6), Rgba::rgb(0xD8F2E8), Rgba::rgb(0xEEF2FB)],
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_dark_palette_is_the_approved_one() {
+        let t = Tokens::of(Palette::Matbo);
+        assert_eq!(t.content, Rgba::rgb(0x1B1B1E));
+        assert_eq!(t.card, Rgba::rgb(0x242428));
+        assert_eq!(t.accent, Rgba::rgb(0xD9824E));
+        assert_eq!(t.strip, Rgba::rgb(0x0E0E10));
+    }
+
+    #[test]
+    fn every_palette_has_its_own_accent() {
+        let accents: Vec<Rgba> = [
+            Palette::Matbo,
+            Palette::Paper,
+            Palette::Midnight,
+            Palette::Graphite,
+            Palette::Amber,
+            Palette::Ink,
+        ]
+        .iter()
+        .map(|p| Tokens::of(*p).accent)
+        .collect();
+        assert_eq!(accents.len(), 6);
+        assert!(accents.iter().all(|a| a.a == 1.0));
+        assert_ne!(accents[0], accents[2]);
+    }
+}

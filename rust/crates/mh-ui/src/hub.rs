@@ -1,0 +1,1071 @@
+//! The Hub's window: the rail, the toolbar, the billboard, the cards, and the motion.
+//!
+//! Everything visual is here and nowhere else. The measurements come from `mh_core::layout`, the
+//! timings from `mh_core::motion`, the colours from `mh_core::theme` and the words from
+//! `mh_core::i18n`, so the same numbers describe the page on both platforms and a change to one of
+//! them changes the window instead of drifting away from it.
+
+use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
+use std::time::Duration;
+
+use gpui::prelude::*;
+use gpui::{
+    div, img, linear_color_stop, linear_gradient, px, Animation, AnimationExt, AnyElement, Context,
+    ElementId, FontWeight, Image, ImageFormat, ImageSource, IntoElement, ObjectFit, Render,
+    SharedString, Window,
+};
+
+use mh_core::catalog::{AppEntry, Catalog};
+use mh_core::i18n::{Lang, Strings};
+use mh_core::layout::Metrics;
+use mh_core::motion;
+use mh_core::platform::Platform;
+use mh_core::theme::{Palette, Tokens};
+
+use crate::assets;
+use crate::color::to_gpui;
+use crate::fonts;
+
+/// What a card's single button offers to do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    Install,
+    Update,
+    Open,
+}
+
+/// Something the window has asked the rest of the app to do. The view collects them; the app
+/// drains them and acts. The window never touches the disk or the network itself.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HubEvent {
+    Install(String),
+    Open(String),
+    Navigate(&'static str),
+    CheckForUpdates,
+    UpdateAll,
+    Language(Lang),
+}
+
+/// The Hub's one window.
+pub struct Hub {
+    catalog: Catalog,
+    platform: Option<Platform>,
+    /// Installed apps and the versions on this machine, from the engine's registry.
+    installed: BTreeMap<String, String>,
+    lang: Lang,
+    strings: Strings,
+    palette: Palette,
+    /// Which app the billboard is showing.
+    hero: usize,
+    /// Pictures, decoded once and kept, keyed `"<app id>:card"`, `":hero"`, `":icon"`.
+    images: HashMap<String, Arc<Image>>,
+    /// True until the catalog has been read: the page draws skeletons at the real card size.
+    loading: bool,
+    /// Everything the window has asked for since the app last looked.
+    events: Vec<HubEvent>,
+    /// Where the app wants to hear about those requests as they happen.
+    handler: Option<Arc<dyn Fn(HubEvent)>>,
+}
+
+impl Hub {
+    pub fn new(_cx: &mut Context<Self>) -> Hub {
+        let mut hub = Hub {
+            catalog: Catalog::default(),
+            platform: Platform::current(),
+            installed: BTreeMap::new(),
+            lang: Lang::default(),
+            strings: Strings::load(Lang::default()),
+            palette: Palette::default(),
+            hero: 0,
+            images: HashMap::new(),
+            loading: true,
+            events: Vec::new(),
+            handler: None,
+        };
+        hub.load_built_in_catalog();
+        hub.prepare_images();
+        hub
+    }
+
+    /// The catalog that ships inside the app, so the first frame is a real page.
+    pub fn load_built_in_catalog(&mut self) {
+        match Catalog::parse(assets::CATALOG_JSON) {
+            Ok(catalog) => {
+                self.catalog = catalog;
+            }
+            Err(error) => {
+                // A build whose own catalog will not parse is a build problem, not the user's:
+                // the window says there are no apps and offers a check.
+                self.catalog = Catalog::default();
+                self.events.push(HubEvent::Navigate("catalog-parse-failed"));
+                let _ = error;
+            }
+        }
+        self.loading = false;
+    }
+
+    /// A newer catalog, already checked by the app.
+    pub fn set_catalog(&mut self, catalog: Catalog) {
+        self.catalog = catalog;
+        self.loading = false;
+        self.prepare_images();
+    }
+
+    pub fn set_installed(&mut self, installed: BTreeMap<String, String>) {
+        self.installed = installed;
+    }
+
+    pub fn set_language(&mut self, lang: Lang) {
+        self.lang = lang;
+        self.strings = Strings::load(lang);
+    }
+
+    pub fn set_palette(&mut self, palette: Palette) {
+        self.palette = palette;
+    }
+
+    /// Hands the view somewhere to send what it was asked to do. The view never acts on it.
+    pub fn with_handler(mut self, handler: Arc<dyn Fn(HubEvent)>) -> Hub {
+        self.handler = Some(handler);
+        self
+    }
+
+    /// Notes something the window was asked to do, for the app and for the log.
+    fn emit(&mut self, event: HubEvent) {
+        if let Some(handler) = &self.handler {
+            handler(event.clone());
+        }
+        self.events.push(event);
+    }
+
+    pub fn language(&self) -> Lang {
+        self.lang
+    }
+
+    pub fn palette(&self) -> Palette {
+        self.palette
+    }
+
+    pub fn catalog(&self) -> &Catalog {
+        &self.catalog
+    }
+
+    /// Takes everything the window asked for since the last call.
+    pub fn drain_events(&mut self) -> Vec<HubEvent> {
+        std::mem::take(&mut self.events)
+    }
+
+    /// Decodes the built-in art for every app in the catalog. Done once, not per frame.
+    fn prepare_images(&mut self) {
+        for app in &self.catalog.apps {
+            for (kind, bytes) in [
+                ("card", assets::card_art(&app.id)),
+                ("hero", assets::hero_art(&app.id)),
+                ("icon", assets::icon(&app.id)),
+            ] {
+                let Some(bytes) = bytes else { continue };
+                let key = format!("{}:{kind}", app.id);
+                if self.images.contains_key(&key) {
+                    continue;
+                }
+                let image = Image::from_bytes(ImageFormat::Png, bytes.to_vec());
+                self.images.insert(key, Arc::new(image));
+            }
+        }
+    }
+
+    fn image(&self, app_id: &str, kind: &str) -> Option<Arc<Image>> {
+        self.images.get(&format!("{app_id}:{kind}")).cloned()
+    }
+
+    fn installed_version(&self, app: &AppEntry) -> Option<&str> {
+        self.installed.get(&app.id).map(String::as_str)
+    }
+
+    fn has_update(&self, app: &AppEntry) -> bool {
+        match self.installed_version(app) {
+            Some(version) => app.has_update(version, self.platform),
+            None => false,
+        }
+    }
+
+    fn action_for(&self, app: &AppEntry) -> Action {
+        match self.installed_version(app) {
+            None => Action::Install,
+            Some(_) if self.has_update(app) => Action::Update,
+            Some(_) => Action::Open,
+        }
+    }
+
+    /// The billboard's list: apps with an update first, because that is the one thing the top of
+    /// the page is for, then everything else.
+    fn hero_list(&self, apps: &[AppEntry]) -> Vec<AppEntry> {
+        let mut ordered: Vec<AppEntry> = apps.iter().filter(|a| self.has_update(a)).cloned().collect();
+        if ordered.is_empty() {
+            return apps.to_vec();
+        }
+        for app in apps {
+            if !self.has_update(app) {
+                ordered.push(app.clone());
+            }
+        }
+        ordered
+    }
+}
+
+impl Render for Hub {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let tokens = Tokens::of(self.palette);
+        let metrics = Metrics::default();
+        let width = f32::from(window.viewport_size().width);
+        let card_width = metrics.card_width(width);
+        let family = fonts::family(self.lang);
+
+        let apps: Vec<AppEntry> = self
+            .catalog
+            .visible(self.platform)
+            .into_iter()
+            .cloned()
+            .collect();
+
+        let toolbar = self.toolbar(&tokens, family, cx);
+        let page = self.page(&apps, &tokens, family, &metrics, card_width, cx);
+        let rail = self.rail(&tokens, family, cx);
+
+        let content = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w(px(0.0))
+            .overflow_hidden()
+            .child(toolbar)
+            .child(page);
+
+        // Arabic reads right to left, so the rail changes sides and the page mirrors with it.
+        let mut root = div()
+            .flex()
+            .size_full()
+            .bg(to_gpui(tokens.content))
+            .font_family(family)
+            .text_color(to_gpui(tokens.text));
+        if self.lang.is_rtl() {
+            root = root.child(content).child(rail);
+        } else {
+            root = root.child(rail).child(content);
+        }
+        root
+    }
+}
+
+impl Hub {
+    // ---- the rail down the side -------------------------------------------------------------
+
+    fn rail(&self, tokens: &Tokens, family: &str, cx: &mut Context<Self>) -> AnyElement {
+        let metrics = Metrics::default();
+        let updates = self
+            .catalog
+            .visible(self.platform)
+            .into_iter()
+            .filter(|app| self.has_update(app))
+            .count();
+
+        let mut nav = div().flex().flex_col().gap(px(1.0));
+        for (key, active, badge) in [
+            ("home", true, None),
+            ("apps", false, if updates > 0 { Some(updates) } else { None }),
+            ("themes", false, None),
+            ("settings", false, None),
+        ] {
+            let label = match key {
+                "home" => self.strings.get("nav_home").to_string(),
+                "apps" => self.strings.get("nav_apps").to_string(),
+                "themes" => self.strings.get("nav_themes").to_string(),
+                _ => self.strings.get("nav_settings").to_string(),
+            };
+            let id: &'static str = match key {
+                "home" => "nav-home",
+                "apps" => "nav-apps",
+                "themes" => "nav-themes",
+                _ => "nav-settings",
+            };
+            let mut row = div()
+                .id(id)
+                .h(px(29.0))
+                .px(px(9.0))
+                .rounded(px(7.0))
+                .flex()
+                .items_center()
+                .gap(px(9.0))
+                .text_size(px(13.0))
+                .cursor_pointer()
+                .text_color(to_gpui(if active { tokens.text } else { tokens.text2 }))
+                .hover(|style| style.bg(to_gpui(tokens.fill)))
+                .on_click(cx.listener(move |this, _event, _window, cx| {
+                    this.emit(HubEvent::Navigate(id));
+                    cx.notify();
+                }))
+                .child(label);
+            if active {
+                row = row.bg(to_gpui(tokens.sel)).font_weight(FontWeight::SEMIBOLD);
+            }
+            if let Some(count) = badge {
+                row = row.child(
+                    div()
+                        .h(px(17.0))
+                        .px(px(5.0))
+                        .rounded(px(9.0))
+                        .bg(to_gpui(tokens.accent))
+                        .text_color(to_gpui(tokens.accent_ink))
+                        .text_size(px(10.5))
+                        .font_weight(FontWeight::BOLD)
+                        .flex()
+                        .items_center()
+                        .child(count.to_string()),
+                );
+            }
+            nav = nav.child(row);
+        }
+
+        let other = self.lang.other();
+        let switch = div()
+            .id("language")
+            .h(px(29.0))
+            .px(px(9.0))
+            .rounded(px(7.0))
+            .flex()
+            .items_center()
+            .text_size(px(12.5))
+            .text_color(to_gpui(tokens.text2))
+            .cursor_pointer()
+            .hover(|style| style.bg(to_gpui(tokens.fill)))
+            .on_click(cx.listener(move |this, _event, _window, cx| {
+                this.emit(HubEvent::Language(other));
+                cx.notify();
+            }))
+            .child(self.lang.other_label());
+
+        div()
+            .w(px(metrics.sidebar_w))
+            .h_full()
+            .flex()
+            .flex_col()
+            .pt(px(20.0))
+            .pb(px(12.0))
+            .px(px(10.0))
+            .child(
+                div()
+                    .px(px(9.0))
+                    .pb(px(14.0))
+                    .text_size(px(12.5))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(to_gpui(tokens.text2))
+                    .font_family(family)
+                    .child(mh_core::APP_NAME),
+            )
+            .child(nav)
+            .child(div().flex_1())
+            .child(div().h(px(1.0)).mx(px(9.0)).bg(to_gpui(tokens.line)))
+            .child(switch)
+            .into_any_element()
+    }
+
+    // ---- the bar across the top ------------------------------------------------------------
+
+    fn toolbar(&self, tokens: &Tokens, family: &str, cx: &mut Context<Self>) -> AnyElement {
+        let metrics = Metrics::default();
+        let search = div()
+            .w(px(300.0))
+            .h(px(28.0))
+            .px(px(9.0))
+            .rounded(px(8.0))
+            .bg(to_gpui(tokens.fill))
+            .flex()
+            .items_center()
+            .text_size(px(12.5))
+            .text_color(to_gpui(tokens.text3))
+            .child(self.strings.get("search").to_string());
+
+        let check = div()
+            .id("check")
+            .h(px(28.0))
+            .px(px(12.0))
+            .rounded(px(8.0))
+            .flex()
+            .items_center()
+            .text_size(px(12.5))
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(to_gpui(tokens.text))
+            .bg(to_gpui(tokens.fill))
+            .cursor_pointer()
+            .hover(|style| style.opacity(0.9))
+            .on_click(cx.listener(|this, _event, _window, cx| {
+                this.emit(HubEvent::CheckForUpdates);
+                cx.notify();
+            }))
+            .child(self.strings.get("check_again").to_string());
+
+        div()
+            .h(px(metrics.toolbar_h))
+            .px(px(16.0))
+            .flex()
+            .items_center()
+            .justify_between()
+            .child(
+                div()
+                    .text_size(px(12.5))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(to_gpui(tokens.text2))
+                    .font_family(family)
+                    .child(mh_core::APP_NAME),
+            )
+            .child(search)
+            .child(check)
+            .into_any_element()
+    }
+
+    // ---- the page --------------------------------------------------------------------------
+
+    fn page(
+        &self,
+        apps: &[AppEntry],
+        tokens: &Tokens,
+        family: &str,
+        metrics: &Metrics,
+        card_width: f32,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let mut blocks: Vec<AnyElement> = Vec::new();
+        let mut index = 0usize;
+
+        if self.loading {
+            blocks.push(self.skeleton_grid(tokens, metrics, card_width));
+        } else if apps.is_empty() {
+            blocks.push(self.empty_state(tokens, family, cx));
+        } else {
+            blocks.push(self.billboard(apps, tokens, family, cx));
+
+            let mut updates = Vec::new();
+            let mut installed = Vec::new();
+            let mut available = Vec::new();
+            for app in apps {
+                match (self.installed_version(app), self.has_update(app)) {
+                    (Some(_), true) => updates.push(app.clone()),
+                    (Some(_), false) => installed.push(app.clone()),
+                    (None, _) => available.push(app.clone()),
+                }
+            }
+
+            for (key, list) in [
+                ("sec_updates", updates),
+                ("sec_installed", installed),
+                ("sec_available", available),
+            ] {
+                if list.is_empty() {
+                    continue;
+                }
+                blocks.push(self.section_head(key, list.len(), tokens, family, cx));
+                blocks.push(self.grid(&list, &mut index, tokens, family, metrics, card_width, cx));
+            }
+        }
+
+        div()
+            .id("page")
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h(px(0.0))
+            .overflow_y_scroll()
+            .px(px(metrics.page_pad_x))
+            .pt(px(6.0))
+            .pb(px(22.0))
+            .children(blocks)
+            .into_any_element()
+    }
+
+    fn section_head(
+        &self,
+        key: &str,
+        count: usize,
+        tokens: &Tokens,
+        family: &str,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let words = self.strings.get("apps_word").to_string();
+        let mut tools = div().flex().items_center().gap(px(8.0));
+        if key == "sec_updates" {
+            tools = tools.child(
+                div()
+                    .id("update-all")
+                    .h(px(28.0))
+                    .px(px(12.0))
+                    .rounded(px(8.0))
+                    .flex()
+                    .items_center()
+                    .text_size(px(12.5))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .bg(to_gpui(tokens.accent))
+                    .text_color(to_gpui(tokens.accent_ink))
+                    .cursor_pointer()
+                    .hover(|style| style.opacity(0.9))
+                    .on_click(cx.listener(|this, _event, _window, cx| {
+                        this.emit(HubEvent::UpdateAll);
+                        cx.notify();
+                    }))
+                    .child(self.strings.get("update_all").to_string()),
+            );
+        }
+
+        div()
+            .mt(px(24.0))
+            .mb(px(12.0))
+            .flex()
+            .items_center()
+            .gap(px(9.0))
+            .child(
+                div()
+                    .text_size(px(16.0))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_family(family)
+                    .child(self.strings.get(key).to_string()),
+            )
+            .child(
+                div()
+                    .text_size(px(12.0))
+                    .text_color(to_gpui(tokens.text3))
+                    .child(format!("{count} {words}")),
+            )
+            .child(div().flex_1())
+            .child(tools)
+            .into_any_element()
+    }
+
+    fn grid(
+        &self,
+        apps: &[AppEntry],
+        index: &mut usize,
+        tokens: &Tokens,
+        family: &str,
+        metrics: &Metrics,
+        card_width: f32,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let mut cards: Vec<AnyElement> = Vec::new();
+        for app in apps {
+            cards.push(self.card(app, *index, card_width, tokens, family, metrics, cx));
+            *index += 1;
+        }
+        div()
+            .flex()
+            .flex_wrap()
+            .gap(px(metrics.gap))
+            .children(cards)
+            .into_any_element()
+    }
+
+    fn card(
+        &self,
+        app: &AppEntry,
+        index: usize,
+        width: f32,
+        tokens: &Tokens,
+        family: &str,
+        metrics: &Metrics,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let action = self.action_for(app);
+        let label = match action {
+            Action::Install => self.strings.get("install").to_string(),
+            Action::Update => self.strings.get("update").to_string(),
+            Action::Open => self.strings.get("open").to_string(),
+        };
+        let version = app.version_for(self.platform).to_string();
+        let line = match (self.installed_version(app), action) {
+            (Some(installed), Action::Update) => format!("{installed} → {version}"),
+            (Some(_), _) => format!("{version} · {}", self.strings.get("uptodate")),
+            (None, _) => format!("{version} · {}", self.strings.get("not_installed")),
+        };
+
+        let mut holder = div()
+            .relative()
+            .w_full()
+            .h(px(metrics.card_art_h))
+            .overflow_hidden();
+        match self.image(&app.id, "card") {
+            Some(image) => {
+                holder = holder.child(
+                    img(ImageSource::Image(image))
+                        .w_full()
+                        .h(px(metrics.card_art_h))
+                        .object_fit(ObjectFit::Cover),
+                );
+            }
+            None => {
+                let initial: SharedString = app
+                    .title()
+                    .chars()
+                    .next()
+                    .map(|c| c.to_uppercase().collect::<String>())
+                    .unwrap_or_default()
+                    .into();
+                holder = holder
+                    .bg(to_gpui(tokens.accent.with_alpha(0.16)))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        div()
+                            .text_size(px(30.0))
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(to_gpui(tokens.accent))
+                            .child(initial),
+                    );
+            }
+        }
+        // The design's veil: the foot of the artwork darkens so the strip reads as part of it.
+        let art = holder.child(
+            div()
+                .absolute()
+                .top(px(0.0))
+                .left(px(0.0))
+                .right(px(0.0))
+                .bottom(px(0.0))
+                .bg(linear_gradient(
+                    180.0,
+                    linear_color_stop(to_gpui(tokens.strip.with_alpha(0.0)), 55.0),
+                    linear_color_stop(gpui::rgba(0x00000059), 100.0),
+                )),
+        );
+
+        let icon = match self.image(&app.id, "icon") {
+            Some(image) => img(ImageSource::Image(image))
+                .w(px(24.0))
+                .h(px(24.0))
+                .rounded(px(6.0))
+                .into_any_element(),
+            None => div()
+                .w(px(24.0))
+                .h(px(24.0))
+                .rounded(px(6.0))
+                .bg(to_gpui(tokens.accent.with_alpha(0.3)))
+                .into_any_element(),
+        };
+
+        let app_id = app.id.clone();
+        let pill = div()
+            .id(ElementId::Name(format!("pill-{}", app.id).into()))
+            .h(px(24.0))
+            .px(px(10.0))
+            .rounded(px(7.0))
+            .flex()
+            .items_center()
+            .text_size(px(11.5))
+            .font_weight(FontWeight::SEMIBOLD)
+            .cursor_pointer()
+            .hover(|style| style.opacity(0.88))
+            .bg(match action {
+                Action::Open => gpui::rgba(0xFFFFFF24),
+                _ => to_gpui(tokens.accent),
+            })
+            .text_color(match action {
+                Action::Open => gpui::rgba(0xFFFFFFFF),
+                _ => to_gpui(tokens.accent_ink),
+            })
+            .on_click(cx.listener(move |this, _event, _window, cx| {
+                this.emit(match action {
+                    Action::Open => HubEvent::Open(app_id.clone()),
+                    _ => HubEvent::Install(app_id.clone()),
+                });
+                cx.notify();
+            }))
+            .child(label);
+
+        let strip = div()
+            .w_full()
+            .h(px(metrics.card_strip_h))
+            .bg(to_gpui(tokens.strip))
+            .flex()
+            .items_center()
+            .gap(px(10.0))
+            .px(px(12.0))
+            .child(icon)
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .child(
+                        div()
+                            .text_size(px(13.0))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(gpui::rgba(0xFFFFFFFF))
+                            .child(app.title().to_string()),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(11.0))
+                            .text_color(gpui::rgba(0xFFFFFF85))
+                            .child(line),
+                    ),
+            )
+            .child(pill);
+
+        // The reveal: 200ms on the approved curve, each card 20ms after the one before it.
+        let total = motion::REVEAL_MS + motion::STAGGER_MS * index as u64;
+        let delay = motion::stagger(index);
+        let length = Duration::from_millis(motion::REVEAL_MS);
+
+        div()
+            .id(ElementId::Name(format!("card-{}", app.id).into()))
+            .w(px(width))
+            .h(px(metrics.card_height()))
+            .rounded(px(metrics.radius_card))
+            .overflow_hidden()
+            .flex()
+            .flex_col()
+            .bg(to_gpui(tokens.card))
+            .cursor_pointer()
+            .font_family(family)
+            .focusable()
+            .tab_stop(true)
+            .focus_visible(|style| style.border_2().border_color(to_gpui(tokens.accent)))
+            .hover(|style| style.bg(to_gpui(tokens.card.with_alpha(0.94))))
+            .child(art)
+            .child(strip)
+            .with_animation(
+                ElementId::Name(format!("card-in-{}", app.id).into()),
+                Animation::new(Duration::from_millis(total)),
+                move |element, t| {
+                    let elapsed = Duration::from_secs_f32(t * (total as f32 / 1000.0));
+                    let progress = motion::progress(elapsed, delay, length);
+                    element.opacity(progress).mt(px(14.0 * (1.0 - progress)))
+                },
+            )
+            .into_any_element()
+    }
+
+    // ---- the billboard ---------------------------------------------------------------------
+
+    fn billboard(
+        &self,
+        apps: &[AppEntry],
+        tokens: &Tokens,
+        family: &str,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let metrics = Metrics::default();
+        let list = self.hero_list(apps);
+        if list.is_empty() {
+            return div().into_any_element();
+        }
+        let index = self.hero % list.len();
+        let app = list[index].clone();
+        let action = self.action_for(&app);
+        let label = match action {
+            Action::Install => self.strings.get("install").to_string(),
+            Action::Update => self.strings.get("update").to_string(),
+            Action::Open => self.strings.get("open").to_string(),
+        };
+        let version = app.version_for(self.platform).to_string();
+        let more_id = app.id.clone();
+        let cta_id = app.id.clone();
+
+        let art = match self.image(&app.id, "hero") {
+            Some(image) => img(ImageSource::Image(image))
+                .absolute()
+                .top(px(0.0))
+                .left(px(0.0))
+                .w_full()
+                .h(px(metrics.hero_h))
+                .object_fit(ObjectFit::Cover)
+                .into_any_element(),
+            None => div()
+                .absolute()
+                .top(px(0.0))
+                .left(px(0.0))
+                .w_full()
+                .h(px(metrics.hero_h))
+                .bg(to_gpui(tokens.card))
+                .into_any_element(),
+        };
+
+        // The scrim the design draws from the left, so the words sit on their own darkness.
+        let scrim = div()
+            .absolute()
+            .top(px(0.0))
+            .left(px(0.0))
+            .right(px(0.0))
+            .bottom(px(0.0))
+            .bg(linear_gradient(
+                90.0,
+                linear_color_stop(gpui::rgba(0x04060AD1), 0.0),
+                linear_color_stop(gpui::rgba(0x04060A00), 82.0),
+            ));
+
+        let mut dots = div()
+            .absolute()
+            .bottom(px(11.0))
+            .left(px(0.0))
+            .right(px(0.0))
+            .flex()
+            .items_center()
+            .justify_center()
+            .gap(px(7.0));
+        for (i, entry) in list.iter().enumerate() {
+            let on = i == index;
+            let mut dot = div()
+                .id(ElementId::Name(format!("dot-{i}").into()))
+                .h(px(if on { 18.0 } else { 6.0 }))
+                .rounded(px(9.0))
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_size(px(10.5))
+                .font_weight(FontWeight::SEMIBOLD)
+                .cursor_pointer()
+                .bg(if on { gpui::rgba(0xFFFFFF33) } else { gpui::rgba(0xFFFFFF61) })
+                .text_color(gpui::rgba(0xFFFFFFFF))
+                .on_click(cx.listener(move |this, _event, _window, cx| {
+                    this.hero = i;
+                    cx.notify();
+                }));
+            dot = if on {
+                dot.px(px(9.0)).child(entry.title().to_string())
+            } else {
+                dot.w(px(6.0))
+            };
+            dots = dots.child(dot);
+        }
+
+        let body = div()
+            .absolute()
+            .left(px(58.0))
+            .bottom(px(22.0))
+            .w(px(400.0))
+            .flex()
+            .flex_col()
+            .text_color(gpui::rgba(0xFFFFFFFF))
+            .font_family(family)
+            .child(
+                div()
+                    .text_size(px(10.5))
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(gpui::rgba(0xFFFFFFB8))
+                    .child(self.strings.get("eyebrow").to_string()),
+            )
+            .child(
+                div()
+                    .mt(px(7.0))
+                    .text_size(px(26.0))
+                    .font_weight(FontWeight::BOLD)
+                    .child(format!("{} {}", app.title(), version)),
+            )
+            .child(
+                div()
+                    .mt(px(7.0))
+                    .text_size(px(12.5))
+                    .text_color(gpui::rgba(0xFFFFFFCC))
+                    .child(app.subtitle(self.lang).to_string()),
+            )
+            .child(
+                div()
+                    .mt(px(14.0))
+                    .flex()
+                    .gap(px(8.0))
+                    .child(
+                        div()
+                            .id(ElementId::Name(format!("hero-cta-{}", app.id).into()))
+                            .h(px(28.0))
+                            .px(px(12.0))
+                            .rounded(px(8.0))
+                            .flex()
+                            .items_center()
+                            .text_size(px(12.5))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .bg(to_gpui(tokens.accent))
+                            .text_color(to_gpui(tokens.accent_ink))
+                            .cursor_pointer()
+                            .hover(|style| style.opacity(0.9))
+                            .on_click(cx.listener(move |this, _event, _window, cx| {
+                                this.emit(match action {
+                                    Action::Open => HubEvent::Open(cta_id.clone()),
+                                    _ => HubEvent::Install(cta_id.clone()),
+                                });
+                                cx.notify();
+                            }))
+                            .child(label),
+                    )
+                    .child(
+                        div()
+                            .id(ElementId::Name(format!("hero-more-{}", app.id).into()))
+                            .h(px(28.0))
+                            .px(px(12.0))
+                            .rounded(px(8.0))
+                            .flex()
+                            .items_center()
+                            .text_size(px(12.5))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .bg(gpui::rgba(0xFFFFFF33))
+                            .text_color(gpui::rgba(0xFFFFFFFF))
+                            .cursor_pointer()
+                            .hover(|style| style.opacity(0.9))
+                            .on_click(cx.listener(move |this, _event, _window, cx| {
+                                this.emit(HubEvent::Open(more_id.clone()));
+                                cx.notify();
+                            }))
+                            .child(self.strings.get("hero_cta2").to_string()),
+                    ),
+            );
+
+        let arrow = |forward: bool, cx: &mut Context<Self>| -> AnyElement {
+            let mut button = div()
+                .id(if forward { "hero-next" } else { "hero-prev" })
+                .absolute()
+                .top(px(metrics.hero_h / 2.0 - 15.0))
+                .w(px(30.0))
+                .h(px(30.0))
+                .rounded(px(15.0))
+                .flex()
+                .items_center()
+                .justify_center()
+                .bg(gpui::rgba(0xFFFFFF29))
+                .text_color(gpui::rgba(0xFFFFFFFF))
+                .text_size(px(15.0))
+                .cursor_pointer()
+                .hover(|style| style.bg(gpui::rgba(0xFFFFFF40)))
+                .child(if forward { "›" } else { "‹" })
+                .on_click(cx.listener(move |this, _event, _window, cx| {
+                    let count = this.catalog.apps.len().max(1);
+                    this.hero = if forward {
+                        (this.hero + 1) % count
+                    } else {
+                        (this.hero + count - 1) % count
+                    };
+                    cx.notify();
+                }));
+            button = if forward {
+                button.right(px(12.0))
+            } else {
+                button.left(px(12.0))
+            };
+            button.into_any_element()
+        };
+
+        div()
+            .relative()
+            .w_full()
+            .h(px(metrics.hero_h))
+            .rounded(px(metrics.radius_hero))
+            .overflow_hidden()
+            .bg(gpui::rgba(0x0B0B0CFF))
+            .child(art)
+            .child(scrim)
+            .child(body)
+            .child(arrow(false, cx))
+            .child(arrow(true, cx))
+            .child(dots)
+            .with_animation(
+                ElementId::Name("billboard-in".into()),
+                Animation::new(Duration::from_millis(motion::HERO_MS)),
+                move |element, t| element.opacity(motion::approved(t)),
+            )
+            .into_any_element()
+    }
+
+    // ---- the states with nothing to show yet -----------------------------------------------
+
+    /// The page before the catalog has been read: the same cards in the same places, breathing,
+    /// so nothing jumps when the real ones arrive.
+    fn skeleton_grid(&self, tokens: &Tokens, metrics: &Metrics, card_width: f32) -> AnyElement {
+        let mut cards: Vec<AnyElement> = Vec::new();
+        for i in 0..8usize {
+            let total = motion::REVEAL_MS + motion::STAGGER_MS * i as u64;
+            let delay = motion::stagger(i);
+            let length = Duration::from_millis(motion::REVEAL_MS);
+            cards.push(
+                div()
+                    .w(px(card_width))
+                    .h(px(metrics.card_height()))
+                    .rounded(px(metrics.radius_card))
+                    .bg(to_gpui(tokens.card))
+                    .flex()
+                    .flex_col()
+                    .child(
+                        div()
+                            .w_full()
+                            .h(px(metrics.card_art_h))
+                            .bg(to_gpui(tokens.fill)),
+                    )
+                    .child(
+                        div()
+                            .w_full()
+                            .h(px(metrics.card_strip_h))
+                            .bg(to_gpui(tokens.strip)),
+                    )
+                    .with_animation(
+                        ElementId::Name(format!("skeleton-{i}").into()),
+                        Animation::new(Duration::from_millis(total)),
+                        move |element, t| {
+                            let elapsed = Duration::from_secs_f32(t * (total as f32 / 1000.0));
+                            element.opacity(motion::progress(elapsed, delay, length))
+                        },
+                    )
+                    .into_any_element(),
+            );
+        }
+        div()
+            .mt(px(24.0))
+            .flex()
+            .flex_wrap()
+            .gap(px(metrics.gap))
+            .children(cards)
+            .into_any_element()
+    }
+
+    fn empty_state(&self, tokens: &Tokens, family: &str, cx: &mut Context<Self>) -> AnyElement {
+        div()
+            .mt(px(24.0))
+            .p(px(26.0))
+            .rounded(px(14.0))
+            .bg(to_gpui(tokens.fill))
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(px(6.0))
+            .font_family(family)
+            .child(
+                div()
+                    .text_size(px(15.0))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(self.strings.get("empty_no_apps").to_string()),
+            )
+            .child(
+                div()
+                    .text_size(px(12.5))
+                    .text_color(to_gpui(tokens.text3))
+                    .child(self.strings.get("empty_no_apps_body").to_string()),
+            )
+            .child(
+                div()
+                    .id("check-empty")
+                    .mt(px(10.0))
+                    .h(px(28.0))
+                    .px(px(12.0))
+                    .rounded(px(8.0))
+                    .flex()
+                    .items_center()
+                    .text_size(px(12.5))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .bg(to_gpui(tokens.accent))
+                    .text_color(to_gpui(tokens.accent_ink))
+                    .cursor_pointer()
+                    .on_click(cx.listener(|this, _event, _window, cx| {
+                        this.emit(HubEvent::CheckForUpdates);
+                        cx.notify();
+                    }))
+                    .child(self.strings.get("check_again").to_string()),
+            )
+            .into_any_element()
+    }
+}

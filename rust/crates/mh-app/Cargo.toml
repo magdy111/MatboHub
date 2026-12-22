@@ -1,0 +1,21 @@
+[package]
+name = "mh-app"
+description = "The MatboHub binary: logging, the crash record, and the window."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "matbohub"
+path = "src/main.rs"
+
+[dependencies]
+gpui = "0.3.0"
+gpui_platform = "0.3.0"
+mh-core = { path = "../mh-core" }
+mh-engine = { path = "../mh-engine" }
+mh-platform = { path = "../mh-platform" }
+mh-ui = { path = "../mh-ui" }
+serde.workspace = true
+serde_json.workspace = true

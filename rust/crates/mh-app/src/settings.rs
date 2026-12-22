@@ -1,0 +1,89 @@
+//! The handful of choices the Hub remembers between runs. Small on purpose: everything else the
+//! window shows comes from the catalog or from the machine.
+
+use std::fs;
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+
+use mh_core::i18n::Lang;
+use mh_core::theme::Palette;
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Settings {
+    /// `en` or `ar`.
+    pub language: String,
+    /// One of the palette ids.
+    pub palette: String,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings { language: "en".to_string(), palette: "matbo".to_string() }
+    }
+}
+
+impl Settings {
+    pub fn load(path: &Path) -> Settings {
+        fs::read(path)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn save(&self, path: &Path) -> std::io::Result<()> {
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let bytes = serde_json::to_vec_pretty(self).map_err(std::io::Error::other)?;
+        let temporary = path.with_extension("json.tmp");
+        fs::write(&temporary, &bytes)?;
+        fs::rename(&temporary, path)
+    }
+
+    pub fn lang(&self) -> Lang {
+        Lang::parse(&self.language).unwrap_or_default()
+    }
+
+    pub fn palette(&self) -> Palette {
+        match self.palette.as_str() {
+            "paper" => Palette::Paper,
+            "midnight" => Palette::Midnight,
+            "graphite" => Palette::Graphite,
+            "amber" => Palette::Amber,
+            "ink" => Palette::Ink,
+            _ => Palette::Matbo,
+        }
+    }
+
+    pub fn set_lang(&mut self, lang: Lang) {
+        self.language = lang.code().to_string();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_fresh_install_speaks_english_in_the_dark_palette() {
+        let settings = Settings::default();
+        assert_eq!(settings.lang(), Lang::En);
+        assert_eq!(settings.palette(), Palette::Matbo);
+    }
+
+    #[test]
+    fn a_choice_survives_a_restart() {
+        let dir = std::env::temp_dir().join(format!("mh-settings-{}", std::process::id()));
+        let path = dir.join("settings.json");
+        let mut settings = Settings::default();
+        settings.set_lang(Lang::Ar);
+        settings.palette = "ink".to_string();
+        settings.save(&path).unwrap();
+
+        let read = Settings::load(&path);
+        assert_eq!(read.lang(), Lang::Ar);
+        assert_eq!(read.palette(), Palette::Ink);
+    }
+}
