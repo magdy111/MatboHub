@@ -121,6 +121,24 @@ fn main() {
     let installs = installs::Installs::new(locations, data.join("installed.json"), registry);
     logging::info(format!("installed: {} apps", installs.installed().len()));
 
+    // First run, and every run after it: any of our apps that was on this machine before the Hub
+    // is moved aside, but only once the Hub's own copy of it is installed and working. Nothing is
+    // deleted and no app's data is touched. Off the Mac this does nothing yet.
+    {
+        let mut working: BTreeMap<String, bool> = BTreeMap::new();
+        // The Hub replaces itself by running, so it counts as installed wherever it is.
+        working.insert("matbo-hub".to_string(), true);
+        for (id, path) in installs.installed_paths() {
+            working.insert(id, path.exists());
+        }
+        mh_platform::legacy::first_run(
+            &working,
+            &mh_platform::legacy::running_bundle(),
+            &data,
+            |line| logging::info(line),
+        );
+    }
+
     let lang = settings.lang();
     let palette = settings.palette();
     // The page and the scroll position to come back to.

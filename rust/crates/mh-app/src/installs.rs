@@ -78,6 +78,19 @@ impl Installs {
         }
     }
 
+    /// Where each installed app actually is, so anything that has to check a replacement is really
+    /// on the machine reads the registry rather than guessing a folder name.
+    pub fn installed_paths(&self) -> BTreeMap<String, PathBuf> {
+        match self.inner.registry.lock() {
+            Ok(registry) => registry
+                .apps
+                .iter()
+                .map(|(id, app)| (id.clone(), app.path.clone()))
+                .collect(),
+            Err(_) => BTreeMap::new(),
+        }
+    }
+
     /// Builds the plan for one app from the catalog and starts it on its own thread.
     pub fn start(&self, app: &AppEntry, platform: Option<Platform>) -> Result<(), String> {
         let Some(platform) = platform else {

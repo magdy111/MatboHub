@@ -52,7 +52,7 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 | 32 | Page and scroll position restored | done | - |
 | 33 | The Builder, five steps with a live log | missing | `ui/js/pages/builder.js` |
 | 34 | Owner-only features unlocked on his machine only | missing | `src/MatboHub.Windows/Services/BuilderGate.cs` |
-| 35 | First run on the Mac removes the old scattered apps, keeps their data | missing | `mac/Sources/MatboHub/AppDelegate.swift` |
+| 35 | First run on the Mac removes the old scattered apps, keeps their data | done - `mh_platform::legacy` recognises an app by its bundle identifier, moves the `.app` to `Application Support/MatboHub/Replaced Apps`, touches no data or preferences, and moves nothing until the Hub's own copy of that app is installed and working | `mac/Sources/MatboHub/Retire.swift` |
 | 36 | Only apps that fit this machine are shown | partial - filtered by the catalog's platform key, no hardware check | `src/MatboHub.Windows/Models/Registry.cs` |
 | 37 | Offline: the last catalog and the installed apps still work | partial - the built-in and cached catalog work offline; nothing says the list is old | - |
 | 38 | A frame log for measuring smoothness | missing | `perf.txt` |

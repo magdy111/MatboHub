@@ -7,6 +7,7 @@
 //! real ones can land without touching the UI. See `tray.rs` and `progress.rs`.
 
 pub mod displays;
+pub mod legacy;
 pub mod notify;
 pub mod paths;
 pub mod progress;
