@@ -14,7 +14,7 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 | 4 | Search box that filters | done - the box takes the keyboard, filters by name and id, Escape clears it, and both the home page and the apps page follow it | `ui/js/app.js` |
 | 5 | Themes page: six palettes with previews | done - six palettes, each previewing itself, plus the accent row with its switch; the pick is remembered | `ui/js/pages/themes.js` |
 | 6 | Settings: accent colour, UI size 80-125%, animation toggle, follow the system appearance | partial - the settings page has the Interface size and the animation switch, and the accent lives on the Themes page where the old build kept it; still missing: the updates and reports sections, and follow-the-system appearance | `ui/js/pages/settings.js` |
-| 7 | Settings: update interval, channel, check now | missing | `ui/js/pages/settings.js` |
+| 7 | Settings: update interval, channel, check now | partial - the page shows the interval the refresh thread really uses (thirty minutes) and a Check now button; the channel is shown, not switchable | `ui/js/pages/settings.js` |
 | 8 | Settings: report switch and the send-report button | missing | `ui/js/pages/settings.js` |
 | 9 | What's new inside the Hub, above Settings | done - the updates page, opened by the billboard's second button, listing what is waiting with the check and update-all tools | `ui/js/pages/updates.js` |
 | 10 | Language switch, live, Arabic and English | done for the rail and every string the page uses; Arabic mirrors the rail | `ui/js/i18n.js` |
@@ -56,7 +56,7 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 | 36 | Only apps that fit this machine are shown | partial - filtered by the catalog's platform key, no hardware check | `src/MatboHub.Windows/Models/Registry.cs` |
 | 37 | Offline: the last catalog and the installed apps still work | partial - the built-in and cached catalog work offline; nothing says the list is old | - |
 | 38 | A frame log for measuring smoothness | missing | `perf.txt` |
-| 39 | Updates check every few minutes and on coming back online | missing | `src/MatboHub.Windows/Services/AutoUpdateGate.cs` |
+| 39 | Updates check every few minutes and on coming back online | partial - the Hub checks at launch and every thirty minutes while it is open, and Check now really checks; nothing notices the network coming back | `src/MatboHub.Windows/Services/AutoUpdateGate.cs` |
 
 ## What the Rust build adds
 
