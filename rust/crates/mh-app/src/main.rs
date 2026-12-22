@@ -23,6 +23,7 @@ use gpui::{point, px, size, App, Bounds, TitlebarOptions, WindowBounds, WindowOp
 
 use mh_core::i18n::Lang;
 use mh_platform::{paths, WindowState};
+use mh_engine::http::Fetcher as _;
 use mh_engine::installer::Locations;
 use mh_ui::{Hub, HubEvent, InstallSource, InstalledSource};
 
@@ -562,6 +563,46 @@ fn main() {
             })
         };
 
+        // An app's screenshots are pictures on the internet, so they are fetched once, in the
+        // background, and kept in memory: the page draws them as soon as they are there.
+        let shots_cell: Arc<Mutex<std::collections::HashMap<String, Vec<u8>>>> =
+            Arc::new(Mutex::new(std::collections::HashMap::new()));
+        {
+            let cell = shots_cell.clone();
+            let catalog = live_catalog.clone();
+            std::thread::spawn(move || {
+                let urls: Vec<String> = catalog
+                    .lock()
+                    .map(|catalog| {
+                        catalog
+                            .apps
+                            .iter()
+                            .flat_map(|app| app.screenshots.iter().cloned())
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                if urls.is_empty() {
+                    return;
+                }
+                let fetcher = mh_engine::http::HttpFetcher::new();
+                for url in urls {
+                    match fetcher.get(&url) {
+                        Ok(reply) => {
+                            if let Ok(mut held) = cell.lock() {
+                                held.insert(url.clone(), reply.bytes);
+                            }
+                        }
+                        Err(error) => logging::warn(format!("screenshots: {url} did not arrive ({error})")),
+                    }
+                }
+                logging::info("screenshots: ready");
+            });
+        }
+        let screenshot_source: mh_ui::ScreenshotSource = {
+            let cell = shots_cell.clone();
+            Arc::new(move |url: &str| cell.lock().ok().and_then(|held| held.get(url).cloned()))
+        };
+
         let catalog_for_view = catalog.clone();
         let ui_scale_for_view = ui_scale;
         let accent_for_view = accent;
@@ -601,6 +642,7 @@ fn main() {
             hub = hub.with_catalog_source(catalog_source);
             hub = hub.with_report_source(report_source);
             hub = hub.with_builder_source(builder_source);
+            hub = hub.with_screenshot_source(screenshot_source);
             hub.set_language(lang);
             hub.set_palette(palette);
             hub.set_ui_scale(ui_scale_for_view);

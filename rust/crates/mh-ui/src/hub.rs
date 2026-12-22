@@ -116,6 +116,9 @@ pub type InstallSource = Arc<dyn Fn(&str) -> Option<InstallView> + Send + Sync>;
 pub type InstalledSource = Arc<dyn Fn() -> BTreeMap<String, String> + Send + Sync>;
 /// Where the window asks where the last report was written, so it can show the path.
 pub type ReportSource = Arc<dyn Fn() -> Option<String> + Send + Sync>;
+/// Where the window asks for an app's screenshots, by their catalog URL. The bytes come back
+/// once the app has fetched them; until then the page draws without them.
+pub type ScreenshotSource = Arc<dyn Fn(&str) -> Option<Vec<u8>> + Send + Sync>;
 /// Where the window asks the Builder what it has: the projects, and the build running now.
 pub type BuilderSource = Arc<
     dyn Fn() -> (Vec<mh_core::builder::Project>, Option<mh_core::builder::Live>) + Send + Sync,
@@ -172,6 +175,8 @@ pub struct Hub {
     builder_live: Option<mh_core::builder::Live>,
     /// Where the page asks the Builder what it has, when the app has wired one up.
     builder_source: Option<BuilderSource>,
+    /// Where the page asks for an app's screenshots.
+    screenshot_source: Option<ScreenshotSource>,
     /// Pictures, decoded once and kept, keyed `"<app id>:card"`, `":hero"`, `":icon"`.
     images: HashMap<String, Arc<Image>>,
     /// True until the catalog has been read: the page draws skeletons at the real card size.
@@ -207,6 +212,7 @@ impl Hub {
             builder_projects: Vec::new(),
             builder_live: None,
             builder_source: None,
+            screenshot_source: None,
             installs: None,
             installed_source: None,
             scroll: gpui::ScrollHandle::new(),
@@ -337,6 +343,12 @@ impl Hub {
     }
 
     /// Hands the view somewhere to ask where the last report went.
+    /// An app's screenshots, by catalog URL.
+    pub fn with_screenshot_source(mut self, source: ScreenshotSource) -> Hub {
+        self.screenshot_source = Some(source);
+        self
+    }
+
     /// The Builder's state, asked once per frame while its page is open.
     pub fn with_builder_source(mut self, source: BuilderSource) -> Hub {
         self.builder_source = Some(source);
@@ -446,6 +458,32 @@ impl Hub {
         }
     }
 
+    /// Decodes an app's screenshots the first time their bytes are there, and keeps them: decoding
+    /// a picture every frame would cost more than the whole page.
+    fn prepare_screenshots(&mut self) {
+        let Some(source) = self.screenshot_source.clone() else { return };
+        let urls: Vec<String> = self
+            .catalog
+            .apps
+            .iter()
+            .flat_map(|app| app.screenshots.iter().cloned())
+            .collect();
+        for url in urls {
+            let key = format!("shot:{url}");
+            if self.images.contains_key(&key) {
+                continue;
+            }
+            if let Some(bytes) = source(&url) {
+                let image = Image::from_bytes(ImageFormat::Png, bytes);
+                self.images.insert(key, Arc::new(image));
+            }
+        }
+    }
+
+    fn screenshot(&self, url: &str) -> Option<Arc<Image>> {
+        self.images.get(&format!("shot:{url}")).cloned()
+    }
+
     fn image(&self, app_id: &str, kind: &str) -> Option<Arc<Image>> {
         self.images.get(&format!("{app_id}:{kind}")).cloned()
     }
@@ -508,6 +546,7 @@ fn catalog_stamp(catalog: &Catalog) -> String {
 
 impl Render for Hub {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.prepare_screenshots();
         // The registry is the truth about what is installed, and it changes while the page is
         // open: an install that just finished turns its card into Open on the next frame.
         if let Some(source) = &self.installed_source {
@@ -2376,6 +2415,49 @@ impl Hub {
             .child(fact(self.strings.get("size"), size, tokens))
             .child(fact(self.strings.get("published"), published, tokens));
 
+        // The app's own screenshots, the way the WebView build showed them: a row of pictures
+        // under the facts, each one its own card.
+        let mut shots: Vec<AnyElement> = Vec::new();
+        for url in &app.screenshots {
+            if let Some(image) = self.screenshot(url) {
+                shots.push(
+                    div()
+                        .w(px(250.0))
+                        .h(px(145.0))
+                        .rounded(px(10.0))
+                        .overflow_hidden()
+                        .border_1()
+                        .border_color(to_gpui(tokens.line))
+                        .child(
+                            img(ImageSource::Image(image))
+                                .w_full()
+                                .h_full()
+                                .object_fit(ObjectFit::Cover),
+                        )
+                        .into_any_element(),
+                );
+            }
+        }
+        let shots_block: AnyElement = if shots.is_empty() {
+            div().into_any_element()
+        } else {
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(8.0))
+                .mb(px(16.0))
+                .child(
+                    div()
+                        .text_size(px(14.0))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .font_family(family)
+                        .text_color(to_gpui(tokens.text))
+                        .child(self.strings.get("screenshots").to_string()),
+                )
+                .child(div().flex().flex_wrap().gap(px(10.0)).children(shots))
+                .into_any_element()
+        };
+
         // The notes, one line at a time: the catalog writes them as plain lines with a leading
         // dash, and a line that starts with a hash is a heading.
         let notes_text = if self.lang.is_rtl() && !app.notes_ar.is_empty() {
@@ -2467,7 +2549,7 @@ impl Hub {
             .w_full()
             .flex()
             .gap(px(24.0))
-            .child(notes_block)
+            .child(div().flex_1().min_w(px(0.0)).flex().flex_col().child(shots_block).child(notes_block))
             .child(side);
 
         div()
