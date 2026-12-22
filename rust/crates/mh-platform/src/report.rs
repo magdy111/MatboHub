@@ -31,6 +31,39 @@ pub struct Material<'a> {
     pub crash: Option<&'a str>,
 }
 
+/// The key the log worker asks for, compiled into this build.
+///
+/// The same arrangement the WebView build uses: the key is a repository secret, the build writes
+/// it in, and nothing on the machine has to hold it. A build made without the secret has no key
+/// and simply does not upload, which is why a developer build never posts anything.
+pub fn report_key() -> Option<&'static str> {
+    option_env!("MATBOHUB_REPORT_KEY").filter(|key| !key.trim().is_empty())
+}
+
+/// The JSON the worker takes, in the field names it already uses.
+///
+/// The worker caps the whole POST at 64 KB and the log at 24000 characters, so the log is cut
+/// here rather than sent and refused: a report that arrives is worth more than a complete one.
+pub fn payload(material: &Material<'_>) -> serde_json::Value {
+    let mut log = material.log_tail.to_string();
+    if log.chars().count() > 24_000 {
+        log = log.chars().take(24_000).collect();
+    }
+    let summary = format!(
+        "{} {} on {} {}",
+        mh_core::APP_NAME, material.version, material.facts.os, material.facts.os_version
+    );
+    serde_json::json!({
+        "app": "matbo-hub",
+        "appVersion": material.version,
+        "hubVersion": material.version,
+        "os": material.os,
+        "kind": if material.crash.is_some() { "crash" } else { "report" },
+        "summary": summary,
+        "log": log,
+    })
+}
+
 /// The report as text, so it can be tested without writing a file.
 pub fn render(material: &Material<'_>) -> String {
     let mut out = String::new();

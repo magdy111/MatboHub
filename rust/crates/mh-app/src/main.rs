@@ -274,7 +274,7 @@ fn main() {
                         let tail = mh_platform::report::tail(&today, 400);
                         let crash = newest_crash(&logs_for_handler);
                         let facts = mh_platform::hardware::facts();
-                        let text = mh_platform::report::render(&mh_platform::report::Material {
+                        let material = mh_platform::report::Material {
                             version: mh_core::APP_VERSION,
                             facts,
                             os: mh_platform::os_name(),
@@ -284,7 +284,8 @@ fn main() {
                             installed: &material_installed,
                             log_tail: &tail,
                             crash: crash.as_deref(),
-                        });
+                        };
+                        let text = mh_platform::report::render(&material);
                         match mh_platform::report::write(&data_for_handler, &text) {
                             Ok(path) => {
                                 logging::info(format!("report: written to {}", path.display()));
@@ -293,6 +294,26 @@ fn main() {
                                 }
                             }
                             Err(error) => logging::error(format!("report: could not be written ({error})")),
+                        }
+                        // The same destination the WebView build used: the log worker, which files
+                        // the report as an issue. A build made without the key does not send, so a
+                        // developer build never posts anything.
+                        match mh_platform::report::report_key() {
+                            Some(key) => {
+                                let body = mh_platform::report::payload(&material).to_string();
+                                let url = "https://matbo-hub-logs.magdy-matbouly.workers.dev";
+                                let sent = mh_engine::http::post_json(
+                                    url,
+                                    &[("x-report-key", key)],
+                                    &body,
+                                );
+                                match sent {
+                                    Ok(202 | 200) => logging::info("report: sent to the log worker"),
+                                    Ok(code) => logging::warn(format!("report: the worker answered {code}")),
+                                    Err(error) => logging::warn(format!("report: the send failed ({error})")),
+                                }
+                            }
+                            None => logging::info("report: this build carries no report key, so it stays on this machine"),
                         }
                     }
                     HubEvent::CheckForUpdates => {

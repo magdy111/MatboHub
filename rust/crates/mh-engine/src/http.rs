@@ -57,6 +57,31 @@ impl Default for HttpFetcher {
     }
 }
 
+/// Posts a JSON body and returns the status the server answered with.
+///
+/// Used for the one thing the Hub sends rather than fetches: a report the person asked for. The
+/// caller decides what to do with a refusal; this only reports what happened.
+#[cfg(feature = "http")]
+pub fn post_json(url: &str, headers: &[(&str, &str)], body: &str) -> Result<u16, String> {
+    let agent = ureq::AgentBuilder::new()
+        .timeout_connect(std::time::Duration::from_secs(20))
+        .timeout_read(std::time::Duration::from_secs(30))
+        .user_agent(concat!("MatboHub/", env!("CARGO_PKG_VERSION")))
+        .build();
+    let mut request = agent
+        .post(url)
+        .set("content-type", "application/json; charset=utf-8");
+    for (name, value) in headers {
+        request = request.set(name, value);
+    }
+    match request.send_string(body) {
+        Ok(response) => Ok(response.status()),
+        // A refusal is an answer, not a transport failure: 401 and 429 have to be told apart.
+        Err(ureq::Error::Status(code, _)) => Ok(code),
+        Err(error) => Err(error.to_string()),
+    }
+}
+
 #[cfg(feature = "http")]
 fn total_of(response: &ureq::Response) -> Option<u64> {
     response

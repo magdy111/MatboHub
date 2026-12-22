@@ -40,6 +40,10 @@ jobs:
   build:
     name: build ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    # The report key is the repository secret, compiled in at build time the same way the WebView
+    # build does it. A build without the secret simply does not upload.
+    env:
+      MATBOHUB_REPORT_KEY: ${{ secrets.REPORT_KEY }}
     strategy:
       fail-fast: false
       matrix:
