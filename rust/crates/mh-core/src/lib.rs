@@ -19,6 +19,15 @@ pub const APP_NAME: &str = "MatboHub";
 /// This build's own version, from the crate version the workspace sets.
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// How often the Hub asks for a newer catalog while it is open. The owner asked for a live check
+/// every five minutes on 5 December, and the settings page reads this number rather than repeating
+/// it, so the page can never promise something the thread does not do.
+pub const CHECK_EVERY_MINUTES: u64 = 5;
+
+/// How long it waits before trying again after a check that could not reach the network. Short on
+/// purpose: it is how the Hub notices the connection coming back without asking the system.
+pub const CHECK_AGAIN_WHEN_OFFLINE_SECONDS: u64 = 30;
+
 /// Where the catalog is published. The same file the WebView build reads today.
 pub const CATALOG_URL: &str =
     "https://raw.githubusercontent.com/magdy111/MatboHub/main/catalog.json";

@@ -45,9 +45,12 @@ pub fn best_available(folder: &Path) -> (Catalog, &'static str) {
     }
 }
 
-/// How often the Hub asks again while it is open. The WebView Mac build checked every thirty
-/// minutes, and this keeps the same promise.
-const EVERY: std::time::Duration = std::time::Duration::from_secs(30 * 60);
+/// How often the Hub asks again while it is open, and how soon after a failed check it tries
+/// once more. Both numbers live in mh-core so the settings page shows the same one.
+const EVERY: std::time::Duration =
+    std::time::Duration::from_secs(mh_core::CHECK_EVERY_MINUTES * 60);
+const AFTER_FAILURE: std::time::Duration =
+    std::time::Duration::from_secs(mh_core::CHECK_AGAIN_WHEN_OFFLINE_SECONDS);
 
 /// Asks the release server for a newer catalog, checks it, writes it to the cache, and hands it
 /// back so the window can show it without being restarted.
@@ -107,12 +110,18 @@ pub fn fetch_once(folder: &Path) -> Option<Catalog> {
 /// accepted copy to whoever is holding it so a new app appears without a restart.
 pub fn refresh_in_background(folder: PathBuf, holder: std::sync::Arc<std::sync::Mutex<Catalog>>) {
     std::thread::spawn(move || loop {
-        if let Some(fresh) = fetch_once(&folder) {
-            if let Ok(mut current) = holder.lock() {
-                *current = fresh;
+        let reached = match fetch_once(&folder) {
+            Some(fresh) => {
+                if let Ok(mut current) = holder.lock() {
+                    *current = fresh;
+                }
+                true
             }
-        }
-        std::thread::sleep(EVERY);
+            None => false,
+        };
+        // A check that could not reach the network is tried again in half a minute, which is how
+        // the Hub notices the connection coming back without asking the system about it.
+        std::thread::sleep(if reached { EVERY } else { AFTER_FAILURE });
     });
 }
 

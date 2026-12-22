@@ -1419,7 +1419,9 @@ impl Hub {
     /// How often the Hub looks, and the button that makes it look now. The number is the one the
     /// refresh thread really uses, not a label that promises something else.
     fn updates_card(&self, tokens: &Tokens, family: &str, cx: &mut Context<Self>) -> AnyElement {
-        let every = self.strings.tf("minutes", &[("n", "30")]);
+        let every = self
+            .strings
+            .tf("minutes", &[("n", &mh_core::CHECK_EVERY_MINUTES.to_string())]);
         let row = |label: String, hint: String, control: AnyElement| -> AnyElement {
             div()
                 .flex()
