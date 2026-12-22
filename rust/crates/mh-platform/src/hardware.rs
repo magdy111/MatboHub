@@ -26,6 +26,9 @@ pub struct Facts {
     pub disk_name: String,
     pub disk_total_bytes: u64,
     pub disk_free_bytes: u64,
+    /// The graphics card, when the system will say. Empty when it will not, so the report can
+    /// leave the row out instead of writing "unknown" as if that were a fact.
+    pub gpu: String,
 }
 
 impl Facts {
@@ -36,6 +39,14 @@ impl Facts {
             ("Processor", format!("{} ({} cores)", self.cpu, self.cores)),
             ("Memory", mh_core::human_size(self.memory_bytes)),
             ("Build", self.arch.clone()),
+            (
+                "Graphics",
+                if self.gpu.is_empty() {
+                    "not readable on this system".to_string()
+                } else {
+                    self.gpu.clone()
+                },
+            ),
             (
                 "Disk",
                 if self.disk_total_bytes == 0 {
@@ -66,6 +77,7 @@ pub fn facts() -> Facts {
             disk_name: String::new(),
             disk_total_bytes: 0,
             disk_free_bytes: 0,
+            gpu: String::new(),
         };
     };
     system.refresh_cpu_all();
@@ -89,7 +101,44 @@ pub fn facts() -> Facts {
         disk_name: disk.0,
         disk_total_bytes: disk.1,
         disk_free_bytes: disk.2,
+        gpu: gpu_name(),
     }
+}
+
+/// The graphics card's name, from the record the driver writes.
+///
+/// Windows keeps the display adapter's description in the class key for display drivers; reading
+/// it costs nothing and starts no program, which is the rule for everything in this Hub. On macOS
+/// the system will not hand it over without asking a program that is not part of the app, so the
+/// row says it could not be read rather than guessing.
+#[cfg(target_os = "windows")]
+fn gpu_name() -> String {
+    const CLASS: &str = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
+    let machine = windows_registry::LOCAL_MACHINE;
+    let Ok(key) = machine.open(CLASS) else {
+        return String::new();
+    };
+    let Ok(names) = key.keys() else {
+        return String::new();
+    };
+    for name in names {
+        // The instances are the four-digit folders; the key also holds values of its own.
+        if name.len() != 4 || !name.chars().all(|c| c.is_ascii_digit()) {
+            continue;
+        }
+        let Ok(instance) = key.open(&name) else { continue };
+        let Ok(description) = instance.get_string("DriverDesc") else { continue };
+        let description = description.trim().to_string();
+        if !description.is_empty() {
+            return description;
+        }
+    }
+    String::new()
+}
+
+#[cfg(not(target_os = "windows"))]
+fn gpu_name() -> String {
+    String::new()
 }
 
 /// The room on the disk the Hub lives on: its name, its size, and what is left.
@@ -131,6 +180,10 @@ mod tests {
         }
         let rows = facts().rows();
         assert!(rows.iter().any(|(key, _)| *key == "Disk"), "the report has no disk row");
+        assert!(
+            rows.iter().any(|(key, _)| *key == "Graphics"),
+            "the report has no graphics row"
+        );
     }
 
     #[test]
@@ -154,7 +207,7 @@ mod tests {
     fn the_report_rows_say_something() {
         let facts = facts();
         let rows = facts.rows();
-        assert_eq!(rows.len(), 5, "the report has a row for each fact");
+        assert_eq!(rows.len(), 6, "the report has a row for each fact");
         for (label, value) in rows {
             assert!(!label.is_empty());
             assert!(!value.trim().is_empty(), "{label} has no value");

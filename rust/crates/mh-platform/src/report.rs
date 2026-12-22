@@ -273,6 +273,7 @@ mod tests {
                 os: "Windows".to_string(),
                 os_version: "11".to_string(),
                 arch: "x86_64".to_string(),
+                gpu: "A Graphics Card".to_string(),
                 disk_name: "C:".to_string(),
                 disk_total_bytes: 500 * 1024 * 1024 * 1024,
                 disk_free_bytes: 200 * 1024 * 1024 * 1024,

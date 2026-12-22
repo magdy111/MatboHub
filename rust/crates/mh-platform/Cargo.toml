@@ -12,3 +12,8 @@ sysinfo = { version = "0.40", default-features = false, features = ["system", "d
 mh-core = { path = "../mh-core" }
 serde.workspace = true
 serde_json.workspace = true
+
+# The graphics card's name, read from the system's own record of it. Windows only: the registry
+# is where the driver writes it, and reading it starts no program.
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-registry = "0.5"
