@@ -85,12 +85,12 @@ jobs:
           if-no-files-found: error
 
       - name: Wait for the release to exist
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || inputs.version != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG="${GITHUB_REF_NAME}"
+          TAG="${{ inputs.version != '' && format('matbo-hub-v{0}', inputs.version) || github.ref_name }}"
           for i in $(seq 1 90); do
             if gh release view "$TAG" >/dev/null 2>&1; then
               echo "The release $TAG exists, attaching to it."
@@ -103,12 +103,12 @@ jobs:
           exit 1
 
       - name: Attach the Mac files
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || inputs.version != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG="${GITHUB_REF_NAME}"
+          TAG="${{ inputs.version != '' && format('matbo-hub-v{0}', inputs.version) || github.ref_name }}"
           V="${{ steps.v.outputs.version }}"
           gh release upload "$TAG" \
             "dist/MatboHub-$V-mac.dmg" \
@@ -118,12 +118,12 @@ jobs:
           gh release view "$TAG" --json assets --jq '.assets[].name' | sort
 
       - name: Say what a Mac user has to do once
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || inputs.version != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG="${GITHUB_REF_NAME}"
+          TAG="${{ inputs.version != '' && format('matbo-hub-v{0}', inputs.version) || github.ref_name }}"
           BODY="$(gh release view "$TAG" --json body --jq .body)"
           LINE='**Mac** - download the dmg, drag MatboHub to Applications, then the first time right-click MatboHub and choose Open. It is not signed with a paid Apple account.'
           case "$BODY" in
