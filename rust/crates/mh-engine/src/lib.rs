@@ -1,10 +1,12 @@
 //! The Hub's engine: the part that fetches a file, proves it is the file the catalog promised,
 //! puts it where it belongs, and can put the previous version back if the new one will not start.
 //!
-//! Nothing here draws anything, and nothing here shells out to another program: the download is
-//! an HTTP request, the check is SHA-256, the unpacking is done in-process, and the swap is a
-//! rename. That is what "no external tools" means in practice.
+//! Nothing here draws anything. The catalog path never shells out to another program: the download
+//! is an HTTP request, the check is SHA-256, the unpacking is done in-process, and the swap is a
+//! rename. The one place that runs a program is the Builder, because building an app means running
+//! the project's own build command; the rename. That is what "no external tools" means in practice.
 
+pub mod builder;
 pub mod download;
 pub mod http;
 pub mod install;

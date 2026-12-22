@@ -1,0 +1,405 @@
+//! Runs a project's build: the five steps the Builder page shows, in order.
+//!
+//! Read the project, resolve what it needs, build it, package it, register it. Every line the
+//! build prints goes to the caller as it arrives, so the page can show a live log instead of
+//! waiting for a silent minute, and the same lines are written to a file beside the project
+//! because a window can be closed and a failure still has to be readable afterwards.
+//!
+//! What is built here is a zip of the output folder, and a `built.json` next to it. Installing it
+//! is the installer's job, the same one that installs a catalog app, so the Builder does not get a
+//! second way of putting files on the disk.
+
+use std::io::{BufRead, BufReader, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+
+use mh_core::builder::{Live, Manifest, Step};
+
+/// What a finished build leaves behind.
+#[derive(Debug, Clone, Default)]
+pub struct Built {
+    /// The zip of the output folder, ready for the installer.
+    pub package: Option<PathBuf>,
+    /// The version the project says it is, if it says one.
+    pub version: Option<String>,
+    /// Where the whole log was written.
+    pub log_path: Option<PathBuf>,
+    pub ok: bool,
+    /// The sentence to show when it did not work, in the project's own words.
+    pub message: Option<String>,
+}
+
+/// Where the Builder keeps what it makes.
+pub fn work_dir(project: &Path) -> PathBuf {
+    project.join(".hub-build")
+}
+
+/// Builds the project in `folder`. `on_line` is called for every line, in order, as it arrives;
+/// `on_step` is called whenever a step starts or ends, so the page can move its strip.
+pub fn build(
+    folder: &Path,
+    manifest: &Manifest,
+    on_line: &mut dyn FnMut(&str),
+    on_step: &mut dyn FnMut(&Live),
+) -> (Built, Live) {
+    let mut live = Live::start(&manifest.id);
+    let work = work_dir(folder);
+    let mut built = Built::default();
+
+    let log_path = work.join("build.log");
+    let mut log = open_log(&log_path);
+    built.log_path = Some(log_path);
+
+    let mut say = |live: &mut Live, line: &str| {
+        live.line(line);
+        on_line(line);
+        if let Some(file) = log.as_mut() {
+            let _ = writeln!(file, "{line}");
+        }
+    };
+
+    // 1. Read the project.
+    live.begin(Step::Read);
+    on_step(&live);
+    if !folder.is_dir() {
+        say(&mut live, &format!("the folder is not there: {}", folder.display()));
+        live.end(Step::Read, false);
+        built.message = Some("builder_fault_folder".into());
+        on_step(&live);
+        return (built, live);
+    }
+    say(&mut live, &format!("project: {} ({})", manifest.name, folder.display()));
+    if let Err(fault) = manifest.check() {
+        say(&mut live, &format!("the manifest is missing a field: {fault}"));
+        live.end(Step::Read, false);
+        built.message = Some(fault);
+        on_step(&live);
+        return (built, live);
+    }
+    live.end(Step::Read, true);
+
+    // 2. Resolve: the working folder, and the program the build command starts with.
+    live.begin(Step::Resolve);
+    on_step(&live);
+    let dir = manifest.working_dir(folder);
+    if !dir.is_dir() {
+        say(&mut live, &format!("the working folder is not there: {}", dir.display()));
+        live.end(Step::Resolve, false);
+        built.message = Some("builder_fault_workdir".into());
+        on_step(&live);
+        return (built, live);
+    }
+    let program = manifest.build.split_whitespace().next().unwrap_or("").to_string();
+    if program.is_empty() {
+        live.end(Step::Resolve, false);
+        built.message = Some("builder_fault_build".into());
+        on_step(&live);
+        return (built, live);
+    }
+    let found = on_path(&program);
+    say(
+        &mut live,
+        &if found {
+            format!("build tool: {program}")
+        } else {
+            format!("the build tool is not on this machine: {program}")
+        },
+    );
+    if !found {
+        live.end(Step::Resolve, false);
+        built.message = Some("builder_fault_tool".into());
+        on_step(&live);
+        return (built, live);
+    }
+    live.end(Step::Resolve, true);
+
+    // 3. Build.
+    live.begin(Step::Build);
+    on_step(&live);
+    let status = run_streamed(&manifest.build, &dir, &mut |line| say(&mut live, line));
+    let code = status.ok();
+    if !code {
+        say(&mut live, &format!("the build stopped with {}", status.describe()));
+    }
+    live.end(Step::Build, code);
+    on_step(&live);
+    if !code {
+        built.message = Some("builder_failed".into());
+        return (built, live);
+    }
+
+    // 4. Package: the output folder, zipped.
+    live.begin(Step::Package);
+    on_step(&live);
+    let output = dir.join(manifest.output.trim());
+    if !output.exists() {
+        say(&mut live, &format!("nothing came out of the build at {}", output.display()));
+        live.end(Step::Package, false);
+        built.message = Some("builder_fault_output".into());
+        on_step(&live);
+        return (built, live);
+    }
+    let _ = std::fs::create_dir_all(&work);
+    let zip_path = work.join(format!("{}.zip", manifest.id));
+    match zip_folder(&output, &zip_path) {
+        Ok(count) => say(&mut live, &format!("packed {count} file(s) into {}", zip_path.display())),
+        Err(error) => {
+            say(&mut live, &format!("the zip could not be written: {error}"));
+            live.end(Step::Package, false);
+            built.message = Some("builder_fault_pack".into());
+            on_step(&live);
+            return (built, live);
+        }
+    }
+    built.package = Some(zip_path);
+    live.end(Step::Package, true);
+
+    // 5. Register: the record the page and the installer read, so a build survives a restart.
+    live.begin(Step::Register);
+    on_step(&live);
+    let record = work.join("built.json");
+    let text = serde_json::json!({
+        "id": manifest.id,
+        "name": manifest.name,
+        "exe": manifest.exe,
+        "package": built.package.as_ref().map(|p| p.display().to_string()),
+        "builtAt": now_secs(),
+    });
+    match std::fs::write(&record, text.to_string()) {
+        Ok(()) => say(&mut live, &format!("registered: {}", record.display())),
+        Err(error) => {
+            say(&mut live, &format!("the record could not be written: {error}"));
+            live.end(Step::Register, false);
+            built.message = Some("builder_fault_register".into());
+            on_step(&live);
+            return (built, live);
+        }
+    }
+    live.end(Step::Register, true);
+    live.done(true);
+    on_step(&live);
+    built.ok = true;
+    (built, live)
+}
+
+fn open_log(path: &Path) -> Option<std::fs::File> {
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    std::fs::File::create(path).ok()
+}
+
+/// True when the program can be found where this machine looks for programs.
+fn on_path(program: &str) -> bool {
+    let name = if cfg!(windows) { format!("{program}.exe") } else { program.to_string() };
+    if let Ok(path) = std::env::var("PATH") {
+        for folder in std::env::split_paths(&path) {
+            if folder.join(&name).is_file() {
+                return true;
+            }
+        }
+    }
+    // A command that is really a path is checked as a path.
+    Path::new(program).is_file()
+}
+
+/// How a finished command ended, in words the log can carry.
+struct Ended {
+    code: Option<i32>,
+}
+
+impl Ended {
+    fn ok(&self) -> bool {
+        self.code == Some(0)
+    }
+
+    fn describe(&self) -> String {
+        match self.code {
+            Some(code) => format!("exit code {code}"),
+            None => "a signal".to_string(),
+        }
+    }
+}
+
+/// Runs one shell command in `dir`, handing every line of its output to `on_line` as it comes.
+/// Both the output and the error streams are read: a compiler writes its errors to one and its
+/// progress to the other, and a log with only half of them is a log that cannot be read.
+fn run_streamed(command: &str, dir: &Path, on_line: &mut dyn FnMut(&str)) -> Ended {
+    let mut builder = if cfg!(windows) {
+        let mut c = Command::new("cmd");
+        c.arg("/C").arg(command);
+        c
+    } else {
+        let mut c = Command::new("sh");
+        c.arg("-c").arg(command);
+        c
+    };
+    let child = builder
+        .current_dir(dir)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .stdin(Stdio::null())
+        .spawn();
+    let mut child = match child {
+        Ok(child) => child,
+        Err(error) => {
+            on_line(&format!("the build could not start: {error}"));
+            return Ended { code: None };
+        }
+    };
+
+    // The error stream is read on its own thread so a full output pipe cannot block the build
+    // while the output stream is being read.
+    let stderr = child.stderr.take();
+    let collected = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let sink = collected.clone();
+    let reader = std::thread::spawn(move || {
+        if let Some(stream) = stderr {
+            for line in BufReader::new(stream).lines().map_while(Result::ok) {
+                if let Ok(mut held) = sink.lock() {
+                    held.push(line);
+                }
+            }
+        }
+    });
+
+    if let Some(stream) = child.stdout.take() {
+        for line in BufReader::new(stream).lines().map_while(Result::ok) {
+            on_line(&line);
+        }
+    }
+    let _ = reader.join();
+    if let Ok(mut held) = collected.lock() {
+        for line in held.drain(..) {
+            on_line(&line);
+        }
+    }
+    let status = child.wait();
+    Ended { code: status.ok().and_then(|s| s.code()) }
+}
+
+/// Zips a folder into one file, keeping the folder's own layout. Returns how many files went in.
+fn zip_folder(folder: &Path, zip_path: &Path) -> Result<usize, String> {
+    let file = std::fs::File::create(zip_path).map_err(|e| e.to_string())?;
+    let mut zip = zip::ZipWriter::new(file);
+    let options = zip::write::SimpleFileOptions::default()
+        .compression_method(zip::CompressionMethod::Deflated);
+    let mut count = 0usize;
+    let mut stack = vec![folder.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let entries = std::fs::read_dir(&dir).map_err(|e| e.to_string())?;
+        for entry in entries {
+            let entry = entry.map_err(|e| e.to_string())?;
+            let path = entry.path();
+            if path.is_dir() {
+                stack.push(path);
+                continue;
+            }
+            let name = path
+                .strip_prefix(folder)
+                .map_err(|e| e.to_string())?
+                .to_string_lossy()
+                .replace('\\', "/");
+            let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+            zip.start_file(name, options).map_err(|e| e.to_string())?;
+            zip.write_all(&bytes).map_err(|e| e.to_string())?;
+            count += 1;
+        }
+    }
+    zip.finish().map_err(|e| e.to_string())?;
+    Ok(count)
+}
+
+fn now_secs() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("mh-builder-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn manifest(build: &str) -> Manifest {
+        Manifest {
+            id: "demo".into(),
+            name: "Demo".into(),
+            build: build.into(),
+            output: "out".into(),
+            exe: "Demo.exe".into(),
+            ..Manifest::default()
+        }
+    }
+
+    #[test]
+    fn a_good_build_runs_all_five_steps_and_packs_what_came_out() {
+        let dir = scratch("good");
+        std::fs::create_dir_all(dir.join("out")).unwrap();
+        std::fs::write(dir.join("out/app.txt"), b"hello").unwrap();
+        let mut lines = Vec::new();
+        let (built, live) = build(
+            &dir,
+            &manifest("sh -c 'echo building; mkdir -p out; echo hi > out/app.txt'"),
+            &mut |line| lines.push(line.to_string()),
+            &mut |_| {},
+        );
+        assert!(built.ok, "the build failed: {lines:?}");
+        assert!(built.package.is_some());
+        assert!(live.steps().iter().all(|s| format!("{s:?}") == "Done"));
+        assert!(lines.iter().any(|l| l.contains("building")));
+        assert!(dir.join(".hub-build/built.json").is_file());
+    }
+
+    #[test]
+    fn a_build_that_fails_stops_the_line_and_keeps_the_error() {
+        let dir = scratch("bad");
+        let mut lines = Vec::new();
+        let (built, live) = build(
+            &dir,
+            &manifest("sh -c 'echo no such target >&2; exit 3'"),
+            &mut |line| lines.push(line.to_string()),
+            &mut |_| {},
+        );
+        assert!(!built.ok);
+        assert_eq!(live.step(Step::Build), mh_core::builder::StepState::Failed);
+        assert_eq!(live.step(Step::Package), mh_core::builder::StepState::Waiting);
+        assert!(lines.iter().any(|l| l.contains("no such target")), "the error line was lost: {lines:?}");
+        assert!(lines.iter().any(|l| l.contains("exit code 3")));
+    }
+
+    #[test]
+    fn a_tool_that_is_not_there_is_caught_before_the_build_starts() {
+        let dir = scratch("notool");
+        let mut lines = Vec::new();
+        let (built, live) = build(
+            &dir,
+            &manifest("definitely-not-a-real-tool --go"),
+            &mut |line| lines.push(line.to_string()),
+            &mut |_| {},
+        );
+        assert!(!built.ok);
+        assert_eq!(live.step(Step::Resolve), mh_core::builder::StepState::Failed);
+        assert_eq!(live.step(Step::Build), mh_core::builder::StepState::Waiting);
+    }
+
+    #[test]
+    fn a_build_that_leaves_nothing_behind_says_so() {
+        let dir = scratch("empty");
+        let (built, live) = build(
+            &dir,
+            &manifest("sh -c 'echo nothing'"),
+            &mut |_| {},
+            &mut |_| {},
+        );
+        assert!(!built.ok);
+        assert_eq!(live.step(Step::Package), mh_core::builder::StepState::Failed);
+    }
+}
