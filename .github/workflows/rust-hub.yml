@@ -49,11 +49,11 @@ jobs:
             name: windows-x64
             binary: matbohub.exe
           # The owner's Mac is an x86_64 Hackintosh, so both Mac architectures have to build.
-          - os: macos-13
+          - os: macos-15-intel
             target: x86_64-apple-darwin
             name: macos-x64
             binary: matbohub
-          - os: macos-latest
+          - os: macos-15
             target: aarch64-apple-darwin
             name: macos-arm64
             binary: matbohub
