@@ -28,7 +28,7 @@ concurrency:
 jobs:
   mac:
     name: Build the Mac app
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v4
