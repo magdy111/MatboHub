@@ -817,6 +817,8 @@ fn main() {
         })
             .detach_and_log_err(cx);
         logging::trace_to_tmp("7 window opened");
+        cx.activate(true);
+        logging::info("window: the app asked to come to the front");
         logging::info(format!(
             "metal: {}",
             mh_platform::hardware::metal_device().unwrap_or_else(|| "no device".to_string())
@@ -862,6 +864,7 @@ fn main() {
         }
         // The tray is created here, on the main thread, because that is where both systems
         // require it. Failing to create one is logged and otherwise ignored.
+        logging::trace_to_tmp("9 tray next");
         match mh_ui::assets::icon("matbo-hub") {
             Some(png) => match tray::start(png) {
                 Ok(()) => {
@@ -877,6 +880,7 @@ fn main() {
                         .count();
                     tray::set_updates(waiting);
                     logging::info(format!("tray: icon is up, {waiting} updates waiting"));
+                    logging::trace_to_tmp("10 tray up");
                 }
                 Err(error) => logging::warn(format!("tray: no icon on this machine ({error})")),
             },
