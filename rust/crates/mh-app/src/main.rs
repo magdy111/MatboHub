@@ -40,6 +40,27 @@ struct Options {
     open_page: Option<String>,
 }
 
+/// The newest crash file in the log folder, when the last run died rather than quit.
+fn newest_crash(logs: &std::path::Path) -> Option<String> {
+    let entries = std::fs::read_dir(logs).ok()?;
+    let mut newest: Option<(std::time::SystemTime, std::path::PathBuf)> = None;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Some(name) = path.file_name().map(|name| name.to_string_lossy().to_string()) else {
+            continue;
+        };
+        if !name.starts_with("crash-") {
+            continue;
+        }
+        let when = entry.metadata().ok().and_then(|meta| meta.modified().ok())?;
+        if newest.as_ref().map(|(seen, _)| when > *seen).unwrap_or(true) {
+            newest = Some((when, path));
+        }
+    }
+    let (_, path) = newest?;
+    std::fs::read_to_string(path).ok()
+}
+
 fn parse_options() -> Options {
     let mut options = Options::default();
     let mut args = std::env::args().skip(1);
@@ -85,6 +106,8 @@ fn main() {
     let (catalog, source) = catalog_sync::best_available(&data);
     // One copy of the catalog that the refresh thread can replace and the window can read.
     let live_catalog = std::sync::Arc::new(std::sync::Mutex::new(catalog.clone()));
+    let last_report: std::sync::Arc<std::sync::Mutex<Option<String>>> =
+        std::sync::Arc::new(std::sync::Mutex::new(None));
     logging::info(format!("catalog: {} apps from {source}", catalog.apps.len()));
 
     let registry = mh_engine::state::Registry::load(&data.join("installed.json"));
@@ -162,6 +185,11 @@ fn main() {
     let data_for_thread = data.clone();
     let data_for_handler = data.clone();
     let live_catalog_for_handler = live_catalog.clone();
+    let last_report_for_handler = last_report.clone();
+    let logs_for_handler = logs.clone();
+    let install_root_for_handler = install_root.clone();
+    let official_root_for_handler = official_root;
+    let catalog_source_for_handler = source;
     let logs_for_ui = logs.clone();
 
     gpui_platform::application().run(move |cx: &mut App| {
@@ -207,6 +235,36 @@ fn main() {
                             settings.last_app = None;
                             settings.scroll = 0.0;
                             let _ = settings.save(&path);
+                        }
+                    }
+                    HubEvent::Report => {
+                        let material_installed: Vec<(String, String)> = installs_for_handler
+                            .installed()
+                            .into_iter()
+                            .collect();
+                        let today = logs_for_handler.join(format!("hub-{}.log", logging::today()));
+                        let tail = mh_platform::report::tail(&today, 400);
+                        let crash = newest_crash(&logs_for_handler);
+                        let facts = mh_platform::hardware::facts();
+                        let text = mh_platform::report::render(&mh_platform::report::Material {
+                            version: mh_core::APP_VERSION,
+                            facts,
+                            os: mh_platform::os_name(),
+                            install_root: &install_root_for_handler,
+                            official_root: official_root_for_handler,
+                            catalog_source: catalog_source_for_handler,
+                            installed: &material_installed,
+                            log_tail: &tail,
+                            crash: crash.as_deref(),
+                        });
+                        match mh_platform::report::write(&data_for_handler, &text) {
+                            Ok(path) => {
+                                logging::info(format!("report: written to {}", path.display()));
+                                if let Ok(mut slot) = last_report_for_handler.lock() {
+                                    *slot = Some(path.display().to_string());
+                                }
+                            }
+                            Err(error) => logging::error(format!("report: could not be written ({error})")),
                         }
                     }
                     HubEvent::CheckForUpdates => {
@@ -273,6 +331,10 @@ fn main() {
         let ui_scale_for_view = ui_scale;
         let accent_for_view = accent;
         let installed_for_view = installed.clone();
+        let report_source: mh_ui::ReportSource = {
+            let cell = last_report.clone();
+            Arc::new(move || cell.lock().ok().and_then(|path| path.clone()))
+        };
         let catalog_source: mh_ui::CatalogSource = {
             let cell = live_catalog.clone();
             Arc::new(move || cell.lock().ok().map(|catalog| catalog.clone()))
@@ -302,6 +364,7 @@ fn main() {
             hub = hub.with_previous_source(previous_source);
             hub = hub.with_notice_source(notice_source);
             hub = hub.with_catalog_source(catalog_source);
+            hub = hub.with_report_source(report_source);
             hub.set_language(lang);
             hub.set_palette(palette);
             hub.set_ui_scale(ui_scale_for_view);

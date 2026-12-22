@@ -60,6 +60,8 @@ pub enum HubEvent {
     Motion(bool),
     /// Put the version this one replaced back.
     RollBack(String),
+    /// Write the report the person asked for.
+    Report,
     CheckForUpdates,
     UpdateAll,
     Language(Lang),
@@ -100,6 +102,8 @@ pub type InstallSource = Arc<dyn Fn(&str) -> Option<InstallView> + Send + Sync>;
 /// Where the window asks which versions are on this machine now. An install that just finished
 /// changes the cards without the window having to be told.
 pub type InstalledSource = Arc<dyn Fn() -> BTreeMap<String, String> + Send + Sync>;
+/// Where the window asks where the last report was written, so it can show the path.
+pub type ReportSource = Arc<dyn Fn() -> Option<String> + Send + Sync>;
 /// Where the window asks whether a fresher catalog has arrived while it was open.
 pub type CatalogSource = Arc<dyn Fn() -> Option<Catalog> + Send + Sync>;
 /// Where the window asks what the person should be told when it is not in front of them.
@@ -139,6 +143,7 @@ pub struct Hub {
     previous_source: Option<InstalledSource>,
     notice_source: Option<NoticeSource>,
     catalog_source: Option<CatalogSource>,
+    report_source: Option<ReportSource>,
     /// What was typed into the search box. Empty means no filter at all.
     query: String,
     /// The keyboard focus for that box.
@@ -173,6 +178,7 @@ impl Hub {
             previous_source: None,
             notice_source: None,
             catalog_source: None,
+            report_source: None,
             query: String::new(),
             search_focus: cx.focus_handle(),
             hero: 0,
@@ -301,6 +307,12 @@ impl Hub {
     /// Hands the view a way to ask what is installed now.
     pub fn with_installed_source(mut self, source: InstalledSource) -> Hub {
         self.installed_source = Some(source);
+        self
+    }
+
+    /// Hands the view somewhere to ask where the last report went.
+    pub fn with_report_source(mut self, source: ReportSource) -> Hub {
+        self.report_source = Some(source);
         self
     }
 
@@ -1518,6 +1530,80 @@ impl Hub {
             .into_any_element()
     }
 
+    /// The report: one file with the version, the machine and the log, written where the person
+    /// can find it and send it themselves. Nothing leaves the machine on its own.
+    fn reports_card(&self, tokens: &Tokens, family: &str, cx: &mut Context<Self>) -> AnyElement {
+        let last = self.report_source.as_ref().and_then(|source| source());
+        let button = div()
+            .id("write-report")
+            .h(px(28.0))
+            .px(px(12.0))
+            .rounded(px(8.0))
+            .flex()
+            .items_center()
+            .text_size(px(12.5))
+            .font_weight(FontWeight::SEMIBOLD)
+            .bg(to_gpui(tokens.fill))
+            .text_color(to_gpui(tokens.text))
+            .cursor_pointer()
+            .hover(|style| style.opacity(0.9))
+            .on_click(cx.listener(|this, _event, _window, cx| {
+                this.emit(HubEvent::Report);
+                cx.notify();
+            }))
+            .child(self.strings.get("send_report").to_string());
+
+        let mut card = div()
+            .flex()
+            .flex_col()
+            .gap(px(8.0))
+            .p(px(18.0))
+            .rounded(px(12.0))
+            .bg(to_gpui(tokens.card))
+            .border_1()
+            .border_color(to_gpui(tokens.line))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(14.0))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(4.0))
+                            .flex_1()
+                            .min_w(px(0.0))
+                            .child(
+                                div()
+                                    .text_size(px(14.0))
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .font_family(family)
+                                    .text_color(to_gpui(tokens.text))
+                                    .child(self.strings.get("report_includes").to_string()),
+                            )
+                            .child(
+                                div()
+                                    .text_size(px(12.0))
+                                    .font_family(family)
+                                    .text_color(to_gpui(tokens.text3))
+                                    .child(self.strings.get("report_note").to_string()),
+                            ),
+                    )
+                    .child(button),
+            );
+        if let Some(path) = last {
+            card = card.child(
+                div()
+                    .text_size(px(11.5))
+                    .font_family(family)
+                    .text_color(to_gpui(tokens.text3))
+                    .child(path),
+            );
+        }
+        card.into_any_element()
+    }
+
     /// The animation switch. Off is not a different design: the same pages, drawn without the
     /// reveal and the hover, for a machine that struggles or a person who would rather it held
     /// still.
@@ -2017,6 +2103,7 @@ impl Hub {
             .child(card)
             .child(self.motion_card(tokens, family, cx))
             .child(self.updates_card(tokens, family, cx))
+            .child(self.reports_card(tokens, family, cx))
             .into_any_element()
     }
 

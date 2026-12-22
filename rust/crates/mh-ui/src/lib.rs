@@ -13,4 +13,5 @@ pub mod hub;
 
 pub use hub::{
     CatalogSource, Hub, HubEvent, InstallSource, InstallView, InstalledSource, NoticeSource,
+    ReportSource,
 };

@@ -15,7 +15,7 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 | 5 | Themes page: six palettes with previews | done - six palettes, each previewing itself, plus the accent row with its switch; the pick is remembered | `ui/js/pages/themes.js` |
 | 6 | Settings: accent colour, UI size 80-125%, animation toggle, follow the system appearance | partial - the settings page has the Interface size and the animation switch, and the accent lives on the Themes page where the old build kept it; still missing: the updates and reports sections, and follow-the-system appearance | `ui/js/pages/settings.js` |
 | 7 | Settings: update interval, channel, check now | partial - the page shows the interval the refresh thread really uses, read from the same constant (five minutes) and a Check now button; the channel is shown, not switchable | `ui/js/pages/settings.js` |
-| 8 | Settings: report switch and the send-report button | missing | `ui/js/pages/settings.js` |
+| 8 | Settings: report switch and the send-report button | partial - the button writes a readable report (version, machine facts, install root, installed apps, the log tail, and the crash file when the last run died) and shows where it went; nothing sends it anywhere yet, and there is no automatic-report switch | `ui/js/pages/settings.js` |
 | 9 | What's new inside the Hub, above Settings | done - the updates page, opened by the billboard's second button, listing what is waiting with the check and update-all tools | `ui/js/pages/updates.js` |
 | 10 | Language switch, live, Arabic and English | done for the rail and every string the page uses; Arabic mirrors the rail | `ui/js/i18n.js` |
 | 11 | Page transitions and the card-to-page morph | partial - cards and billboard animate in; no morph between pages | `ui/css/motion.css` |
@@ -34,8 +34,8 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 | 19 | Reads the apps already installed by the old Hub | done - reads its `installed.json` | `src/MatboHub.Windows/Services/InstalledStore.cs` |
 | 20 | Self-update: download, close, relaunch on the new version | missing | `src/MatboHub.Windows/Services/AutoUpdate.cs` |
 | 21 | Rollback to the previous version | done - the app page offers `Roll back to <version>` when that version is still on disk, and asks for a second press before it does it; one step back | `mh-engine::installer::roll_back` |
-| 22 | Automatic error reports to the private logs repository | missing - the log is written and flushed, nothing sends it | `src/MatboHub.Windows/Services/AutoReport.cs` |
-| 23 | Hardware facts in the report (CPU, RAM, GPU, disk) | missing | `src/MatboHub.Windows/Services/Hardware.cs` |
+| 22 | Automatic error reports to the private logs repository | partial - the report file is written on request, with the machine's facts and the log tail; nothing uploads it and nothing sends one by itself | `src/MatboHub.Windows/Services/AutoReport.cs` |
+| 23 | Hardware facts in the report (CPU, RAM, GPU, disk) | partial - processor, cores, memory, system version and build architecture come from `mh_platform::hardware` (sysinfo, in-process); no GPU and no disk | `src/MatboHub.Windows/Services/Hardware.cs` |
 | 24 | An explanation of an error in Arabic before the report is sent | missing | `src/MatboHub.Windows/Services/ErrorExplainer.cs` |
 | 25 | Crash recorded before the process ends | done - panic hook writes and syncs a crash file, plus a start marker for runs that die without a panic | - |
 | 26 | Catalog read from the repository, with a signature check | done - RSA PKCS#1 v1.5 over SHA-256, the same scheme as `sign.mjs`; refuses an unsigned fetched catalog | `src/MatboHub.Windows/Services/CatalogKey.cs` |
