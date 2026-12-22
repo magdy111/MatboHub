@@ -134,6 +134,8 @@ pub struct Hub {
     motion: bool,
     /// The version each installed app would return to, when it has an earlier one on disk.
     previous: BTreeMap<String, String>,
+    /// The app whose roll back has been asked for once and is waiting to be confirmed.
+    confirm_rollback: Option<String>,
     previous_source: Option<InstalledSource>,
     notice_source: Option<NoticeSource>,
     catalog_source: Option<CatalogSource>,
@@ -167,6 +169,7 @@ impl Hub {
             accent_on: true,
             motion: true,
             previous: BTreeMap::new(),
+            confirm_rollback: None,
             previous_source: None,
             notice_source: None,
             catalog_source: None,
@@ -2096,9 +2099,14 @@ impl Hub {
         // which version, because "Roll back" alone does not tell anyone what they will get.
         let roll_back: Option<AnyElement> = self.previous.get(&app.id).map(|version| {
             let id = app.id.clone();
-            let text = match self.lang {
-                Lang::Ar => format!("ارجع لـ{version}"),
-                Lang::En => format!("Roll back to {version}"),
+            let asking = self.confirm_rollback.as_deref() == Some(app.id.as_str());
+            // Replacing a working version is not something to do on one stray click, so the first
+            // press asks and the second one does it.
+            let text = match (asking, self.lang) {
+                (true, Lang::Ar) => "متأكد؟ اضغط تاني".to_string(),
+                (true, Lang::En) => "Sure? Press again".to_string(),
+                (false, Lang::Ar) => format!("ارجع لـ{version}"),
+                (false, Lang::En) => format!("Roll back to {version}"),
             };
             div()
                 .id(ElementId::Name(format!("roll-back-{}", app.id).into()))
@@ -2113,7 +2121,12 @@ impl Hub {
                 .cursor_pointer()
                 .hover(|style| style.opacity(0.9))
                 .on_click(cx.listener(move |this, _event, _window, cx| {
-                    this.emit(HubEvent::RollBack(id.clone()));
+                    if this.confirm_rollback.as_deref() == Some(id.as_str()) {
+                        this.confirm_rollback = None;
+                        this.emit(HubEvent::RollBack(id.clone()));
+                    } else {
+                        this.confirm_rollback = Some(id.clone());
+                    }
                     cx.notify();
                 }))
                 .child(text)
