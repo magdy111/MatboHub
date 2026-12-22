@@ -11,6 +11,7 @@ pub mod download;
 pub mod http;
 pub mod install;
 pub mod installer;
+pub mod self_update;
 pub mod state;
 
 use std::fmt;
