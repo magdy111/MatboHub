@@ -65,6 +65,8 @@ pub enum HubEvent {
     CheckForUpdates,
     UpdateAll,
     Language(Lang),
+    /// Build one project, by id.
+    BuildProject(String),
 }
 
 /// Which page the window is showing.
@@ -81,6 +83,8 @@ pub enum Route {
     Apps,
     /// What is waiting to be installed, which is what the billboard's second button opens.
     Updates,
+    /// The Builder: build an app from a project folder on this machine.
+    Builder,
 }
 
 /// What the window shows while an app is being installed or updated.
@@ -150,6 +154,10 @@ pub struct Hub {
     search_focus: gpui::FocusHandle,
     /// Which app the billboard is showing.
     hero: usize,
+    /// The Builder's projects, as the engine last reported them.
+    builder_projects: Vec<mh_core::builder::Project>,
+    /// The build running right now, if one is. The page draws its strip and its log from this.
+    builder_live: Option<mh_core::builder::Live>,
     /// Pictures, decoded once and kept, keyed `"<app id>:card"`, `":hero"`, `":icon"`.
     images: HashMap<String, Arc<Image>>,
     /// True until the catalog has been read: the page draws skeletons at the real card size.
@@ -182,6 +190,8 @@ impl Hub {
             query: String::new(),
             search_focus: cx.focus_handle(),
             hero: 0,
+            builder_projects: Vec::new(),
+            builder_live: None,
             installs: None,
             installed_source: None,
             scroll: gpui::ScrollHandle::new(),
@@ -283,6 +293,7 @@ impl Hub {
             "themes" => Route::Themes,
             "apps" => Route::Apps,
             "updates" => Route::Updates,
+            "builder" => Route::Builder,
             _ => Route::Home,
         };
     }
@@ -536,6 +547,7 @@ impl Render for Hub {
             Route::Themes => self.themes_page(&tokens, family, &metrics, cx),
             Route::Apps => self.apps_page(&apps, &tokens, family, &metrics, card_width, cx),
             Route::Updates => self.updates_page(&apps, &tokens, family, &metrics, card_width, cx),
+            Route::Builder => self.builder_page(&tokens, family, &metrics, cx),
         };
         let rail = self.rail(&tokens, family, cx);
 
@@ -579,22 +591,26 @@ impl Hub {
         let on_settings = matches!(self.route, Route::Settings);
         let on_themes = matches!(self.route, Route::Themes);
         let on_apps = matches!(self.route, Route::Apps | Route::Updates);
+        let on_builder = matches!(self.route, Route::Builder);
         let mut nav = div().flex().flex_col().gap(px(1.0));
         for (key, active, badge) in [
-            ("home", !on_settings && !on_themes && !on_apps, None),
+            ("home", !on_settings && !on_themes && !on_apps && !on_builder, None),
             ("apps", on_apps, if updates > 0 { Some(updates) } else { None }),
+            ("builder", on_builder, None),
             ("themes", on_themes, None),
             ("settings", on_settings, None),
         ] {
             let label = match key {
                 "home" => self.strings.get("nav_home").to_string(),
                 "apps" => self.strings.get("nav_apps").to_string(),
+                "builder" => self.strings.get("nav_builder").to_string(),
                 "themes" => self.strings.get("nav_themes").to_string(),
                 _ => self.strings.get("nav_settings").to_string(),
             };
             let id: &'static str = match key {
                 "home" => "nav-home",
                 "apps" => "nav-apps",
+                "builder" => "nav-builder",
                 "themes" => "nav-themes",
                 _ => "nav-settings",
             };
@@ -618,6 +634,7 @@ impl Hub {
                         "nav-settings" => this.route = Route::Settings,
                         "nav-themes" => this.route = Route::Themes,
                         "nav-apps" => this.route = Route::Apps,
+                        "nav-builder" => this.route = Route::Builder,
                         _ => {}
                     }
                     this.emit(HubEvent::Navigate(id));
@@ -2413,6 +2430,226 @@ impl Hub {
             .child(div().mt(px(10.0)).child(header))
             .child(version_card)
             .child(body)
+            .into_any_element()
+    }
+
+    // ---- the builder -----------------------------------------------------------------------
+
+    /// The Builder: the projects on this machine, the five steps of the build that is running, and
+    /// the log as it is written. Nothing here runs a build; the page asks, and the engine answers.
+    fn builder_page(
+        &self,
+        tokens: &Tokens,
+        family: &str,
+        metrics: &Metrics,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let mut blocks: Vec<AnyElement> = vec![
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(4.0))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(8.0))
+                        .child(
+                            div()
+                                .text_size(px(24.0))
+                                .font_weight(FontWeight::BOLD)
+                                .font_family(family)
+                                .text_color(to_gpui(tokens.text))
+                                .child(self.strings.get("builder_title").to_string()),
+                        )
+                        .child(
+                            div()
+                                .px(px(7.0))
+                                .py(px(2.0))
+                                .rounded(px(6.0))
+                                .bg(to_gpui(tokens.fill))
+                                .text_size(px(10.5))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(to_gpui(tokens.text2))
+                                .child(self.strings.get("builder_beta").to_string()),
+                        ),
+                )
+                .child(
+                    div()
+                        .text_size(px(12.5))
+                        .font_family(family)
+                        .text_color(to_gpui(tokens.text2))
+                        .child(self.strings.get("builder_line").to_string()),
+                )
+                .into_any_element(),
+        ];
+
+        // The build that is running: its strip of five steps, and its log.
+        if let Some(live) = &self.builder_live {
+            let mut strip = div().flex().items_center().gap(px(6.0)).mt(px(14.0));
+            for step in mh_core::builder::Step::ALL {
+                let state = live.step(step);
+                let (bg, ink) = match state {
+                    mh_core::builder::StepState::Waiting => (tokens.fill, tokens.text3),
+                    mh_core::builder::StepState::Running => (tokens.accent, tokens.accent_ink),
+                    mh_core::builder::StepState::Done => (tokens.fill2, tokens.text2),
+                    mh_core::builder::StepState::Failed => (tokens.accent, tokens.text),
+                };
+                strip = strip.child(
+                    div()
+                        .px(px(9.0))
+                        .h(px(22.0))
+                        .rounded(px(6.0))
+                        .flex()
+                        .items_center()
+                        .bg(to_gpui(bg))
+                        .text_size(px(11.0))
+                        .font_family(family)
+                        .text_color(to_gpui(ink))
+                        .child(self.strings.get(step.key()).to_string()),
+                );
+            }
+            blocks.push(strip.into_any_element());
+
+            let lines = live.lines();
+            let tail: Vec<&String> = lines.iter().rev().take(14).rev().collect();
+            let mut log = div()
+                .id("builder-log")
+                .mt(px(10.0))
+                .p(px(10.0))
+                .rounded(px(10.0))
+                .bg(to_gpui(tokens.strip))
+                .flex()
+                .flex_col()
+                .gap(px(1.0))
+                .font_family(family)
+                .text_size(px(11.0))
+                .text_color(to_gpui(tokens.text2));
+            for line in tail {
+                log = log.child(div().child(line.clone()));
+            }
+            blocks.push(log.into_any_element());
+            blocks.push(
+                div()
+                    .mt(px(6.0))
+                    .flex()
+                    .gap(px(12.0))
+                    .text_size(px(11.0))
+                    .font_family(family)
+                    .text_color(to_gpui(tokens.text3))
+                    .child(format!(
+                        "{} {} · {} {}",
+                        live.warnings,
+                        self.strings.get("builder_warnings"),
+                        live.errors,
+                        self.strings.get("builder_errors")
+                    ))
+                    .into_any_element(),
+            );
+        }
+
+        // The projects, each with the button that builds it.
+        if self.builder_projects.is_empty() {
+            blocks.push(
+                div()
+                    .mt(px(24.0))
+                    .p(px(26.0))
+                    .rounded(px(14.0))
+                    .border_1()
+                    .border_color(to_gpui(tokens.line))
+                    .flex()
+                    .flex_col()
+                    .gap(px(6.0))
+                    .child(
+                        div()
+                            .text_size(px(14.0))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .font_family(family)
+                            .text_color(to_gpui(tokens.text))
+                            .child(self.strings.get("builder_empty").to_string()),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(12.0))
+                            .font_family(family)
+                            .text_color(to_gpui(tokens.text2))
+                            .child(self.strings.get("builder_empty_sub").to_string()),
+                    )
+                    .into_any_element(),
+            );
+        } else {
+            let mut list = div().mt(px(18.0)).flex().flex_col().gap(px(8.0));
+            for project in &self.builder_projects {
+                let id = project.id.clone();
+                let status = match project.status {
+                    mh_core::builder::Status::Never => self.strings.get("builder_status_never").to_string(),
+                    mh_core::builder::Status::Built => self.strings.get("builder_status_built").to_string(),
+                    mh_core::builder::Status::Failed => self.strings.get("builder_status_failed").to_string(),
+                };
+                list = list.child(
+                    div()
+                        .p(px(12.0))
+                        .rounded(px(12.0))
+                        .bg(to_gpui(tokens.card))
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .gap(px(2.0))
+                                .child(
+                                    div()
+                                        .text_size(px(13.0))
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .font_family(family)
+                                        .text_color(to_gpui(tokens.text))
+                                        .child(project.name.clone()),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(11.0))
+                                        .font_family(family)
+                                        .text_color(to_gpui(tokens.text3))
+                                        .child(status),
+                                ),
+                        )
+                        .child(
+                            div()
+                                .id(ElementId::Name(format!("build-{}", project.id).into()))
+                                .h(px(28.0))
+                                .px(px(12.0))
+                                .rounded(px(7.0))
+                                .flex()
+                                .items_center()
+                                .bg(to_gpui(tokens.accent))
+                                .text_color(to_gpui(tokens.accent_ink))
+                                .text_size(px(12.0))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .cursor_pointer()
+                                .on_click(cx.listener(move |this, _event, _window, cx| {
+                                    this.emit(HubEvent::BuildProject(id.clone()));
+                                    cx.notify();
+                                }))
+                                .child(self.strings.get("builder_build").to_string()),
+                        ),
+                );
+            }
+            blocks.push(list.into_any_element());
+        }
+
+        div()
+            .id("builder-page")
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h(px(0.0))
+            .overflow_y_scroll()
+            .px(px(metrics.page_pad_x))
+            .pt(px(8.0))
+            .pb(px(22.0))
+            .children(blocks)
             .into_any_element()
     }
 
