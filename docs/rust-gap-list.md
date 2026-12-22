@@ -13,7 +13,7 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 | 3 | Apps page: every app in one list | missing | `ui/js/pages/apps.js` |
 | 4 | Search box that filters | missing - the box is drawn, typing does nothing | `ui/js/app.js` |
 | 5 | Themes page: six palettes with previews | partial - the palettes exist in `mh-core::theme`, no page and no switch | `ui/js/pages/themes.js` |
-| 6 | Settings: accent colour, UI size 80-125%, animation toggle, follow the system appearance | partial - the Interface size is remembered and the whole page is drawn at it (every design measurement scaled, columns still capped at four); no page moves it yet, no accent, no animation toggle | `ui/js/pages/settings.js` |
+| 6 | Settings: accent colour, UI size 80-125%, animation toggle, follow the system appearance | partial - the settings page has the Interface size (80/90/100/110/125), it redraws the whole window and is remembered; no accent colour, no animation switch, no follow-the-system appearance | `ui/js/pages/settings.js` |
 | 7 | Settings: update interval, channel, check now | missing | `ui/js/pages/settings.js` |
 | 8 | Settings: report switch and the send-report button | missing | `ui/js/pages/settings.js` |
 | 9 | What's new inside the Hub, above Settings | missing - the notes are on the app page only | `ui/js/pages/updates.js` |
@@ -39,7 +39,7 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 | 24 | An explanation of an error in Arabic before the report is sent | missing | `src/MatboHub.Windows/Services/ErrorExplainer.cs` |
 | 25 | Crash recorded before the process ends | done - panic hook writes and syncs a crash file, plus a start marker for runs that die without a panic | - |
 | 26 | Catalog read from the repository, with a signature check | done - RSA PKCS#1 v1.5 over SHA-256, the same scheme as `sign.mjs`; refuses an unsigned fetched catalog | `src/MatboHub.Windows/Services/CatalogKey.cs` |
-| 27 | New apps appear without a Hub update | partial - background refresh and cache are there, but nothing publishes `catalog.json.sig` yet, so a fetched catalog is refused | `src/MatboHub.Windows/Services/CatalogClient.cs` |
+| 27 | New apps appear without a Hub update | partial - background refresh and cache are there; every release workflow now signs `catalog.json` and commits the `.sig` beside it, but the catalog on main is unsigned until the next release, so a fetched catalog is refused until then and the log says so | `src/MatboHub.Windows/Services/CatalogClient.cs` |
 
 ## The system
 
@@ -61,6 +61,6 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 ## What the Rust build adds
 
 - One codebase for Windows and both Mac architectures, built by CI.
-- The engine, the data and the motion are testable without a window (27 + 28 + 14 tests).
+- The engine, the data and the motion are testable without a window (32 + 28 + 14 tests).
 - A real crash file with a backtrace, and a start marker that notices a run which never opened.
 - The window is fitted to the screens that exist instead of to a remembered size.
