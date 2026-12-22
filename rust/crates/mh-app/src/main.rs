@@ -209,6 +209,24 @@ fn main() {
             Err(error) => logging::warn(format!("fonts: {error}; the system fonts will be used")),
         }
 
+        // The Builder's projects and the build running now, shared with the thread that builds.
+        // The page asks this once per frame, so a line written by the build shows up as it comes.
+        let builder_cell: Arc<Mutex<(Vec<mh_core::builder::Project>, Option<mh_core::builder::Live>)>> =
+            Arc::new(Mutex::new((Vec::new(), None)));
+        {
+            let root = paths::data_dir().join("builder");
+            let _ = std::fs::create_dir_all(&root);
+            let projects = mh_engine::builder::projects_from(&root);
+            if let Ok(mut held) = builder_cell.lock() {
+                held.0 = projects;
+            }
+        }
+        let builder_source: mh_ui::BuilderSource = {
+            let cell = builder_cell.clone();
+            Arc::new(move || cell.lock().map(|held| held.clone()).unwrap_or_default())
+        };
+
+        let builder_for_handler = builder_cell.clone();
         let handler = {
             let shared = shared_settings.clone();
             let path = settings_path.clone();
@@ -324,6 +342,79 @@ fn main() {
                         }
                     }
                 }
+                if let HubEvent::BuildProject(id) = &event {
+                    let id = id.clone();
+                    let cell = builder_for_handler.clone();
+                    std::thread::spawn(move || {
+                        // The project's folder comes from the list the page is showing, so the
+                        // build is of the thing the person pressed, not of a name that looks like it.
+                        let folder = cell
+                            .lock()
+                            .ok()
+                            .and_then(|held| held.0.iter().find(|p| p.id == id).map(|p| p.folder.clone()));
+                        let Some(folder) = folder else {
+                            logging::warn(format!("builder: no project called {id}"));
+                            return;
+                        };
+                        let manifest_path = folder.join("hubbuild.json");
+                        let manifest = match std::fs::read_to_string(&manifest_path)
+                            .map_err(|e| e.to_string())
+                            .and_then(|text| mh_core::builder::Manifest::parse(&text))
+                        {
+                            Ok(manifest) => manifest,
+                            Err(fault) => {
+                                logging::warn(format!("builder: {} cannot be built ({fault})", folder.display()));
+                                if let Ok(mut held) = cell.lock() {
+                                    if let Some(row) = held.0.iter_mut().find(|p| p.id == id) {
+                                        row.status = mh_core::builder::Status::Failed;
+                                        row.message = Some(fault);
+                                    }
+                                }
+                                return;
+                            }
+                        };
+                        logging::info(format!("builder: building {} from {}", manifest.name, folder.display()));
+                        let (built, live) = mh_engine::builder::build(
+                            &folder,
+                            &manifest,
+                            &mut |line| {
+                                if let Ok(mut held) = cell.lock() {
+                                    if let Some(running) = held.1.as_mut() {
+                                        running.line(line);
+                                    }
+                                }
+                            },
+                            &mut |live| {
+                                if let Ok(mut held) = cell.lock() {
+                                    held.1 = Some(live.clone());
+                                }
+                            },
+                        );
+                        if let Ok(mut held) = cell.lock() {
+                            held.1 = Some(live);
+                            if let Some(row) = held.0.iter_mut().find(|p| p.id == id) {
+                                row.status = if built.ok {
+                                    mh_core::builder::Status::Built
+                                } else {
+                                    mh_core::builder::Status::Failed
+                                };
+                                row.message = built.message.clone();
+                                row.built_at = if built.ok {
+                                    Some(
+                                        std::time::SystemTime::now()
+                                            .duration_since(std::time::UNIX_EPOCH)
+                                            .map(|d| d.as_secs() as i64)
+                                            .unwrap_or(0),
+                                    )
+                                } else {
+                                    row.built_at
+                                };
+                                row.log_path = built.log_path.clone();
+                            }
+                        }
+                        logging::info(format!("builder: {} finished, ok = {}", manifest.name, built.ok));
+                    });
+                }
                 if let HubEvent::Language(lang) = &event {
                     if let Ok(mut settings) = shared.lock() {
                         settings.set_lang(*lang);
@@ -373,6 +464,7 @@ fn main() {
             hub = hub.with_notice_source(notice_source);
             hub = hub.with_catalog_source(catalog_source);
             hub = hub.with_report_source(report_source);
+            hub = hub.with_builder_source(builder_source);
             hub.set_language(lang);
             hub.set_palette(palette);
             hub.set_ui_scale(ui_scale_for_view);
