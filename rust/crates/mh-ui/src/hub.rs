@@ -1032,8 +1032,9 @@ impl Hub {
         };
         let version = app.version_for(self.platform).to_string();
         let installed = self.installed_version(app).unwrap_or("—").to_string();
-        let size = app
-            .download_for(self.platform)
+        let size = self
+            .platform
+            .and_then(|platform| app.download_for(platform))
             .and_then(|download| download.size)
             .or(app.size)
             .map(human_size)
