@@ -12,6 +12,6 @@ pub mod fonts;
 pub mod hub;
 
 pub use hub::{
-    CatalogSource, Hub, HubEvent, InstallSource, InstallView, InstalledSource, NoticeSource,
-    ReportSource,
+    BuilderSource, CatalogSource, Hub, HubEvent, InstallSource, InstallView, InstalledSource,
+    NoticeSource, ReportSource,
 };
