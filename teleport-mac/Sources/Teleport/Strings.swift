@@ -47,6 +47,7 @@ struct L {
     var move: String { isArabic ? "نقل" : "Move" }
     var copy: String { isArabic ? "نسخ" : "Copy" }
     var browse: String { isArabic ? "اختيار وجهة" : "Choose destination" }
+    var chooseDestination: String { isArabic ? "اختيار وجهة" : "Choose destination" }
     var language: String { isArabic ? "اللغة" : "Language" }
     var arabic: String { isArabic ? "العربية" : "Arabic" }
     var english: String { isArabic ? "الإنجليزية" : "English" }
