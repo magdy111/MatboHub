@@ -78,6 +78,41 @@ impl Installs {
         }
     }
 
+    /// The version each installed app would return to, for the page that offers the button.
+    pub fn previous_versions(&self) -> BTreeMap<String, String> {
+        match self.inner.registry.lock() {
+            Ok(registry) => registry
+                .apps
+                .iter()
+                .filter_map(|(id, app)| app.previous.clone().map(|version| (id.clone(), version)))
+                .collect(),
+            Err(_) => BTreeMap::new(),
+        }
+    }
+
+    /// Puts the version this one replaced back, for a build that will not start. The version being
+    /// replaced is kept beside it rather than deleted, so a roll back is not a one-way door.
+    pub fn roll_back(&self, app_id: &str) -> Result<(), String> {
+        let locations = &self.inner.locations;
+        if !installer::can_roll_back(app_id, locations) {
+            return Err(format!("{app_id} has no earlier version on this machine"));
+        }
+        installer::roll_back(app_id, locations).map_err(|error| error.to_string())?;
+        if let Ok(mut registry) = self.inner.registry.lock() {
+            if let Some(app) = registry.apps.get_mut(app_id) {
+                let back_to = app.previous.take();
+                if let Some(version) = back_to {
+                    app.version = version;
+                }
+                if let Err(error) = registry.save(&self.inner.registry_path) {
+                    crate::logging::warn(format!("roll back: the registry was not saved ({error})"));
+                }
+            }
+        }
+        crate::logging::info(format!("roll back: {app_id} is back on the version it replaced"));
+        Ok(())
+    }
+
     /// Where each installed app actually is, so anything that has to check a replacement is really
     /// on the machine reads the registry rather than guessing a folder name.
     pub fn installed_paths(&self) -> BTreeMap<String, PathBuf> {
@@ -127,6 +162,15 @@ impl Installs {
                 return Err(format!("{} is already being installed", plan.app_id));
             }
         }
+
+        // What is on the machine now, read before anything changes: if the install replaces it,
+        // this is the version the Roll back button brings back.
+        let replacing = self
+            .inner
+            .registry
+            .lock()
+            .ok()
+            .and_then(|registry| registry.apps.get(&plan.app_id).map(|app| app.version.clone()));
 
         let cancel = Arc::new(AtomicBool::new(false));
         if let Ok(mut entries) = self.inner.entries.lock() {
@@ -192,7 +236,9 @@ impl Installs {
                             id: plan.app_id.clone(),
                             version: plan.version.clone(),
                             path: installed.target.clone(),
-                            previous: installed.previous.as_ref().map(|_| plan.version.clone()),
+                            // The version this one replaced, not this one: a roll back returns to
+                            // it, and the page has to be able to say what it will return to.
+                            previous: if installed.previous.is_some() { replacing.clone() } else { None },
                             installed_at: crate::logging::stamp(),
                         });
                         if let Err(error) = registry.save(&inner.registry_path) {
