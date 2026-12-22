@@ -183,6 +183,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CATALOG_SIGNING_KEY: ${{ secrets.CATALOG_SIGNING_KEY }}
         run: |
           $appId = 'transfer'
           $version = '${{ steps.v.outputs.version }}'
@@ -230,7 +231,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Write-Error 'README update failed'; exit 1 }
           node tools/catalog/update-readme.mjs --check
           if ($LASTEXITCODE -ne 0) { Write-Error 'README and catalog disagree'; exit 1 }
+          # Signing: the Hub refuses a fetched catalog that carries no signature, so every commit
+          # that changes catalog.json writes its .sig in the same commit. With no secret the run
+          # still succeeds and the app keeps the copy it already has, saying it is unsigned.
+          Remove-Item -ErrorAction SilentlyContinue catalog.json.sig
+          node tools/catalog/sign.mjs catalog.json
+          if ($LASTEXITCODE -ne 0) { Write-Error 'signing the catalog failed'; exit 1 }
           git add catalog.json README.md
+          if (Test-Path catalog.json.sig) { git add catalog.json.sig }
           if (git diff --cached --quiet) {
             Write-Host 'catalog.json and README.md were already up to date'
           } else {
