@@ -73,6 +73,8 @@ pub enum Route {
     Settings,
     /// The themes page.
     Themes,
+    /// Every app in one list, without the billboard.
+    Apps,
 }
 
 /// What the window shows while an app is being installed or updated.
@@ -429,6 +431,7 @@ impl Render for Hub {
             Route::Home => self.page(&apps, &tokens, family, &metrics, card_width, cx),
             Route::Settings => self.settings_page(&tokens, family, &metrics, cx),
             Route::Themes => self.themes_page(&tokens, family, &metrics, cx),
+            Route::Apps => self.apps_page(&apps, &tokens, family, &metrics, card_width, cx),
         };
         let rail = self.rail(&tokens, family, cx);
 
@@ -471,10 +474,11 @@ impl Hub {
 
         let on_settings = matches!(self.route, Route::Settings);
         let on_themes = matches!(self.route, Route::Themes);
+        let on_apps = matches!(self.route, Route::Apps);
         let mut nav = div().flex().flex_col().gap(px(1.0));
         for (key, active, badge) in [
-            ("home", !on_settings && !on_themes, None),
-            ("apps", false, if updates > 0 { Some(updates) } else { None }),
+            ("home", !on_settings && !on_themes && !on_apps, None),
+            ("apps", on_apps, if updates > 0 { Some(updates) } else { None }),
             ("themes", on_themes, None),
             ("settings", on_settings, None),
         ] {
@@ -509,6 +513,7 @@ impl Hub {
                         "nav-home" => this.route = Route::Home,
                         "nav-settings" => this.route = Route::Settings,
                         "nav-themes" => this.route = Route::Themes,
+                        "nav-apps" => this.route = Route::Apps,
                         _ => {}
                     }
                     this.emit(HubEvent::Navigate(id));
@@ -1330,6 +1335,90 @@ impl Hub {
                     ),
             )
             .child(switch)
+            .into_any_element()
+    }
+
+    // ---- the apps page --------------------------------------------------------------------
+
+    /// Every app, grouped the way the WebView build grouped them, with the billboard left off so
+    /// the list starts at the top of the page.
+    fn apps_page(
+        &self,
+        apps: &[AppEntry],
+        tokens: &Tokens,
+        family: &str,
+        metrics: &Metrics,
+        card_width: f32,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let mut updates = Vec::new();
+        let mut installed = Vec::new();
+        let mut available = Vec::new();
+        for app in apps {
+            match (self.installed_version(app), self.has_update(app)) {
+                (Some(_), true) => updates.push(app.clone()),
+                (Some(_), false) => installed.push(app.clone()),
+                (None, _) => available.push(app.clone()),
+            }
+        }
+        let words = self.strings.get("apps_word").to_string();
+        let mut blocks: Vec<AnyElement> = vec![
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(4.0))
+                .child(
+                    div()
+                        .text_size(px(24.0))
+                        .font_weight(FontWeight::BOLD)
+                        .font_family(family)
+                        .text_color(to_gpui(tokens.text))
+                        .child(self.strings.get("nav_apps").to_string()),
+                )
+                .child(
+                    div()
+                        .text_size(px(12.0))
+                        .font_family(family)
+                        .text_color(to_gpui(tokens.text3))
+                        .child(format!("{} {words} · {} {}", apps.len(), updates.len(), self.strings.get("sec_updates").to_string())),
+                )
+                .into_any_element(),
+        ];
+
+        let mut index = 0usize;
+        for (key, list) in [
+            ("sec_updates", updates),
+            ("sec_installed", installed),
+            ("sec_available", available),
+        ] {
+            blocks.push(self.section_head(key, list.len(), tokens, family, cx));
+            if list.is_empty() {
+                let key = if key == "sec_updates" { "empty_no_updates" } else { "empty_no_apps" };
+                blocks.push(
+                    div()
+                        .py(px(8.0))
+                        .text_size(px(12.0))
+                        .font_family(family)
+                        .text_color(to_gpui(tokens.text3))
+                        .child(self.strings.get(key).to_string())
+                        .into_any_element(),
+                );
+            } else {
+                blocks.push(self.grid(&list, &mut index, tokens, family, metrics, card_width, cx));
+            }
+        }
+
+        div()
+            .id("apps-page")
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h(px(0.0))
+            .overflow_y_scroll()
+            .px(px(metrics.page_pad_x))
+            .pt(px(10.0))
+            .pb(px(22.0))
+            .children(blocks)
             .into_any_element()
     }
 
