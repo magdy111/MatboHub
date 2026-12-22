@@ -28,6 +28,26 @@ pub const OUR_APPS: &[(&str, &str)] = &[
     ("local.projectarchiver", "fcp-archiver"),
 ];
 
+/// Where a Windows machine keeps the Hub: the per-user folder the installer uses, and the shared
+/// one when it was installed for everyone.
+pub fn windows_folders(local_app_data: &Path, program_files: &Path) -> Vec<PathBuf> {
+    vec![
+        local_app_data.join("Programs").join("MatboHub"),
+        program_files.join("MatboHub"),
+    ]
+}
+
+/// An older Hub on this machine, when there is one that is not the copy running now.
+///
+/// Found, not removed: taking a program off a machine is the owner's decision, so this only says
+/// where it is. The running copy is never reported, or the Hub would offer to remove itself.
+pub fn old_windows_install(folders: &[PathBuf], running: &Path) -> Option<PathBuf> {
+    folders
+        .iter()
+        .find(|folder| folder.join("MatboHub.exe").is_file() && !running.starts_with(folder))
+        .cloned()
+}
+
 /// One `.app` bundle found in an Applications folder.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Bundle {
@@ -369,5 +389,22 @@ mod tests {
         assert!(line.contains("no working fcp-archiver"), "{line}");
         let line = explain(&old, &Verdict::NotOurs);
         assert!(line.contains("local.projectarchiver"), "{line}");
+    }
+
+    #[test]
+    fn an_older_hub_on_windows_is_found_and_never_the_one_running() {
+        let base = std::env::temp_dir().join(format!("mh-old-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let local = base.join("local");
+        let programs = base.join("programs");
+        let old = local.join("Programs").join("MatboHub");
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::write(old.join("MatboHub.exe"), b"old").unwrap();
+
+        let folders = windows_folders(&local, &programs);
+        assert_eq!(folders.len(), 2);
+        assert_eq!(old_windows_install(&folders, &base.join("elsewhere")).as_deref(), Some(old.as_path()));
+        // The copy that is running is not an older copy to remove.
+        assert_eq!(old_windows_install(&folders, &old.join("MatboHub.exe")), None);
     }
 }

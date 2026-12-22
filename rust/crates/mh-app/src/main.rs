@@ -173,6 +173,24 @@ fn main() {
         );
     }
 
+    // An older Hub on this machine is found and named, never removed: taking a program off the
+    // machine is the owner's decision, and the log is where he can read where it is.
+    #[cfg(target_os = "windows")]
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        let folders = mh_platform::legacy::windows_folders(
+            std::path::Path::new(&local),
+            std::path::Path::new("C:\\Program Files"),
+        );
+        let running = std::env::current_exe().unwrap_or_default();
+        match mh_platform::legacy::old_windows_install(&folders, &running) {
+            Some(old) => logging::info(format!(
+                "legacy: an older Hub is here at {} and was left alone",
+                old.display()
+            )),
+            None => logging::info("legacy: no older Hub on this machine"),
+        }
+    }
+
     let lang = settings.lang();
     let palette = settings.palette();
     // The page and the scroll position to come back to.
