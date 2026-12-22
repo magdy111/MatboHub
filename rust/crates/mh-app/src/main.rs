@@ -183,6 +183,14 @@ fn main() {
                     }
                     _ => {}
                 }
+                if let HubEvent::Palette(id) = &event {
+                    if let Ok(mut settings) = shared.lock() {
+                        settings.set_palette(id);
+                        if let Err(error) = settings.save(&path) {
+                            logging::warn(format!("settings: the palette was not saved ({error})"));
+                        }
+                    }
+                }
                 if let HubEvent::UiScale(percent) = &event {
                     if let Ok(mut settings) = shared.lock() {
                         settings.set_ui_scale(*percent);

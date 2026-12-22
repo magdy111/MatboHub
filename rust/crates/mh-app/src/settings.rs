@@ -74,6 +74,13 @@ impl Settings {
         self.ui_scale.clamp(80, 125) as f32 / 100.0
     }
 
+    pub fn set_palette(&mut self, id: &str) {
+        self.palette = match id {
+            "paper" | "midnight" | "graphite" | "amber" | "ink" => id.to_string(),
+            _ => "matbo".to_string(),
+        };
+    }
+
     pub fn set_ui_scale(&mut self, percent: u16) {
         self.ui_scale = percent.clamp(80, 125);
     }

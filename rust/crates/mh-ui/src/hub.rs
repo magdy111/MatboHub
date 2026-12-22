@@ -50,6 +50,8 @@ pub enum HubEvent {
     Navigate(&'static str),
     /// The Interface size setting moved, as a percentage.
     UiScale(u16),
+    /// A different palette was chosen, by palette id.
+    Palette(&'static str),
     CheckForUpdates,
     UpdateAll,
     Language(Lang),
@@ -63,6 +65,8 @@ pub enum Route {
     App(String),
     /// The settings page.
     Settings,
+    /// The themes page.
+    Themes,
 }
 
 /// What the window shows while an app is being installed or updated.
@@ -373,6 +377,7 @@ impl Render for Hub {
             },
             Route::Home => self.page(&apps, &tokens, family, &metrics, card_width, cx),
             Route::Settings => self.settings_page(&tokens, family, &metrics, cx),
+            Route::Themes => self.themes_page(&tokens, family, &metrics, cx),
         };
         let rail = self.rail(&tokens, family, cx);
 
@@ -414,11 +419,12 @@ impl Hub {
             .count();
 
         let on_settings = matches!(self.route, Route::Settings);
+        let on_themes = matches!(self.route, Route::Themes);
         let mut nav = div().flex().flex_col().gap(px(1.0));
         for (key, active, badge) in [
-            ("home", !on_settings, None),
+            ("home", !on_settings && !on_themes, None),
             ("apps", false, if updates > 0 { Some(updates) } else { None }),
-            ("themes", false, None),
+            ("themes", on_themes, None),
             ("settings", on_settings, None),
         ] {
             let label = match key {
@@ -451,6 +457,7 @@ impl Hub {
                     match id {
                         "nav-home" => this.route = Route::Home,
                         "nav-settings" => this.route = Route::Settings,
+                        "nav-themes" => this.route = Route::Themes,
                         _ => {}
                     }
                     this.emit(HubEvent::Navigate(id));
@@ -1205,6 +1212,115 @@ impl Hub {
     }
 
     // ---- one app's page ---------------------------------------------------------------------
+
+    // ---- the themes page ------------------------------------------------------------------
+
+    fn themes_page(
+        &self,
+        tokens: &Tokens,
+        family: &str,
+        metrics: &Metrics,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let mut cards = div().flex().flex_wrap().gap(px(14.0));
+        for palette in Palette::ALL {
+            let look = Tokens::of(palette);
+            let chosen = palette == self.palette;
+            // The preview is the palette itself: the page colour, a card on it, the text colour
+            // and the accent. Six of them side by side answer "what will it look like" without
+            // anyone having to switch to find out.
+            let preview = div()
+                .w_full()
+                .h(px(78.0))
+                .rounded(px(metrics.radius_card))
+                .bg(to_gpui(look.content))
+                .p(px(10.0))
+                .flex()
+                .flex_col()
+                .gap(px(6.0))
+                .child(
+                    div()
+                        .w_full()
+                        .flex_1()
+                        .rounded(px(8.0))
+                        .bg(to_gpui(look.card))
+                        .p(px(7.0))
+                        .flex()
+                        .items_center()
+                        .gap(px(6.0))
+                        .child(div().w(px(16.0)).h(px(16.0)).rounded(px(5.0)).bg(to_gpui(look.accent)))
+                        .child(div().w(px(46.0)).h(px(5.0)).rounded(px(3.0)).bg(to_gpui(look.text)))
+                        .child(div().w(px(24.0)).h(px(5.0)).rounded(px(3.0)).bg(to_gpui(look.text3))),
+                )
+                .child(
+                    div()
+                        .w(px(70.0))
+                        .h(px(5.0))
+                        .rounded(px(3.0))
+                        .bg(to_gpui(look.text2)),
+                );
+
+            cards = cards.child(
+                div()
+                    .id(ElementId::Name(format!("palette-{}", palette.id()).into()))
+                    .w(px(210.0))
+                    .p(px(8.0))
+                    .rounded(px(metrics.radius_card))
+                    .flex()
+                    .flex_col()
+                    .gap(px(8.0))
+                    .cursor_pointer()
+                    .border_1()
+                    .border_color(to_gpui(if chosen { tokens.accent } else { tokens.line }))
+                    .bg(to_gpui(if chosen { tokens.fill } else { tokens.card }))
+                    .hover(|style| style.opacity(0.94))
+                    .on_click(cx.listener(move |this, _event, _window, cx| {
+                        this.set_palette(palette);
+                        this.emit(HubEvent::Palette(palette.id()));
+                        cx.notify();
+                    }))
+                    .child(preview)
+                    .child(
+                        div()
+                            .px(px(2.0))
+                            .text_size(px(12.5))
+                            .font_family(family)
+                            .font_weight(if chosen { FontWeight::SEMIBOLD } else { FontWeight::NORMAL })
+                            .text_color(to_gpui(tokens.text))
+                            .child(palette.title()),
+                    ),
+            );
+        }
+
+        div()
+            .id("themes-page")
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h(px(0.0))
+            .overflow_y_scroll()
+            .px(px(metrics.page_pad_x))
+            .pt(px(10.0))
+            .pb(px(22.0))
+            .gap(px(14.0))
+            .child(
+                div()
+                    .text_size(px(24.0))
+                    .font_weight(FontWeight::BOLD)
+                    .font_family(family)
+                    .text_color(to_gpui(tokens.text))
+                    .child(self.strings.get("themes_title").to_string()),
+            )
+            .child(
+                div()
+                    .text_size(px(12.0))
+                    .font_family(family)
+                    .text_color(to_gpui(tokens.text3))
+                    .child(self.strings.get("themes_sub").to_string()),
+            )
+            .child(cards)
+            .into_any_element()
+    }
 
     // ---- the settings page ---------------------------------------------------------------
 

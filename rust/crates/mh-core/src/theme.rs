@@ -51,6 +51,28 @@ impl Palette {
         }
     }
 
+    /// Every palette the Hub ships, in the order the Themes page shows them.
+    pub const ALL: [Palette; 6] = [
+        Palette::Matbo,
+        Palette::Paper,
+        Palette::Midnight,
+        Palette::Graphite,
+        Palette::Amber,
+        Palette::Ink,
+    ];
+
+    /// The palette's name as a person reads it.
+    pub fn title(self) -> &'static str {
+        match self {
+            Palette::Matbo => "Matbo",
+            Palette::Paper => "Paper",
+            Palette::Midnight => "Midnight",
+            Palette::Graphite => "Graphite",
+            Palette::Amber => "Amber",
+            Palette::Ink => "Ink",
+        }
+    }
+
     pub fn is_light(self) -> bool {
         matches!(self, Palette::Paper)
     }
@@ -151,6 +173,19 @@ impl Tokens {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_palette_is_listed_once_and_has_a_name() {
+        assert_eq!(Palette::ALL.len(), 6);
+        let mut ids: Vec<&str> = Palette::ALL.iter().map(|palette| palette.id()).collect();
+        ids.sort();
+        ids.dedup();
+        assert_eq!(ids.len(), 6, "a palette is listed twice");
+        for palette in Palette::ALL {
+            assert!(!palette.title().is_empty());
+            assert_ne!(palette.title(), palette.id(), "{} has no name of its own", palette.id());
+        }
+    }
 
     #[test]
     fn the_dark_palette_is_the_approved_one() {
