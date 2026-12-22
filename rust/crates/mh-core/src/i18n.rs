@@ -131,6 +131,15 @@ pub const HOME_KEYS: &[&str] = &[
     "empty_no_apps_body",
     "hero_prev",
     "hero_next",
+    // The app's own page.
+    "back",
+    "current",
+    "latest",
+    "published",
+    "size",
+    "notes_label",
+    "details_label",
+    "category_label",
 ];
 
 #[cfg(test)]

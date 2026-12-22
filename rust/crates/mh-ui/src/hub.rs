@@ -39,6 +39,10 @@ pub enum Action {
 /// drains them and acts. The window never touches the disk or the network itself.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HubEvent {
+    /// One app's page was asked for.
+    OpenApp(String),
+    /// Back to the home page.
+    Back,
     Install(String),
     Open(String),
     Navigate(&'static str),
@@ -47,8 +51,17 @@ pub enum HubEvent {
     Language(Lang),
 }
 
+/// Which page the window is showing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Route {
+    Home,
+    /// One app's own page, by catalog id.
+    App(String),
+}
+
 /// The Hub's one window.
 pub struct Hub {
+    route: Route,
     catalog: Catalog,
     platform: Option<Platform>,
     /// Installed apps and the versions on this machine, from the engine's registry.
@@ -78,6 +91,7 @@ impl Hub {
             strings: Strings::load(Lang::default()),
             palette: Palette::default(),
             hero: 0,
+            route: Route::Home,
             images: HashMap::new(),
             loading: true,
             events: Vec::new(),
@@ -149,6 +163,20 @@ impl Hub {
 
     pub fn catalog(&self) -> &Catalog {
         &self.catalog
+    }
+
+    /// Shows one app's page.
+    pub fn show_app(&mut self, id: &str) {
+        self.route = Route::App(id.to_string());
+    }
+
+    /// Back to the home page.
+    pub fn show_home(&mut self) {
+        self.route = Route::Home;
+    }
+
+    pub fn route(&self) -> &Route {
+        &self.route
     }
 
     /// Takes everything the window asked for since the last call.
@@ -230,7 +258,13 @@ impl Render for Hub {
             .collect();
 
         let toolbar = self.toolbar(&tokens, family, cx);
-        let page = self.page(&apps, &tokens, family, &metrics, card_width, cx);
+        let page = match &self.route {
+            Route::App(id) => match apps.iter().find(|app| &app.id == id) {
+                Some(app) => self.app_page(app, &tokens, family, &metrics, cx),
+                None => self.page(&apps, &tokens, family, &metrics, card_width, cx),
+            },
+            Route::Home => self.page(&apps, &tokens, family, &metrics, card_width, cx),
+        };
         let rail = self.rail(&tokens, family, cx);
 
         let content = div()
@@ -672,6 +706,7 @@ impl Hub {
                 _ => to_gpui(tokens.accent_ink),
             })
             .on_click(cx.listener(move |this, _event, _window, cx| {
+                cx.stop_propagation();
                 this.emit(match action {
                     Action::Open => HubEvent::Open(app_id.clone()),
                     _ => HubEvent::Install(app_id.clone()),
@@ -711,6 +746,7 @@ impl Hub {
             )
             .child(pill);
 
+        let open_id = app.id.clone();
         // The reveal: 200ms on the approved curve, each card 20ms after the one before it.
         let total = motion::REVEAL_MS + motion::STAGGER_MS * index as u64;
         let delay = motion::stagger(index);
@@ -731,6 +767,11 @@ impl Hub {
             .tab_stop(true)
             .focus_visible(|style| style.border_2().border_color(to_gpui(tokens.accent)))
             .hover(|style| style.bg(to_gpui(tokens.card.with_alpha(0.94))))
+            .on_click(cx.listener(move |this, _event, _window, cx| {
+                this.emit(HubEvent::OpenApp(open_id.clone()));
+                this.show_app(&open_id);
+                cx.notify();
+            }))
             .child(art)
             .child(strip)
             .with_animation(
@@ -973,6 +1014,287 @@ impl Hub {
             .into_any_element()
     }
 
+    // ---- one app's page ---------------------------------------------------------------------
+
+    fn app_page(
+        &self,
+        app: &AppEntry,
+        tokens: &Tokens,
+        family: &str,
+        metrics: &Metrics,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let action = self.action_for(app);
+        let label = match action {
+            Action::Install => self.strings.get("install").to_string(),
+            Action::Update => self.strings.get("update").to_string(),
+            Action::Open => self.strings.get("open").to_string(),
+        };
+        let version = app.version_for(self.platform).to_string();
+        let installed = self.installed_version(app).unwrap_or("—").to_string();
+        let size = app
+            .download_for(self.platform)
+            .and_then(|download| download.size)
+            .or(app.size)
+            .map(human_size)
+            .unwrap_or_else(|| "—".to_string());
+        let published = app.published.chars().take(10).collect::<String>();
+        let published = if published.is_empty() { "—".to_string() } else { published };
+
+        let back = div()
+            .id("back")
+            .flex()
+            .items_center()
+            .gap(px(6.0))
+            .text_size(px(12.5))
+            .text_color(to_gpui(tokens.text2))
+            .cursor_pointer()
+            .hover(|style| style.text_color(to_gpui(tokens.text)))
+            .on_click(cx.listener(|this, _event, _window, cx| {
+                this.emit(HubEvent::Back);
+                this.show_home();
+                cx.notify();
+            }))
+            .child(format!("‹ {}", self.strings.get("back")));
+
+        let icon = match self.image(&app.id, "icon") {
+            Some(image) => img(ImageSource::Image(image))
+                .w(px(74.0))
+                .h(px(74.0))
+                .rounded(px(17.0))
+                .into_any_element(),
+            None => div()
+                .w(px(74.0))
+                .h(px(74.0))
+                .rounded(px(17.0))
+                .bg(to_gpui(tokens.accent.with_alpha(0.25)))
+                .into_any_element(),
+        };
+
+        let action_id = app.id.clone();
+        let primary = div()
+            .id(ElementId::Name(format!("page-cta-{}", app.id).into()))
+            .h(px(28.0))
+            .px(px(14.0))
+            .rounded(px(8.0))
+            .flex()
+            .items_center()
+            .text_size(px(12.5))
+            .font_weight(FontWeight::SEMIBOLD)
+            .bg(to_gpui(tokens.accent))
+            .text_color(to_gpui(tokens.accent_ink))
+            .cursor_pointer()
+            .hover(|style| style.opacity(0.9))
+            .on_click(cx.listener(move |this, _event, _window, cx| {
+                this.emit(match action {
+                    Action::Open => HubEvent::Open(action_id.clone()),
+                    _ => HubEvent::Install(action_id.clone()),
+                });
+                cx.notify();
+            }))
+            .child(label);
+
+        let check = div()
+            .id(ElementId::Name(format!("page-check-{}", app.id).into()))
+            .h(px(28.0))
+            .px(px(12.0))
+            .rounded(px(8.0))
+            .flex()
+            .items_center()
+            .text_size(px(12.5))
+            .font_weight(FontWeight::SEMIBOLD)
+            .bg(to_gpui(tokens.fill))
+            .text_color(to_gpui(tokens.text))
+            .cursor_pointer()
+            .hover(|style| style.opacity(0.9))
+            .on_click(cx.listener(|this, _event, _window, cx| {
+                this.emit(HubEvent::CheckForUpdates);
+                cx.notify();
+            }))
+            .child(self.strings.get("check_again").to_string());
+
+        let header = div()
+            .flex()
+            .items_center()
+            .gap(px(16.0))
+            .mb(px(14.0))
+            .child(icon)
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .min_w(px(0.0))
+                    .child(
+                        div()
+                            .text_size(px(24.0))
+                            .font_weight(FontWeight::BOLD)
+                            .font_family(family)
+                            .child(app.title()),
+                    )
+                    .child(
+                        div()
+                            .mt(px(5.0))
+                            .text_size(px(12.0))
+                            .text_color(to_gpui(tokens.text3))
+                            .child(format!("{} · {}", app.category(self.lang), version)),
+                    ),
+            )
+            .child(div().flex_1())
+            .child(div().flex().items_center().gap(px(8.0)).child(primary).child(check));
+
+        let fact = |key: &str, value: String, tokens: &Tokens| {
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w(px(0.0))
+                .child(
+                    div()
+                        .text_size(px(11.0))
+                        .text_color(to_gpui(tokens.text3))
+                        .child(key.to_string()),
+                )
+                .child(
+                    div()
+                        .mt(px(3.0))
+                        .text_size(px(14.0))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(value),
+                )
+                .into_any_element()
+        };
+
+        let version_card = div()
+            .rounded(px(14.0))
+            .bg(to_gpui(tokens.card))
+            .p(px(16.0))
+            .mb(px(16.0))
+            .flex()
+            .gap(px(14.0))
+            .child(fact(self.strings.get("current"), installed, tokens))
+            .child(fact(self.strings.get("latest"), version.clone(), tokens))
+            .child(fact(self.strings.get("size"), size, tokens))
+            .child(fact(self.strings.get("published"), published, tokens));
+
+        // The notes, one line at a time: the catalog writes them as plain lines with a leading
+        // dash, and a line that starts with a hash is a heading.
+        let notes_text = if self.lang.is_rtl() && !app.notes_ar.is_empty() {
+            app.notes_ar.clone()
+        } else {
+            app.notes.clone()
+        };
+        let mut notes = div().flex().flex_col().gap(px(8.0));
+        for line in notes_text.lines() {
+            let line = line.trim();
+            if line.is_empty() {
+                continue;
+            }
+            if let Some(heading) = line.strip_prefix("## ") {
+                notes = notes.child(
+                    div()
+                        .text_size(px(12.5))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(to_gpui(tokens.text2))
+                        .child(heading.to_string()),
+                );
+                continue;
+            }
+            if let Some(heading) = line.strip_prefix("# ") {
+                notes = notes.child(
+                    div()
+                        .text_size(px(14.0))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(heading.to_string()),
+                );
+                continue;
+            }
+            let bullet = line.strip_prefix("- ").unwrap_or(line);
+            notes = notes.child(
+                div()
+                    .flex()
+                    .gap(px(8.0))
+                    .child(
+                        div()
+                            .mt(px(7.0))
+                            .w(px(4.0))
+                            .h(px(4.0))
+                            .rounded(px(2.0))
+                            .bg(to_gpui(tokens.accent)),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .text_size(px(12.5))
+                            .text_color(to_gpui(tokens.text))
+                            .child(bullet.to_string()),
+                    ),
+            );
+        }
+
+        let notes_block = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w(px(0.0))
+            .child(
+                div()
+                    .mb(px(9.0))
+                    .text_size(px(13.5))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(self.strings.get("notes_label").to_string()),
+            )
+            .child(notes);
+
+        let platforms = if app.platforms.is_empty() {
+            "—".to_string()
+        } else {
+            app.platforms.join(", ")
+        };
+        let side = div()
+            .w(px(260.0))
+            .rounded(px(14.0))
+            .bg(to_gpui(tokens.card))
+            .p(px(14.0))
+            .flex()
+            .flex_col()
+            .gap(px(6.0))
+            .child(
+                div()
+                    .text_size(px(12.0))
+                    .text_color(to_gpui(tokens.text3))
+                    .child(self.strings.get("details_label").to_string()),
+            )
+            .child(
+                div()
+                    .text_size(px(12.0))
+                    .child(format!("{}: {}", self.strings.get("category_label"), app.category(self.lang))),
+            )
+            .child(div().text_size(px(12.0)).child(format!("platforms: {platforms}")))
+            .child(div().text_size(px(12.0)).child(format!("id: {}", app.id)));
+
+        let body = div()
+            .flex()
+            .gap(px(24.0))
+            .child(notes_block)
+            .child(side);
+
+        div()
+            .id("app-page")
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h(px(0.0))
+            .overflow_y_scroll()
+            .px(px(metrics.page_pad_x))
+            .pt(px(8.0))
+            .pb(px(22.0))
+            .child(back)
+            .child(div().mt(px(10.0)).child(header))
+            .child(version_card)
+            .child(body)
+            .into_any_element()
+    }
+
     // ---- the states with nothing to show yet -----------------------------------------------
 
     /// The page before the catalog has been read: the same cards in the same places, breathing,
@@ -1067,5 +1389,22 @@ impl Hub {
                     .child(self.strings.get("check_again").to_string()),
             )
             .into_any_element()
+    }
+}
+
+/// Bytes as a person reads them. Kept here rather than in a dependency because the window only
+/// ever shows the number.
+fn human_size(bytes: u64) -> String {
+    const UNITS: [&str; 4] = ["B", "KB", "MB", "GB"];
+    let mut value = bytes as f64;
+    let mut unit = 0;
+    while value >= 1024.0 && unit < UNITS.len() - 1 {
+        value /= 1024.0;
+        unit += 1;
+    }
+    if unit == 0 {
+        format!("{bytes} {}", UNITS[0])
+    } else {
+        format!("{value:.1} {}", UNITS[unit])
     }
 }
