@@ -257,6 +257,8 @@ impl Hub {
         self.route = match name {
             "settings" => Route::Settings,
             "themes" => Route::Themes,
+            "apps" => Route::Apps,
+            "updates" => Route::Updates,
             _ => Route::Home,
         };
     }

@@ -107,6 +107,8 @@ jobs:
           Grab '--open-app transfer --smoke 30000' 'hub-app-page.png'
           Grab '--open-page settings --smoke 30000' 'hub-settings-page.png'
           Grab '--open-page themes --smoke 30000' 'hub-themes-page.png'
+          Grab '--open-page apps --smoke 30000' 'hub-apps-page.png'
+          Grab '--open-page updates --smoke 30000' 'hub-updates-page.png'
           if (Test-Path "$env:LOCALAPPDATA\MatboHub\logs") {
             Copy-Item -Recurse "$env:LOCALAPPDATA\MatboHub\logs" "$PWD\hub-logs"
           }
@@ -121,5 +123,7 @@ jobs:
             hub-app-page.png
             hub-settings-page.png
             hub-themes-page.png
+            hub-apps-page.png
+            hub-updates-page.png
             hub-logs
           if-no-files-found: warn
