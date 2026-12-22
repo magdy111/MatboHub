@@ -13,7 +13,9 @@ pub const INTER: &[u8] = include_bytes!("../assets/fonts/InterVariable.ttf");
 pub const PLEX_AR_REGULAR: &[u8] = include_bytes!("../assets/fonts/IBMPlexSansArabic-Regular.ttf");
 pub const PLEX_AR_SEMIBOLD: &[u8] = include_bytes!("../assets/fonts/IBMPlexSansArabic-SemiBold.ttf");
 
-pub const FAMILY_EN: &str = "Inter";
+/// The family the Inter file really declares. It is "Inter Variable", not "Inter": asking for a
+/// family that does not exist draws no text at all on a Mac, where the name has to match.
+pub const FAMILY_EN: &str = "Inter Variable";
 pub const FAMILY_AR: &str = "IBM Plex Sans Arabic";
 
 /// The family name to ask for in a given language.
