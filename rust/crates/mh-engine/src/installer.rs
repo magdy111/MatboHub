@@ -110,7 +110,7 @@ pub fn install(
     }
 
     let archive = locations.downloads.join(plan.safe_file_name());
-    let downloaded = match download::download(
+    let downloaded = match download::download_many(
         fetcher,
         &plan.url,
         &archive,
