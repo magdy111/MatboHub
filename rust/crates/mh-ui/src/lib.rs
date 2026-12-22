@@ -12,6 +12,7 @@ pub mod fonts;
 pub mod hub;
 
 pub use hub::{
+    frames_drawn,
     BuilderSource, CatalogSource, Hub, HubEvent, InstallSource, InstallView, InstalledSource,
     NoticeSource, ReportSource, ScreenshotSource,
 };
