@@ -97,7 +97,13 @@ impl Installs {
             } else {
                 download.version.clone()
             },
-            url: format!("https://github.com/{REPO}/releases/download/{tag}/{}", download.asset),
+            // Most apps are published in the Hub's own releases; one that lives in its own
+            // repository says so in its catalog entry.
+            url: format!(
+                "https://github.com/{}/releases/download/{tag}/{}",
+                download.repo(REPO),
+                download.asset
+            ),
             sha256: download.sha256.clone(),
             asset_name: download.asset.clone(),
         };

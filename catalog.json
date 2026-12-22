@@ -222,6 +222,55 @@
           "notesAr": ""
         }
       }
+    },
+    {
+      "id": "fcp-archiver",
+      "version": "1.1",
+      "tag": "1.1",
+      "asset": "FCP-Archiver-1.1.zip",
+      "name": "FCP Archiver",
+      "description": "Archive Final Cut Pro libraries and projects to free up disk space.",
+      "descriptionAr": "أرشفة مكتبات Final Cut Pro ومشاريعها لتحرير مساحة على القرص.",
+      "category": "Mac",
+      "categoryAr": "ماك",
+      "icon": "https://raw.githubusercontent.com/magdy111/MatboHub/main/rust/crates/mh-ui/assets/img/fcp-archiver-256.png",
+      "card": "https://raw.githubusercontent.com/magdy111/MatboHub/main/rust/crates/mh-ui/assets/img/fcp-archiver-card.png",
+      "heroCard": "https://raw.githubusercontent.com/magdy111/MatboHub/main/rust/crates/mh-ui/assets/img/fcp-archiver-hero.png",
+      "screenshots": [],
+      "platforms": [
+        "macos-arm64",
+        "macos-x64"
+      ],
+      "downloads": {
+        "macos-arm64": {
+          "asset": "FCP-Archiver-1.1.zip",
+          "size": 3281620,
+          "sha256": "1c917ab67e028c23c7f2166aa7c5f577c3abe2dec148cf4853e0d444f0999caa",
+          "version": "1.1",
+          "tag": "1.1",
+          "repo": "magdy111/FCP-Archiver",
+          "published": "2026-12-02T16:38:12Z",
+          "notes": "",
+          "notesAr": ""
+        },
+        "macos-x64": {
+          "asset": "FCP-Archiver-1.1.zip",
+          "size": 3281620,
+          "sha256": "1c917ab67e028c23c7f2166aa7c5f577c3abe2dec148cf4853e0d444f0999caa",
+          "version": "1.1",
+          "tag": "1.1",
+          "repo": "magdy111/FCP-Archiver",
+          "published": "2026-12-02T16:38:12Z",
+          "notes": "",
+          "notesAr": ""
+        }
+      },
+      "size": 3281620,
+      "sha256": "1c917ab67e028c23c7f2166aa7c5f577c3abe2dec148cf4853e0d444f0999caa",
+      "prerelease": false,
+      "published": "2026-12-02T16:38:12Z",
+      "notes": "# FCP Archiver 1.1\r\n\r\n## English\r\n- Archive Final Cut Pro libraries and projects to free up disk space.\r\n\r\n## العربية\r\n- أرشفة مكتبات Final Cut Pro ومشاريعها لتحرير مساحة على القرص.\r\n",
+      "notesAr": "- أرشفة مكتبات Final Cut Pro ومشاريعها لتحرير مساحة على القرص."
     }
   ]
 }

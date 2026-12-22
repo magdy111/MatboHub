@@ -117,6 +117,17 @@ impl Catalog {
     }
 }
 
+impl Download {
+    /// The repository this file is published in. FCP Archiver lives in its own repository, so an
+    /// entry may name one; everything else comes from the Hub's own releases.
+    pub fn repo<'a>(&'a self, fallback: &'a str) -> &'a str {
+        self.extra
+            .get("repo")
+            .and_then(|value| value.as_str())
+            .unwrap_or(fallback)
+    }
+}
+
 impl AppEntry {
     /// What the card and the billboard call this app.
     pub fn title(&self) -> String {
@@ -199,6 +210,21 @@ fn first_non_empty<'a>(candidates: &[&'a str]) -> &'a str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_download_may_name_its_own_repository() {
+        let json = br#"{"apps":[{"id":"fcp-archiver","version":"1.1","downloads":{
+            "macos-arm64":{"asset":"FCP-Archiver-1.1.zip","sha256":"aa","repo":"magdy111/FCP-Archiver"}}}]}"#;
+        let catalog = Catalog::parse(json).unwrap();
+        let download = catalog.apps[0].downloads.get("macos-arm64").unwrap();
+        assert_eq!(download.repo("magdy111/MatboHub"), "magdy111/FCP-Archiver");
+        // An entry that names nothing is fetched from the Hub's own releases.
+        let plain = br#"{"apps":[{"id":"transfer","version":"1.0.9","downloads":{
+            "windows-x64":{"asset":"transfer-win-x64-1.0.9.zip","sha256":"bb"}}}]}"#;
+        let catalog = Catalog::parse(plain).unwrap();
+        let download = catalog.apps[0].downloads.get("windows-x64").unwrap();
+        assert_eq!(download.repo("magdy111/MatboHub"), "magdy111/MatboHub");
+    }
 
     const REAL: &str = include_str!("../../mh-ui/assets/catalog.json");
 
