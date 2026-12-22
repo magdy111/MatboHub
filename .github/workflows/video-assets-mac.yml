@@ -1,0 +1,37 @@
+name: Video Assets Mac
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [mac/video-assets]
+    paths:
+      - 'VideoAssetsMac/**'
+      - '.github/workflows/video-assets-mac.yml'
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          swift --version
+          xcodebuild -version
+
+      - name: Build
+        run: |
+          swift build -c release --package-path VideoAssetsMac
+          bash VideoAssetsMac/build.sh --no-open
+
+      - name: Pack the app
+        run: |
+          cd VideoAssetsMac
+          ditto -c -k --sequesterRsrc --keepParent build/VideoAssets.app build/VideoAssets-0.1.0.zip
+          ls -la build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VideoAssets-mac
+          path: VideoAssetsMac/build/VideoAssets-0.1.0.zip
+          if-no-files-found: error
