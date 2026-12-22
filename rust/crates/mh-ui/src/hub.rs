@@ -496,7 +496,7 @@ impl Hub {
 
         let on_settings = matches!(self.route, Route::Settings);
         let on_themes = matches!(self.route, Route::Themes);
-        let on_apps = matches!(self.route, Route::Apps || Route::Updates);
+        let on_apps = matches!(self.route, Route::Apps | Route::Updates);
         let mut nav = div().flex().flex_col().gap(px(1.0));
         for (key, active, badge) in [
             ("home", !on_settings && !on_themes && !on_apps, None),
