@@ -13,7 +13,7 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 | 3 | Apps page: every app in one list | missing | `ui/js/pages/apps.js` |
 | 4 | Search box that filters | missing - the box is drawn, typing does nothing | `ui/js/app.js` |
 | 5 | Themes page: six palettes with previews | partial - the palettes exist in `mh-core::theme`, no page and no switch | `ui/js/pages/themes.js` |
-| 6 | Settings: accent colour, UI size 80-125%, animation toggle, follow the system appearance | missing | `ui/js/pages/settings.js` |
+| 6 | Settings: accent colour, UI size 80-125%, animation toggle, follow the system appearance | partial - the Interface size is remembered and the whole page is drawn at it (every design measurement scaled, columns still capped at four); no page moves it yet, no accent, no animation toggle | `ui/js/pages/settings.js` |
 | 7 | Settings: update interval, channel, check now | missing | `ui/js/pages/settings.js` |
 | 8 | Settings: report switch and the send-report button | missing | `ui/js/pages/settings.js` |
 | 9 | What's new inside the Hub, above Settings | missing - the notes are on the app page only | `ui/js/pages/updates.js` |
@@ -26,9 +26,9 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 
 | # | Old Hub | Rust build | Where the old one lives |
 | --- | --- | --- | --- |
-| 14 | Download with resume, SHA-256, unpack, swap, roll back | done (`mh-engine`, 22 tests) | `src/MatboHub.Windows/Services/DownloadEngine.cs` |
-| 15 | Download split across several connections | missing - one connection | `src/MatboHub.Windows/Services/DownloadService.cs` |
-| 16 | Size shown before a big download starts | missing | `ui/js/components/card.js` |
+| 14 | Download with resume, SHA-256, unpack, swap, roll back | done (`mh-engine`, 28 tests) | `src/MatboHub.Windows/Services/DownloadEngine.cs` |
+| 15 | Download split across several connections | done - pieces of 2 MB, up to 8 connections, above 4 MB; each piece resumes from its own last byte and a server without ranges falls back to one connection | `src/MatboHub.Windows/Services/DownloadService.cs` |
+| 16 | Size shown before a big download starts | done - on the card, from the catalog, before the button is pressed; the line under a running download adds the speed and the time left | `ui/js/components/card.js` |
 | 17 | Install into Program Files through the helper service | partial - installs into Program Files when writable, the Hub's own folder otherwise; no helper, so no elevation | `src/MatboHub.Windows/Services/HelperClient.cs` |
 | 18 | Start menu shortcut, entry in Installed apps | missing | `src/MatboHub.Windows/Services/InstallService.cs` |
 | 19 | Reads the apps already installed by the old Hub | done - reads its `installed.json` | `src/MatboHub.Windows/Services/InstalledStore.cs` |
@@ -45,7 +45,7 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 
 | # | Old Hub | Rust build | Where the old one lives |
 | --- | --- | --- | --- |
-| 28 | Tray icon that lights up on an update, keeps running when the window closes | missing - `mh-platform` has the shape, no icon | `src/MatboHub.Windows/Tray.cs` |
+| 28 | Tray icon that lights up on an update, keeps running when the window closes | partial - the icon is up beside the clock and its tooltip counts the updates waiting; no menu and no click yet, and closing the window still quits | `src/MatboHub.Windows/Tray.cs` |
 | 29 | Native notification when something installs or an update is ready | missing - GPUI can post one, nothing does | - |
 | 30 | Progress on the taskbar button / dock icon | missing - progress is on the card only | - |
 | 31 | Window position remembered, checked against the screens | done | `src/MatboHub.Windows/Services/WindowState.cs` |
@@ -61,6 +61,6 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 ## What the Rust build adds
 
 - One codebase for Windows and both Mac architectures, built by CI.
-- The engine, the data and the motion are testable without a window (26 + 22 tests).
+- The engine, the data and the motion are testable without a window (27 + 28 + 14 tests).
 - A real crash file with a backtrace, and a start marker that notices a run which never opened.
 - The window is fitted to the screens that exist instead of to a remembered size.
