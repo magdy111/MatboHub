@@ -109,7 +109,7 @@ struct AppMark: View {
     }
 }
 
-struct VisualEffect: NSViewRepresentable {
+struct VisualEffectBackground: NSViewRepresentable {
     var material: NSVisualEffectView.Material = .sidebar
 
     func makeNSView(context: Context) -> NSVisualEffectView {

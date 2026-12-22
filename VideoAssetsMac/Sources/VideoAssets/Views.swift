@@ -139,7 +139,7 @@ struct SidebarView: View {
         .contentShape(Rectangle())
     }
 
-    private func navRow(_ target: Page, icon: String, title: String, count: Int) -> some View {
+    private func navRow(_ target: SidebarPage, icon: String, title: String, count: Int) -> some View {
         Button {
             store.page = target
         } label: {
@@ -148,7 +148,7 @@ struct SidebarView: View {
         .buttonStyle(.plain)
     }
 
-    private func sceneRow(index: Int, scene: Scene) -> some View {
+    private func sceneRow(index: Int, scene: AssetScene) -> some View {
         let active = store.selectedScene == scene.id
         return Button {
             store.selectedScene = scene.id
@@ -284,7 +284,7 @@ struct ScenesPage: View {
         .padding(.bottom, 16)
     }
 
-    private var scene: Scene? { store.currentScene }
+    private var scene: AssetScene? { store.currentScene }
 
     private var header: some View {
         HStack(alignment: .bottom, spacing: 10) {
@@ -393,7 +393,7 @@ struct NotesPage: View {
 
 struct SceneNoteCard: View {
     @EnvironmentObject var store: Store
-    let scene: Scene
+    let scene: AssetScene
     @State private var draft: String = ""
     @State private var pending: DispatchWorkItem?
 

@@ -102,7 +102,7 @@ struct WordsPanel: View {
         }
     }
 
-    private func scriptCard(_ scene: Scene) -> some View {
+    private func scriptCard(_ scene: AssetScene) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Text(store.t("script"))
@@ -165,7 +165,7 @@ struct WordsPanel: View {
         .onAppear { scriptDraft = scene.script }
     }
 
-    private func noteCard(_ scene: Scene) -> some View {
+    private func noteCard(_ scene: AssetScene) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(store.t("note"))

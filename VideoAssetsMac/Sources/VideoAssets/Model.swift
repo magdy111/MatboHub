@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 import SwiftUI
 import AppKit
 import QuickLookThumbnailing
@@ -16,7 +17,7 @@ struct MediaItem: Identifiable, Codable, Hashable {
     var url: URL { URL(fileURLWithPath: path) }
 }
 
-struct Scene: Identifiable, Codable, Hashable {
+struct AssetScene: Identifiable, Codable, Hashable {
     var id: String
     var title: String
     var script: String
@@ -27,12 +28,12 @@ struct Scene: Identifiable, Codable, Hashable {
 struct Project: Codable {
     var name: String
     var rootPath: String
-    var scenes: [Scene]
+    var scenes: [AssetScene]
     var favourites: [String]
     var used: [String]
 }
 
-enum Page: String {
+enum SidebarPage: String {
     case scenes, notes, favourites, used
 }
 
@@ -57,7 +58,7 @@ enum MediaScanner {
         return videoExt.contains(ext) || imageExt.contains(ext)
     }
 
-    static func scan(root: URL) -> [Scene] {
+    static func scan(root: URL) -> [AssetScene] {
         let fm = FileManager.default
         guard let entries = try? fm.contentsOfDirectory(
             at: root,
@@ -76,7 +77,7 @@ enum MediaScanner {
             }
         }
 
-        var scenes: [Scene] = []
+        var scenes: [AssetScene] = []
 
         if !loose.isEmpty {
             scenes.append(makeScene(id: root.path, title: clean(root.lastPathComponent), files: loose))
@@ -116,7 +117,7 @@ enum MediaScanner {
         }
     }
 
-    static func makeScene(id: String, title: String, files: [URL]) -> Scene {
+    static func makeScene(id: String, title: String, files: [URL]) -> AssetScene {
         let items = files.map { url -> MediaItem in
             MediaItem(
                 path: url.path,
@@ -125,7 +126,7 @@ enum MediaScanner {
                 duration: nil
             )
         }
-        return Scene(id: id, title: title, script: "", note: "", items: items)
+        return AssetScene(id: id, title: title, script: "", note: "", items: items)
     }
 
     static func clean(_ name: String) -> String {
@@ -242,7 +243,7 @@ final class Store: ObservableObject {
     @Published var lang: Lang = .ar {
         didSet { savePrefs() }
     }
-    @Published var page: Page = .scenes
+    @Published var page: SidebarPage = .scenes
     @Published var search: String = ""
     @Published var sort: SortMode = .shot
     @Published var selectedScene: String?
@@ -252,12 +253,17 @@ final class Store: ObservableObject {
     @Published var errorText: String?
 
     let thumbs = Thumbs()
+    private var thumbsSink: AnyCancellable?
 
     init() {
         loadPrefs()
         loadProject()
         if selectedScene == nil {
             selectedScene = project?.scenes.first?.id
+        }
+        // A thumbnail arriving is a change the tiles have to see.
+        thumbsSink = thumbs.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
         }
     }
 
@@ -403,20 +409,20 @@ final class Store: ObservableObject {
 
     // MARK: Reading the model
 
-    var scenes: [Scene] {
+    var scenes: [AssetScene] {
         project?.scenes ?? []
     }
 
-    func scene(id: String?) -> Scene? {
+    func scene(id: String?) -> AssetScene? {
         guard let id = id else { return nil }
         return scenes.first(where: { $0.id == id })
     }
 
-    var currentScene: Scene? {
+    var currentScene: AssetScene? {
         scene(id: selectedScene) ?? scenes.first
     }
 
-    func items(in scene: Scene) -> [MediaItem] {
+    func items(in scene: AssetScene) -> [MediaItem] {
         var list = scene.items
         let query = search.trimmingCharacters(in: .whitespaces).lowercased()
         if !query.isEmpty {
