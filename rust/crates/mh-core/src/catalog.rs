@@ -84,6 +84,20 @@ impl std::fmt::Display for CatalogError {
 impl std::error::Error for CatalogError {}
 
 impl Catalog {
+    /// The Hub's own next version, when the catalog carries one newer than this build.
+    ///
+    /// The Hub updates itself the same way it updates an app: the catalog says what the newest
+    /// version is and where its files are, so there is no second source to keep in step.
+    pub fn hub_update(&self, platform: Platform, current: &str) -> Option<&AppEntry> {
+        let entry = self.apps.iter().find(|app| app.id == crate::HUB_ID)?;
+        if !crate::version::is_newer(&entry.version, current) {
+            return None;
+        }
+        entry.download_for(platform)?;
+        Some(entry)
+    }
+
+
     /// Reads the bytes of a `catalog.json`.
     pub fn parse(bytes: &[u8]) -> Result<Catalog, CatalogError> {
         let catalog: Catalog = serde_json::from_slice(bytes)
@@ -293,5 +307,21 @@ mod tests {
         assert_eq!(app.version_for(Some(Platform::WindowsX64)), "0.2.15");
         assert!(app.has_update("0.2.14", Some(Platform::WindowsX64)));
         assert!(!app.has_update("0.2.15", Some(Platform::WindowsX64)));
+    }
+
+    #[test]
+    fn the_hub_updates_itself_from_the_same_catalog() {
+        let text = r#"{"apps":[
+          {"id":"matbo-hub","version":"0.3.0","platforms":["windows-x64"],
+           "downloads":{"windows-x64":{"asset":"hub-0.3.0.zip","url":"https://example/hub.zip","sha256":"ab"}}}
+        ]}"#;
+        let catalog = Catalog::parse(text.as_bytes()).expect("a catalog");
+        let found = catalog.hub_update(Platform::WindowsX64, "0.2.19").expect("an update");
+        assert_eq!(found.version, "0.3.0");
+        // The same version, or an older one, is not an update.
+        assert!(catalog.hub_update(Platform::WindowsX64, "0.3.0").is_none());
+        assert!(catalog.hub_update(Platform::WindowsX64, "0.4.0").is_none());
+        // A platform with no files is not an update either: there would be nothing to install.
+        assert!(catalog.hub_update(Platform::MacosArm64, "0.2.19").is_none());
     }
 }

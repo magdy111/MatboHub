@@ -13,6 +13,7 @@ pub mod notify;
 pub mod paths;
 pub mod progress;
 pub mod report;
+pub mod self_update;
 pub mod tray;
 pub mod window_state;
 

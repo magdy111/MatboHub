@@ -34,6 +34,8 @@ pub fn human_size(bytes: u64) -> String {
 /// The name that goes in the title bar, the install folder and the Start menu.
 pub const APP_NAME: &str = "MatboHub";
 /// This build's own version, from the crate version the workspace sets.
+pub const HUB_ID: &str = "matbo-hub";
+
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// How often the Hub asks for a newer catalog while it is open. The owner asked for a live check
