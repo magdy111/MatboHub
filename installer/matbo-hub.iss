@@ -143,11 +143,11 @@ end;
 // starts a second copy that loses the single-instance check and quits, and he stays on the old
 // version without knowing.
 // The old logon task is removed as well, so it can never start a deleted exe.
-; One request to close is not a promise: an app that is saving, or one showing a prompt, is
-; still there a moment later, and replacing files under it is what produced "the file is locked"
-; and an update that never finished. The setup asks, then waits for the process to really go, and
-; if it will not go it says which program is open and lets the person close it and press Retry -
-; instead of failing on a locked file with nothing on screen.
+// One request to close is not a promise: an app that is saving, or one showing a prompt, is
+// still there a moment later, and replacing files under it is what produced "the file is locked"
+// and an update that never finished. The setup asks, then waits for the process to really go, and
+// if it will not go it says which program is open and lets the person close it and press Retry -
+// instead of failing on a locked file with nothing on screen.
 function HubStillRunning(): Boolean;
 var
   ResultCode: Integer;
@@ -162,7 +162,7 @@ begin
     Result := False;
 end;
 
-; Empty when the Hub is gone; the sentence to show when it is still there.
+// Empty when the Hub is gone; the sentence to show when it is still there.
 function HubBlockingMessage(Seconds: Integer): String;
 var
   Waited: Integer;

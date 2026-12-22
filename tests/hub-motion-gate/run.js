@@ -51,6 +51,23 @@ const iss = read('installer/matbo-hub.iss');
 if (!/function HubBlockingMessage/.test(iss)) problems.push('the setup no longer waits for a running Hub');
 if (!/Sleep\(500\)/.test(iss)) problems.push('the setup wait no longer polls');
 
+// Inno's [Code] section is Pascal Script: a line that starts with ';' is a statement, not a
+// comment, and the compiler stops with "'BEGIN' expected". That happened once; this makes it
+// impossible to repeat without the check saying so.
+const codeStart = iss.indexOf('[Code]');
+if (codeStart < 0) {
+  problems.push('the setup has no [Code] section any more');
+} else {
+  const code = iss.slice(codeStart).split('\n');
+  const offenders = code
+    .map((line, i) => ({ line: line.trim(), number: i + 1 }))
+    .filter((entry) => entry.line.startsWith(';'));
+  if (offenders.length) {
+    problems.push('a [Code] line starts with ";", which Inno reads as a statement: line ' +
+      offenders.map((o) => o.number).join(', '));
+  }
+}
+
 if (problems.length) { console.error('FAIL\n  ' + problems.join('\n  ')); process.exit(1); }
 console.log('ok: the motion gate is wired on both shells and the page stops with it');
 console.log('ok: a failed start falls back to the CPU once, and the marker is cleared on the first frame');
