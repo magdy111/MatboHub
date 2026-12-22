@@ -119,6 +119,9 @@ fn main() {
 
     let lang = settings.lang();
     let palette = settings.palette();
+    // The page and the scroll position to come back to.
+    let restore_app = settings.last_app.clone();
+    let restore_scroll = settings.scroll;
     let settings_path = paths::settings_file();
     let shared_settings = Arc::new(Mutex::new(settings));
     let installs_for_view = installs.clone();
@@ -159,6 +162,19 @@ fn main() {
                             None => logging::error(format!("install: no app called {id}")),
                         }
                     }
+                    HubEvent::OpenApp(id) => {
+                        if let Ok(mut settings) = shared_settings.lock() {
+                            settings.last_app = Some(id.clone());
+                            let _ = settings.save(&settings_path);
+                        }
+                    }
+                    HubEvent::Back => {
+                        if let Ok(mut settings) = shared_settings.lock() {
+                            settings.last_app = None;
+                            settings.scroll = 0.0;
+                            let _ = settings.save(&settings_path);
+                        }
+                    }
                     HubEvent::CancelInstall(id) => {
                         logging::info(format!("install: stopping {id}"));
                         installs_for_handler.cancel(id);
@@ -194,6 +210,13 @@ fn main() {
             hub = hub.with_installed_source(installed_source);
             hub.set_language(lang);
             hub.set_palette(palette);
+            hub = hub.with_restored_scroll(restore_scroll);
+            if let Some(app_id) = restore_app.clone() {
+                if hub.has_app(&app_id) {
+                    logging::info(format!("window: back on the {app_id} page"));
+                    hub.show_app(&app_id);
+                }
+            }
             hub.with_handler(handler)
         });
 
@@ -244,8 +267,10 @@ fn main() {
             ..Default::default()
         };
 
-        // A second handle to the same view, so a launch can start on an app's page.
+        // A second handle to the same view, so a launch can start on an app's page and so the
+        // scroll position can be read on the way out.
         let handle = hub.clone();
+        let handle_for_quit = hub.clone();
         cx.open_window(window_options, move |_window, _cx| hub)
             .detach_and_log_err(cx);
         if let Some(app_id) = open_app {
@@ -254,6 +279,22 @@ fn main() {
                 hub.show_app(&app_id);
                 cx.notify();
             });
+        }
+        // Where the page was is written down on the way out, not while scrolling: a file write
+        // per frame would be a silly way to spend a disk.
+        {
+            let handle = handle_for_quit.clone();
+            let shared = shared_settings.clone();
+            let path = settings_path.clone();
+            cx.on_app_quit(move |cx| {
+                let offset = handle.read_with(cx, |hub, _| hub.scroll_offset());
+                if let Ok(mut settings) = shared.lock() {
+                    settings.scroll = offset;
+                    let _ = settings.save(&path);
+                }
+                async {}
+            })
+            .detach();
         }
         cx.activate(true);
         crash::note_running(&logs_for_ui);

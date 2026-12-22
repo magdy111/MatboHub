@@ -87,6 +87,11 @@ pub struct Hub {
     installs: Option<InstallSource>,
     /// What is on the machine right now, asked once per frame.
     installed_source: Option<InstalledSource>,
+    /// The page's scroll position, so closing and reopening lands where it was.
+    scroll: gpui::ScrollHandle,
+    /// Where the page should start, from the last run. Applied once.
+    restore_scroll: f32,
+    restored: bool,
     route: Route,
     catalog: Catalog,
     platform: Option<Platform>,
@@ -119,6 +124,9 @@ impl Hub {
             hero: 0,
             installs: None,
             installed_source: None,
+            scroll: gpui::ScrollHandle::new(),
+            restore_scroll: 0.0,
+            restored: false,
             route: Route::Home,
             images: HashMap::new(),
             loading: true,
@@ -167,6 +175,17 @@ impl Hub {
         self.palette = palette;
     }
 
+    /// Starts the page where the last run left it.
+    pub fn with_restored_scroll(mut self, offset: f32) -> Hub {
+        self.restore_scroll = offset.max(0.0);
+        self
+    }
+
+    /// How far down the page is scrolled right now.
+    pub fn scroll_offset(&self) -> f32 {
+        f32::from(self.scroll.offset().y)
+    }
+
     /// Hands the view a way to ask what is installed now.
     pub fn with_installed_source(mut self, source: InstalledSource) -> Hub {
         self.installed_source = Some(source);
@@ -207,6 +226,11 @@ impl Hub {
 
     pub fn catalog(&self) -> &Catalog {
         &self.catalog
+    }
+
+    /// True when the catalog carries this app.
+    pub fn has_app(&self, id: &str) -> bool {
+        self.catalog.apps.iter().any(|app| app.id == id)
     }
 
     /// Shows one app's page.
@@ -292,6 +316,13 @@ impl Render for Hub {
         // open: an install that just finished turns its card into Open on the next frame.
         if let Some(source) = &self.installed_source {
             self.installed = source();
+        }
+        // Put the page back where it was, once, after the first layout.
+        if !self.restored {
+            self.restored = true;
+            if self.restore_scroll > 0.0 {
+                self.scroll.set_offset(gpui::point(px(0.0), px(self.restore_scroll)));
+            }
         }
         let tokens = Tokens::of(self.palette);
         let metrics = Metrics::default();
@@ -559,6 +590,7 @@ impl Hub {
             .flex_1()
             .min_h(px(0.0))
             .overflow_y_scroll()
+            .track_scroll(&self.scroll)
             .px(px(metrics.page_pad_x))
             .pt(px(6.0))
             .pb(px(22.0))

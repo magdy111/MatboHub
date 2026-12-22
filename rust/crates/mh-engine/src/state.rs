@@ -30,12 +30,51 @@ pub struct Registry {
     pub apps: BTreeMap<String, InstalledApp>,
 }
 
+/// The shape the WebView build writes: a bare map of app id to its own record, with
+/// `previousVersion` and an ISO `installedAt`. Reading it means the Rust Hub opens with the apps
+/// the person already has instead of offering to install everything again.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct LegacyApp {
+    version: String,
+    path: String,
+    sha256: String,
+    previous_version: String,
+    installed_at: Option<String>,
+}
+
 impl Registry {
     pub fn load(path: &Path) -> Registry {
-        match fs::read(path) {
-            Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_default(),
-            Err(_) => Registry::default(),
+        let Ok(bytes) = fs::read(path) else {
+            return Registry::default();
+        };
+        // This build's own file first.
+        if let Ok(registry) = serde_json::from_slice::<Registry>(&bytes) {
+            if !registry.apps.is_empty() {
+                return registry;
+            }
         }
+        // Then the WebView build's file, which is a bare map.
+        if let Ok(legacy) = serde_json::from_slice::<BTreeMap<String, LegacyApp>>(&bytes) {
+            let mut registry = Registry::default();
+            for (id, app) in legacy {
+                if id.is_empty() || app.version.is_empty() {
+                    continue;
+                }
+                registry.apps.insert(
+                    id.clone(),
+                    InstalledApp {
+                        id,
+                        version: app.version,
+                        path: PathBuf::from(app.path),
+                        previous: Some(app.previous_version).filter(|version| !version.is_empty()),
+                        installed_at: app.installed_at.unwrap_or_default(),
+                    },
+                );
+            }
+            return registry;
+        }
+        Registry::default()
     }
 
     pub fn save(&self, path: &Path) -> Result<(), EngineError> {
@@ -94,6 +133,26 @@ mod tests {
         let read = Registry::load(&path);
         assert_eq!(read.version_of("teleport"), Some("1.0.9"));
         assert!(read.is_installed("teleport"));
+    }
+
+    #[test]
+    fn the_webview_builds_file_is_read_as_it_is() {
+        let dir = temp("legacy");
+        let path = dir.join("installed.json");
+        fs::write(
+            &path,
+            br#"{
+              "transfer": { "version": "1.0.9", "path": "C:/MatboHub/apps/transfer",
+                            "sha256": "abc", "previousVersion": "1.0.7", "installedAt": "2026-12-07T09:00:00+00:00" },
+              "video-assets": { "version": "0.1.8", "path": "C:/MatboHub/apps/video-assets" }
+            }"#,
+        )
+        .unwrap();
+
+        let registry = Registry::load(&path);
+        assert_eq!(registry.version_of("transfer"), Some("1.0.9"));
+        assert_eq!(registry.version_of("video-assets"), Some("0.1.8"));
+        assert_eq!(registry.apps.get("transfer").unwrap().previous.as_deref(), Some("1.0.7"));
     }
 
     #[test]

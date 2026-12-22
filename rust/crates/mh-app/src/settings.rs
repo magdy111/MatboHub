@@ -16,11 +16,20 @@ pub struct Settings {
     pub language: String,
     /// One of the palette ids.
     pub palette: String,
+    /// The app whose page was open when the Hub was last closed, if any.
+    pub last_app: Option<String>,
+    /// How far down the page was scrolled.
+    pub scroll: f32,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { language: "en".to_string(), palette: "matbo".to_string() }
+        Settings {
+            language: "en".to_string(),
+            palette: "matbo".to_string(),
+            last_app: None,
+            scroll: 0.0,
+        }
     }
 }
 
