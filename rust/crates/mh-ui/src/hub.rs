@@ -124,6 +124,10 @@ pub struct Hub {
     accent_on: bool,
     /// Whether things move. Off draws the same pages without the reveal and the hover.
     motion: bool,
+    /// What was typed into the search box. Empty means no filter at all.
+    query: String,
+    /// The keyboard focus for that box.
+    search_focus: gpui::FocusHandle,
     /// Which app the billboard is showing.
     hero: usize,
     /// Pictures, decoded once and kept, keyed `"<app id>:card"`, `":hero"`, `":icon"`.
@@ -149,6 +153,8 @@ impl Hub {
             accent: None,
             accent_on: true,
             motion: true,
+            query: String::new(),
+            search_focus: cx.focus_handle(),
             hero: 0,
             installs: None,
             installed_source: None,
@@ -215,6 +221,18 @@ impl Hub {
     /// Whether the page is allowed to move.
     pub fn set_motion(&mut self, on: bool) {
         self.motion = on;
+    }
+
+    /// Whether an app matches what was typed. Matches the name and the id, in either language's
+    /// spelling of the name, the way the WebView build's search did.
+    fn matches_query(&self, app: &AppEntry) -> bool {
+        let query = self.query.trim().to_lowercase();
+        if query.is_empty() {
+            return true;
+        }
+        app.title().to_lowercase().contains(&query)
+            || app.id.to_lowercase().contains(&query)
+            || app.name.to_lowercase().contains(&query)
     }
 
     /// The colour the buttons and the marks are drawn in: the owner's pick while its switch is on,
@@ -419,6 +437,7 @@ impl Render for Hub {
             .catalog
             .visible(self.platform)
             .into_iter()
+            .filter(|app| self.matches_query(app))
             .cloned()
             .collect();
 
@@ -588,7 +607,9 @@ impl Hub {
 
     fn toolbar(&self, tokens: &Tokens, family: &str, cx: &mut Context<Self>) -> AnyElement {
         let metrics = Metrics::default().scaled(self.ui_scale);
-        let search = div()
+        let typed = !self.query.is_empty();
+        let mut search = div()
+            .id("search-box")
             .w(px(300.0))
             .h(px(28.0))
             .px(px(9.0))
@@ -596,9 +617,56 @@ impl Hub {
             .bg(to_gpui(tokens.fill))
             .flex()
             .items_center()
+            .gap(px(6.0))
             .text_size(px(12.5))
-            .text_color(to_gpui(tokens.text3))
-            .child(self.strings.get("search").to_string());
+            .text_color(to_gpui(if typed { tokens.text } else { tokens.text3 }))
+            .cursor_pointer()
+            .focusable()
+            .tab_stop(true)
+            .track_focus(&self.search_focus)
+            .on_click(cx.listener(|this, _event, window, cx| {
+                window.focus(&this.search_focus);
+                cx.notify();
+            }))
+            .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _window, cx| {
+                let keystroke = &event.keystroke;
+                if keystroke.modifiers.control {
+                    return;
+                }
+                match keystroke.key.as_str() {
+                    "backspace" => {
+                        this.query.pop();
+                    }
+                    "escape" => this.query.clear(),
+                    _ => {
+                        if let Some(text) = &keystroke.key_char {
+                            this.query.push_str(text);
+                        }
+                    }
+                }
+                cx.notify();
+                cx.stop_propagation();
+            }))
+            .child(if typed {
+                self.query.clone()
+            } else {
+                self.strings.get("search").to_string()
+            });
+        if typed {
+            search = search.child(div().flex_1()).child(
+                div()
+                    .id("search-clear")
+                    .text_size(px(11.0))
+                    .text_color(to_gpui(tokens.text3))
+                    .cursor_pointer()
+                    .on_click(cx.listener(|this, _event, _window, cx| {
+                        cx.stop_propagation();
+                        this.query.clear();
+                        cx.notify();
+                    }))
+                    .child("×"),
+            );
+        }
 
         let check = div()
             .id("check")
