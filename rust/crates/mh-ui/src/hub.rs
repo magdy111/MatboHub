@@ -100,6 +100,8 @@ pub type InstallSource = Arc<dyn Fn(&str) -> Option<InstallView> + Send + Sync>;
 /// Where the window asks which versions are on this machine now. An install that just finished
 /// changes the cards without the window having to be told.
 pub type InstalledSource = Arc<dyn Fn() -> BTreeMap<String, String> + Send + Sync>;
+/// Where the window asks whether a fresher catalog has arrived while it was open.
+pub type CatalogSource = Arc<dyn Fn() -> Option<Catalog> + Send + Sync>;
 /// Where the window asks what the person should be told when it is not in front of them.
 pub type NoticeSource = Arc<dyn Fn() -> Vec<mh_platform::notify::Notice> + Send + Sync>;
 
@@ -134,6 +136,7 @@ pub struct Hub {
     previous: BTreeMap<String, String>,
     previous_source: Option<InstalledSource>,
     notice_source: Option<NoticeSource>,
+    catalog_source: Option<CatalogSource>,
     /// What was typed into the search box. Empty means no filter at all.
     query: String,
     /// The keyboard focus for that box.
@@ -166,6 +169,7 @@ impl Hub {
             previous: BTreeMap::new(),
             previous_source: None,
             notice_source: None,
+            catalog_source: None,
             query: String::new(),
             search_focus: cx.focus_handle(),
             hero: 0,
@@ -294,6 +298,13 @@ impl Hub {
     /// Hands the view a way to ask what is installed now.
     pub fn with_installed_source(mut self, source: InstalledSource) -> Hub {
         self.installed_source = Some(source);
+        self
+    }
+
+    /// Hands the view somewhere to look for a fresher catalog. A new app in the catalog then
+    /// appears without the Hub being restarted.
+    pub fn with_catalog_source(mut self, source: CatalogSource) -> Hub {
+        self.catalog_source = Some(source);
         self
     }
 
@@ -437,6 +448,17 @@ impl Hub {
     }
 }
 
+/// What a catalog looks like from the outside: the apps and their versions. Used to notice that a
+/// fetched catalog is a different one without comparing every field.
+fn catalog_stamp(catalog: &Catalog) -> String {
+    catalog
+        .apps
+        .iter()
+        .map(|app| format!("{}@{}", app.id, app.version))
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
 impl Render for Hub {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // The registry is the truth about what is installed, and it changes while the page is
@@ -446,6 +468,13 @@ impl Render for Hub {
         }
         if let Some(source) = &self.previous_source {
             self.previous = source();
+        }
+        if let Some(source) = &self.catalog_source {
+            if let Some(fresh) = source() {
+                if catalog_stamp(&fresh) != catalog_stamp(&self.catalog) {
+                    self.set_catalog(fresh);
+                }
+            }
         }
         if let Some(source) = &self.notice_source {
             for notice in source() {

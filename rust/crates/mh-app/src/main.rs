@@ -83,6 +83,8 @@ fn main() {
     }
 
     let (catalog, source) = catalog_sync::best_available(&data);
+    // One copy of the catalog that the refresh thread can replace and the window can read.
+    let live_catalog = std::sync::Arc::new(std::sync::Mutex::new(catalog.clone()));
     logging::info(format!("catalog: {} apps from {source}", catalog.apps.len()));
 
     let registry = mh_engine::state::Registry::load(&data.join("installed.json"));
@@ -158,6 +160,8 @@ fn main() {
     let open_app = options.open_app.clone();
     let open_page = options.open_page.clone();
     let data_for_thread = data.clone();
+    let data_for_handler = data.clone();
+    let live_catalog_for_handler = live_catalog.clone();
     let logs_for_ui = logs.clone();
 
     gpui_platform::application().run(move |cx: &mut App| {
@@ -204,6 +208,10 @@ fn main() {
                             settings.scroll = 0.0;
                             let _ = settings.save(&path);
                         }
+                    }
+                    HubEvent::CheckForUpdates => {
+                        logging::info("catalog: checking now, because the person asked");
+                        catalog_sync::check_now(data_for_handler.clone(), live_catalog_for_handler.clone());
                     }
                     HubEvent::RollBack(id) => {
                         if let Err(error) = installs_for_handler.roll_back(id) {
@@ -265,6 +273,10 @@ fn main() {
         let ui_scale_for_view = ui_scale;
         let accent_for_view = accent;
         let installed_for_view = installed.clone();
+        let catalog_source: mh_ui::CatalogSource = {
+            let cell = live_catalog.clone();
+            Arc::new(move || cell.lock().ok().map(|catalog| catalog.clone()))
+        };
         let notice_source: mh_ui::NoticeSource = {
             let table = installs_for_view.clone();
             Arc::new(move || table.take_notices())
@@ -289,6 +301,7 @@ fn main() {
             hub = hub.with_installed_source(installed_source);
             hub = hub.with_previous_source(previous_source);
             hub = hub.with_notice_source(notice_source);
+            hub = hub.with_catalog_source(catalog_source);
             hub.set_language(lang);
             hub.set_palette(palette);
             hub.set_ui_scale(ui_scale_for_view);
@@ -415,7 +428,7 @@ fn main() {
         crash::note_running(&logs_for_ui);
         logging::info("window: open");
 
-        catalog_sync::refresh_in_background(data_for_thread);
+        catalog_sync::refresh_in_background(data_for_thread, live_catalog.clone());
 
         if let Some(milliseconds) = smoke_ms {
             std::thread::spawn(move || {

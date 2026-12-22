@@ -45,56 +45,85 @@ pub fn best_available(folder: &Path) -> (Catalog, &'static str) {
     }
 }
 
-/// Asks the release server for a newer catalog, checks it, and writes it to the cache.
-///
-/// Runs on its own thread so a slow or missing network is never something the window waits for.
-pub fn refresh_in_background(folder: PathBuf) {
-    std::thread::spawn(move || {
-        let fetcher = HttpFetcher::new();
-        let catalog = match fetcher.get(mh_core::CATALOG_URL) {
-            Ok(reply) => reply.bytes,
-            Err(error) => {
-                crate::warn!("catalog: could not be fetched ({error}); keeping what is on disk");
-                return;
-            }
-        };
+/// How often the Hub asks again while it is open. The WebView Mac build checked every thirty
+/// minutes, and this keeps the same promise.
+const EVERY: std::time::Duration = std::time::Duration::from_secs(30 * 60);
 
-        let signature_text = match fetcher.get(mh_core::CATALOG_SIGNATURE_URL) {
-            Ok(reply) => String::from_utf8_lossy(&reply.bytes).to_string(),
-            Err(error) => {
-                // No signature published yet is a normal state while the signing secret is not
-                // set up. A published signature that will not download is not.
-                crate::warn!("catalog: no signature could be fetched ({error})");
-                String::new()
-            }
-        };
-
-        match signature::verify(&catalog, &signature_text) {
-            VerifyOutcome::Verified => crate::info!("catalog: fetched and the signature matched"),
-            VerifyOutcome::Unsigned => {
-                crate::warn!("catalog: fetched, but this build cannot check a signature")
-            }
-            VerifyOutcome::Failed(why) => {
-                crate::error!("catalog: fetched but rejected, so it is not used ({why})");
-                return;
-            }
+/// Asks the release server for a newer catalog, checks it, writes it to the cache, and hands it
+/// back so the window can show it without being restarted.
+pub fn fetch_once(folder: &Path) -> Option<Catalog> {
+    let fetcher = HttpFetcher::new();
+    let catalog = match fetcher.get(mh_core::CATALOG_URL) {
+        Ok(reply) => reply.bytes,
+        Err(error) => {
+            crate::warn!("catalog: could not be fetched ({error}); keeping what is on disk");
+            return None;
         }
+    };
 
-        if let Err(error) = Catalog::parse(&catalog) {
+    let signature_text = match fetcher.get(mh_core::CATALOG_SIGNATURE_URL) {
+        Ok(reply) => String::from_utf8_lossy(&reply.bytes).to_string(),
+        Err(error) => {
+            // No signature published yet is a normal state while the signing secret is not
+            // set up. A published signature that will not download is not.
+            crate::warn!("catalog: no signature could be fetched ({error})");
+            String::new()
+        }
+    };
+
+    match signature::verify(&catalog, &signature_text) {
+        VerifyOutcome::Verified => crate::info!("catalog: fetched and the signature matched"),
+        VerifyOutcome::Unsigned => {
+            crate::warn!("catalog: fetched, but this build cannot check a signature")
+        }
+        VerifyOutcome::Failed(why) => {
+            crate::error!("catalog: fetched but rejected, so it is not used ({why})");
+            return None;
+        }
+    }
+
+    let parsed = match Catalog::parse(&catalog) {
+        Ok(parsed) => parsed,
+        Err(error) => {
             crate::error!("catalog: fetched but it did not parse ({error})");
-            return;
+            return None;
         }
+    };
 
-        if let Err(error) = fs::create_dir_all(&folder) {
-            crate::error!("catalog: the cache folder could not be made ({error})");
-            return;
+    if let Err(error) = fs::create_dir_all(folder) {
+        crate::error!("catalog: the cache folder could not be made ({error})");
+        return None;
+    }
+    if let Err(error) = fs::write(folder.join("catalog.json"), &catalog) {
+        crate::error!("catalog: the cache could not be written ({error})");
+        return None;
+    }
+    let _ = fs::write(folder.join("catalog.json.sig"), signature_text);
+    crate::info!("catalog: the cache now holds {} apps", parsed.apps.len());
+    Some(parsed)
+}
+
+/// Keeps the catalog fresh while the Hub is open: once now, then every half hour, handing each
+/// accepted copy to whoever is holding it so a new app appears without a restart.
+pub fn refresh_in_background(folder: PathBuf, holder: std::sync::Arc<std::sync::Mutex<Catalog>>) {
+    std::thread::spawn(move || loop {
+        if let Some(fresh) = fetch_once(&folder) {
+            if let Ok(mut current) = holder.lock() {
+                *current = fresh;
+            }
         }
-        if let Err(error) = fs::write(folder.join("catalog.json"), &catalog) {
-            crate::error!("catalog: the cache could not be written ({error})");
-            return;
+        std::thread::sleep(EVERY);
+    });
+}
+
+/// One check, asked for by the person pressing "Check again".
+pub fn check_now(folder: PathBuf, holder: std::sync::Arc<std::sync::Mutex<Catalog>>) {
+    std::thread::spawn(move || {
+        if let Some(fresh) = fetch_once(&folder) {
+            if let Ok(mut current) = holder.lock() {
+                *current = fresh;
+            }
         }
-        let _ = fs::write(folder.join("catalog.json.sig"), signature_text);
-        crate::info!("catalog: the cache now holds {} apps", Catalog::parse(&catalog).map(|c| c.apps.len()).unwrap_or(0));
     });
 }
 

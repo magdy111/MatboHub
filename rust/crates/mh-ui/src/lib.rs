@@ -11,4 +11,6 @@ pub mod color;
 pub mod fonts;
 pub mod hub;
 
-pub use hub::{Hub, HubEvent, InstallSource, InstallView, InstalledSource, NoticeSource};
+pub use hub::{
+    CatalogSource, Hub, HubEvent, InstallSource, InstallView, InstalledSource, NoticeSource,
+};
