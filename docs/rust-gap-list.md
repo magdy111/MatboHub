@@ -12,8 +12,8 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 | 2 | App page: icon, facts, notes, screenshots, version history, rollback | partial - icon, facts, notes, install; no screenshots, no version bar, no rollback button | `ui/js/pages/detail.js` |
 | 3 | Apps page: every app in one list | missing | `ui/js/pages/apps.js` |
 | 4 | Search box that filters | missing - the box is drawn, typing does nothing | `ui/js/app.js` |
-| 5 | Themes page: six palettes with previews | partial - the palettes exist in `mh-core::theme`, no page and no switch | `ui/js/pages/themes.js` |
-| 6 | Settings: accent colour, UI size 80-125%, animation toggle, follow the system appearance | partial - the settings page has the Interface size (80/90/100/110/125), it redraws the whole window and is remembered; no accent colour, no animation switch, no follow-the-system appearance | `ui/js/pages/settings.js` |
+| 5 | Themes page: six palettes with previews | done - six palettes, each previewing itself, plus the accent row with its switch; the pick is remembered | `ui/js/pages/themes.js` |
+| 6 | Settings: accent colour, UI size 80-125%, animation toggle, follow the system appearance | partial - the settings page has the Interface size and the animation switch, and the accent lives on the Themes page where the old build kept it; still missing: the updates and reports sections, and follow-the-system appearance | `ui/js/pages/settings.js` |
 | 7 | Settings: update interval, channel, check now | missing | `ui/js/pages/settings.js` |
 | 8 | Settings: report switch and the send-report button | missing | `ui/js/pages/settings.js` |
 | 9 | What's new inside the Hub, above Settings | missing - the notes are on the app page only | `ui/js/pages/updates.js` |
@@ -61,6 +61,6 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 ## What the Rust build adds
 
 - One codebase for Windows and both Mac architectures, built by CI.
-- The engine, the data and the motion are testable without a window (32 + 28 + 14 tests).
+- The engine, the data and the motion are testable without a window (36 + 28 + 23 tests).
 - A real crash file with a backtrace, and a start marker that notices a run which never opened.
 - The window is fitted to the screens that exist instead of to a remembered size.

@@ -22,6 +22,12 @@ pub struct Settings {
     pub scroll: f32,
     /// The Interface size setting, as a percentage: 80 to 125, 100 being the design's own size.
     pub ui_scale: u16,
+    /// The accent colour the owner picked, as `#RRGGBB`. Empty means the palette's own.
+    pub accent: String,
+    /// Whether that colour is used. Off means the palette's own accent, the choice kept.
+    pub accent_on: bool,
+    /// Whether the pages are allowed to move.
+    pub motion: bool,
 }
 
 impl Default for Settings {
@@ -32,6 +38,9 @@ impl Default for Settings {
             last_app: None,
             scroll: 0.0,
             ui_scale: 100,
+            accent: String::new(),
+            accent_on: true,
+            motion: true,
         }
     }
 }
@@ -67,6 +76,25 @@ impl Settings {
             "ink" => Palette::Ink,
             _ => Palette::Matbo,
         }
+    }
+
+    /// The accent colour as the window wants it, when one was picked.
+    pub fn accent(&self) -> Option<mh_core::theme::Rgba> {
+        if self.accent.trim().is_empty() {
+            None
+        } else {
+            mh_core::theme::Rgba::from_hex(&self.accent)
+        }
+    }
+
+    pub fn set_accent(&mut self, text: &str) {
+        self.accent = mh_core::theme::Rgba::from_hex(text)
+            .map(|_| text.trim().trim_start_matches('#').to_uppercase())
+            .unwrap_or_default();
+    }
+
+    pub fn set_motion(&mut self, on: bool) {
+        self.motion = on;
     }
 
     /// The Interface size setting as a factor the window can multiply its measurements by.

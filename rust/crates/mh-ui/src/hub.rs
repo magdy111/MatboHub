@@ -21,7 +21,7 @@ use mh_core::i18n::{Lang, Strings};
 use mh_core::layout::Metrics;
 use mh_core::motion;
 use mh_core::platform::Platform;
-use mh_core::theme::{Palette, Tokens};
+use mh_core::theme::{Palette, Rgba, Tokens};
 
 use crate::assets;
 use crate::color::to_gpui;
@@ -52,6 +52,12 @@ pub enum HubEvent {
     UiScale(u16),
     /// A different palette was chosen, by palette id.
     Palette(&'static str),
+    /// An accent colour was chosen, as `#RRGGBB`.
+    Accent(String),
+    /// The accent switch was turned on or off.
+    AccentOn(bool),
+    /// The animation switch was turned on or off.
+    Motion(bool),
     CheckForUpdates,
     UpdateAll,
     Language(Lang),
@@ -110,6 +116,12 @@ pub struct Hub {
     palette: Palette,
     /// 0.8 to 1.25: the design's own measurements multiplied by the Interface size setting.
     ui_scale: f32,
+    /// The accent colour the owner picked, when he picked one.
+    accent: Option<Rgba>,
+    /// Whether that colour is in use. Off means the palette's own accent.
+    accent_on: bool,
+    /// Whether things move. Off draws the same pages without the reveal and the hover.
+    motion: bool,
     /// Which app the billboard is showing.
     hero: usize,
     /// Pictures, decoded once and kept, keyed `"<app id>:card"`, `":hero"`, `":icon"`.
@@ -132,6 +144,9 @@ impl Hub {
             strings: Strings::load(Lang::default()),
             palette: Palette::default(),
             ui_scale: 1.0,
+            accent: None,
+            accent_on: true,
+            motion: true,
             hero: 0,
             installs: None,
             installed_source: None,
@@ -184,6 +199,29 @@ impl Hub {
 
     pub fn set_palette(&mut self, palette: Palette) {
         self.palette = palette;
+    }
+
+    /// The accent colour, and whether it is in use.
+    pub fn set_accent(&mut self, accent: Option<Rgba>) {
+        self.accent = accent;
+    }
+
+    pub fn set_accent_on(&mut self, on: bool) {
+        self.accent_on = on;
+    }
+
+    /// Whether the page is allowed to move.
+    pub fn set_motion(&mut self, on: bool) {
+        self.motion = on;
+    }
+
+    /// The colour the buttons and the marks are drawn in: the owner's pick while its switch is on,
+    /// otherwise the palette's own accent.
+    pub fn accent_colour(&self, tokens: &Tokens) -> Rgba {
+        match (self.accent_on, self.accent) {
+            (true, Some(accent)) => accent,
+            _ => tokens.accent,
+        }
     }
 
     /// Draws the page at 80% to 125% of the design's own size.
@@ -366,7 +404,10 @@ impl Render for Hub {
                 self.scroll.set_offset(gpui::point(px(0.0), px(self.restore_scroll)));
             }
         }
-        let tokens = Tokens::of(self.palette);
+        let mut tokens = Tokens::of(self.palette);
+        let accent = self.accent_colour(&tokens);
+        tokens.accent = accent;
+        tokens.accent_ink = accent.ink_for();
         let metrics = Metrics::default().scaled(self.ui_scale);
         let width = f32::from(window.viewport_size().width);
         let card_width = metrics.card_width(width);
@@ -959,7 +1000,7 @@ impl Hub {
         let delay = motion::stagger(index);
         let length = Duration::from_millis(motion::REVEAL_MS);
 
-        div()
+        let card = div()
             .id(ElementId::Name(format!("card-{}", app.id).into()))
             .w(px(width))
             .h(px(metrics.card_height()))
@@ -980,17 +1021,21 @@ impl Hub {
                 cx.notify();
             }))
             .child(art)
-            .child(strip)
-            .with_animation(
-                ElementId::Name(format!("card-in-{}", app.id).into()),
-                Animation::new(Duration::from_millis(total)),
-                move |element, t| {
-                    let elapsed = Duration::from_secs_f32(t * (total as f32 / 1000.0));
-                    let progress = motion::progress(elapsed, delay, length);
-                    element.opacity(progress).mt(px(14.0 * (1.0 - progress)))
-                },
-            )
-            .into_any_element()
+            .child(strip);
+        // With the animation switch off the card is simply there: same card, no reveal.
+        if !self.motion {
+            return card.into_any_element();
+        }
+        card.with_animation(
+            ElementId::Name(format!("card-in-{}", app.id).into()),
+            Animation::new(Duration::from_millis(total)),
+            move |element, t| {
+                let elapsed = Duration::from_secs_f32(t * (total as f32 / 1000.0));
+                let progress = motion::progress(elapsed, delay, length);
+                element.opacity(progress).mt(px(14.0 * (1.0 - progress)))
+            },
+        )
+        .into_any_element()
     }
 
     // ---- the billboard ---------------------------------------------------------------------
@@ -1223,6 +1268,71 @@ impl Hub {
 
     // ---- one app's page ---------------------------------------------------------------------
 
+    /// The animation switch. Off is not a different design: the same pages, drawn without the
+    /// reveal and the hover, for a machine that struggles or a person who would rather it held
+    /// still.
+    fn motion_card(&self, tokens: &Tokens, family: &str, cx: &mut Context<Self>) -> AnyElement {
+        let on = self.motion;
+        let switch = div()
+            .id("motion-switch")
+            .w(px(38.0))
+            .h(px(22.0))
+            .rounded(px(11.0))
+            .flex()
+            .items_center()
+            .px(px(2.0))
+            .cursor_pointer()
+            .bg(to_gpui(if on { tokens.accent } else { tokens.fill2 }))
+            .on_click(cx.listener(move |this, _event, _window, cx| {
+                this.set_motion(!on);
+                this.emit(HubEvent::Motion(!on));
+                cx.notify();
+            }))
+            .child(
+                div()
+                    .w(px(18.0))
+                    .h(px(18.0))
+                    .rounded(px(9.0))
+                    .bg(to_gpui(if on { tokens.accent_ink } else { tokens.text3 }))
+                    .ml(if on { px(16.0) } else { px(0.0) }),
+            );
+
+        div()
+            .flex()
+            .items_center()
+            .gap(px(14.0))
+            .p(px(18.0))
+            .rounded(px(12.0))
+            .bg(to_gpui(tokens.card))
+            .border_1()
+            .border_color(to_gpui(tokens.line))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(4.0))
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .child(
+                        div()
+                            .text_size(px(14.0))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .font_family(family)
+                            .text_color(to_gpui(tokens.text))
+                            .child(self.strings.get("anim").to_string()),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(12.0))
+                            .font_family(family)
+                            .text_color(to_gpui(tokens.text3))
+                            .child(self.strings.get("anim_hint").to_string()),
+                    ),
+            )
+            .child(switch)
+            .into_any_element()
+    }
+
     // ---- the themes page ------------------------------------------------------------------
 
     fn themes_page(
@@ -1329,6 +1439,90 @@ impl Hub {
                     .child(self.strings.get("themes_sub").to_string()),
             )
             .child(cards)
+            .child(self.accent_row(tokens, family, cx))
+            .into_any_element()
+    }
+
+    /// The accent colours, and the switch that decides whether the owner's pick is used at all.
+    fn accent_row(&self, tokens: &Tokens, family: &str, cx: &mut Context<Self>) -> AnyElement {
+        let chosen = self.accent;
+        let mut swatches = div().flex().items_center().gap(px(8.0));
+        for text in mh_core::theme::ACCENTS {
+            let Some(colour) = Rgba::from_hex(text) else { continue };
+            let on = self.accent_on && chosen == Some(colour);
+            swatches = swatches.child(
+                div()
+                    .id(ElementId::Name(format!("accent-{text}").into()))
+                    .w(px(24.0))
+                    .h(px(24.0))
+                    .rounded(px(12.0))
+                    .bg(to_gpui(colour))
+                    .border_2()
+                    .border_color(to_gpui(if on { tokens.text } else { tokens.line }))
+                    .cursor_pointer()
+                    .hover(|style| style.opacity(0.85))
+                    .on_click(cx.listener(move |this, _event, _window, cx| {
+                        this.set_accent(Some(colour));
+                        this.set_accent_on(true);
+                        this.emit(HubEvent::Accent(text.to_string()));
+                        this.emit(HubEvent::AccentOn(true));
+                        cx.notify();
+                    })),
+            );
+        }
+
+        let switch_on = self.accent_on;
+        let switch = div()
+            .id("accent-switch")
+            .w(px(38.0))
+            .h(px(22.0))
+            .rounded(px(11.0))
+            .flex()
+            .items_center()
+            .px(px(2.0))
+            .cursor_pointer()
+            .bg(to_gpui(if switch_on { tokens.accent } else { tokens.fill2 }))
+            .on_click(cx.listener(move |this, _event, _window, cx| {
+                this.set_accent_on(!switch_on);
+                this.emit(HubEvent::AccentOn(!switch_on));
+                cx.notify();
+            }))
+            .child(
+                div()
+                    .w(px(18.0))
+                    .h(px(18.0))
+                    .rounded(px(9.0))
+                    .bg(to_gpui(if switch_on { tokens.accent_ink } else { tokens.text3 }))
+                    .ml(if switch_on { px(16.0) } else { px(0.0) }),
+            );
+
+        div()
+            .flex()
+            .items_center()
+            .gap(px(14.0))
+            .p(px(14.0))
+            .rounded(px(12.0))
+            .bg(to_gpui(tokens.card))
+            .border_1()
+            .border_color(to_gpui(tokens.line))
+            .child(
+                div()
+                    .text_size(px(12.5))
+                    .font_family(family)
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(to_gpui(tokens.text))
+                    .child(self.strings.get("accent").to_string()),
+            )
+            .child(swatches)
+            .child(div().flex_1())
+            .child(
+                div()
+                    .text_size(px(12.0))
+                    .font_family(family)
+                    .text_color(to_gpui(tokens.text3))
+                    .child(self.strings.get("accent_toggle").to_string()),
+            )
+            .child(switch)
             .into_any_element()
     }
 
@@ -1416,13 +1610,7 @@ impl Hub {
                     .child(word("settings_title")),
             )
             .child(card)
-            .child(
-                div()
-                    .text_size(px(12.0))
-                    .font_family(family)
-                    .text_color(to_gpui(tokens.text3))
-                    .child(word("coming_next")),
-            )
+            .child(self.motion_card(tokens, family, cx))
             .into_any_element()
     }
 

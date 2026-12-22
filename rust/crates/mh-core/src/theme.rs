@@ -99,7 +99,36 @@ pub struct Tokens {
     pub wall: [Rgba; 4],
 }
 
+impl Rgba {
+    /// A colour written the way the stylesheet and the settings file write it: `#RRGGBB`.
+    pub fn from_hex(text: &str) -> Option<Rgba> {
+        let hex = text.trim().trim_start_matches('#');
+        if hex.len() != 6 || !hex.chars().all(|c| c.is_ascii_hexdigit()) {
+            return None;
+        }
+        let value = u32::from_str_radix(hex, 16).ok()?;
+        Some(Rgba::rgb(value))
+    }
+
+    /// The colour to write on top of this one: near-black on a light accent, white on a dark one.
+    /// Uses the same weighting a screen does, so a mid blue gets white and a pale grey gets ink.
+    pub fn ink_for(self) -> Rgba {
+        let channel = |value: u8| {
+            let v = value as f32 / 255.0;
+            if v <= 0.039_28 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+        };
+        let luminance = 0.2126 * channel(self.r) + 0.7152 * channel(self.g) + 0.0722 * channel(self.b);
+        if luminance > 0.40 { Rgba::rgb(0x14140F) } else { Rgba::rgb(0xFFFFFF) }
+    }
+}
+
+/// The accent colours the Themes page offers, in the order the approved design lists them.
+pub const ACCENTS: [&str; 7] = [
+    "#C8703D", "#4C8DFF", "#3AAE7A", "#D9538A", "#8B6BE0", "#A9B0BC", "#D9503F",
+];
+
 impl Tokens {
+
     pub fn of(palette: Palette) -> Tokens {
         let mut tokens = match palette {
             Palette::Paper => Tokens::paper(),
@@ -185,6 +214,28 @@ mod tests {
             assert!(!palette.title().is_empty());
             assert_ne!(palette.title(), palette.id(), "{} has no name of its own", palette.id());
         }
+    }
+
+    #[test]
+    fn a_hex_colour_reads_and_a_bad_one_does_not() {
+        assert_eq!(Rgba::from_hex("#4C8DFF"), Some(Rgba::rgb(0x4C8DFF)));
+        assert_eq!(Rgba::from_hex(" 4c8dff "), Some(Rgba::rgb(0x4C8DFF)));
+        assert_eq!(Rgba::from_hex("#GGGGGG"), None);
+        assert_eq!(Rgba::from_hex(""), None);
+        assert_eq!(Rgba::from_hex("#12345"), None);
+    }
+
+    #[test]
+    fn every_accent_in_the_list_is_a_real_colour_with_readable_ink() {
+        for text in ACCENTS {
+            let colour = Rgba::from_hex(text).unwrap_or_else(|| panic!("{text} is not a colour"));
+            let ink = colour.ink_for();
+            // White ink on a dark accent, dark ink on a light one: never the same colour twice.
+            assert_ne!(ink, colour);
+        }
+        // A pale grey takes dark ink; a deep blue takes white.
+        assert_eq!(Rgba::from_hex("#A9B0BC").unwrap().ink_for(), Rgba::rgb(0x14140F));
+        assert_eq!(Rgba::from_hex("#4C8DFF").unwrap().ink_for(), Rgba::rgb(0xFFFFFF));
     }
 
     #[test]

@@ -143,6 +143,9 @@ fn main() {
     let palette = settings.palette();
     // The page and the scroll position to come back to.
     let ui_scale = settings.ui_scale();
+    let accent = settings.accent();
+    let accent_on = settings.accent_on;
+    let motion_on = settings.motion;
     let restore_app = settings.last_app.clone();
     let restore_scroll = settings.scroll;
     let settings_path = paths::settings_file();
@@ -205,6 +208,24 @@ fn main() {
                     }
                     _ => {}
                 }
+                if let HubEvent::Accent(text) = &event {
+                    if let Ok(mut settings) = shared.lock() {
+                        settings.set_accent(text);
+                        let _ = settings.save(&path);
+                    }
+                }
+                if let HubEvent::AccentOn(on) = &event {
+                    if let Ok(mut settings) = shared.lock() {
+                        settings.accent_on = *on;
+                        let _ = settings.save(&path);
+                    }
+                }
+                if let HubEvent::Motion(on) = &event {
+                    if let Ok(mut settings) = shared.lock() {
+                        settings.set_motion(*on);
+                        let _ = settings.save(&path);
+                    }
+                }
                 if let HubEvent::Palette(id) = &event {
                     if let Ok(mut settings) = shared.lock() {
                         settings.set_palette(id);
@@ -234,6 +255,7 @@ fn main() {
 
         let catalog_for_view = catalog.clone();
         let ui_scale_for_view = ui_scale;
+        let accent_for_view = accent;
         let installed_for_view = installed.clone();
         let install_source: InstallSource = {
             let table = installs_for_view.clone();
@@ -252,6 +274,9 @@ fn main() {
             hub.set_language(lang);
             hub.set_palette(palette);
             hub.set_ui_scale(ui_scale_for_view);
+            hub.set_accent(accent_for_view);
+            hub.set_accent_on(accent_on);
+            hub.set_motion(motion_on);
             hub = hub.with_restored_scroll(restore_scroll);
             if let Some(app_id) = restore_app.clone() {
                 if hub.has_app(&app_id) {
