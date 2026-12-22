@@ -359,6 +359,77 @@ fn main() {
                         }
                     }
                 }
+                if let HubEvent::UpdateHub = &event {
+                    let catalog = catalog_for_handler.clone();
+                    let platform = platform_for_handler;
+                    std::thread::spawn(move || {
+                        let entry = catalog
+                            .hub_update(platform, mh_core::APP_VERSION)
+                            .cloned();
+                        let Some(entry) = entry else {
+                            logging::warn("update: the catalog carries no newer Hub");
+                            return;
+                        };
+                        let Some(download) = entry.download_for(platform).cloned() else {
+                            logging::warn(format!("update: {} has no files for this machine", entry.version));
+                            return;
+                        };
+                        let work = paths::data_dir().join("update");
+                        let archive = mh_engine::self_update::archive_path(&work, &entry.version);
+                        let cancel = std::sync::atomic::AtomicBool::new(false);
+                        let fetcher = mh_engine::http::HttpFetcher::new();
+                        logging::info(format!("update: downloading the Hub {}", entry.version));
+                        if let Err(error) = mh_engine::download::download(
+                            &fetcher,
+                            &download.url,
+                            &archive,
+                            &download.sha256,
+                            &cancel,
+                            |_| {},
+                        ) {
+                            logging::error(format!("update: the download failed ({error})"));
+                            return;
+                        }
+                        let staged = match mh_engine::self_update::stage(
+                            &archive,
+                            &work,
+                            &entry.version,
+                            // The program inside the archive: the exe on Windows, the bundle on a Mac.
+                            if cfg!(windows) { "matbohub.exe" } else { "MatboHub" },
+                        ) {
+                            Ok(staged) => staged,
+                            Err(error) => {
+                                logging::error(format!("update: {error}"));
+                                return;
+                            }
+                        };
+                        // What gets replaced: this build, wherever it is running from.
+                        let current = std::env::current_exe().unwrap_or_else(|_| staged.relaunch.clone());
+                        let swap = mh_platform::self_update::Swap {
+                            target: current,
+                            staged: staged.replacing,
+                            relaunch: staged.relaunch,
+                        };
+                        let script = match swap.write() {
+                            Ok(path) => path,
+                            Err(error) => {
+                                logging::error(format!("update: the swap could not be written ({error})"));
+                                return;
+                            }
+                        };
+                        logging::info(format!("update: ready, handing over to {}", script.display()));
+                        let (program, args) = swap.command();
+                        match std::process::Command::new(program).args(args).spawn() {
+                            Ok(_) => {
+                                logging::info("update: the Hub is closing so it can be replaced");
+                                std::process::exit(0);
+                            }
+                            Err(error) => {
+                                logging::error(format!("update: the swap could not start ({error})"))
+                            }
+                        }
+                    });
+                }
                 if let HubEvent::OpenPath(path) = &event {
                     // The machine opens it: a log is a text file, and the person already has a
                     // program they read text files with.
