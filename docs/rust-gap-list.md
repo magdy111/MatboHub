@@ -39,7 +39,7 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 | 24 | An explanation of an error in Arabic before the report is sent | missing | `src/MatboHub.Windows/Services/ErrorExplainer.cs` |
 | 25 | Crash recorded before the process ends | done - panic hook writes and syncs a crash file, plus a start marker for runs that die without a panic | - |
 | 26 | Catalog read from the repository, with a signature check | done - RSA PKCS#1 v1.5 over SHA-256, the same scheme as `sign.mjs`; refuses an unsigned fetched catalog | `src/MatboHub.Windows/Services/CatalogKey.cs` |
-| 27 | New apps appear without a Hub update | partial - background refresh and cache are there; every release workflow now signs `catalog.json` and commits the `.sig` beside it, but the catalog on main is unsigned until the next release, so a fetched catalog is refused until then and the log says so | `src/MatboHub.Windows/Services/CatalogClient.cs` |
+| 27 | New apps appear without a Hub update | partial - the window now takes a fresher catalog while it is open, so a new app appears without a restart; the catalog on main is still unsigned until the next release, so a fetched copy is refused until then and the log says so | `src/MatboHub.Windows/Services/CatalogClient.cs` |
 
 ## The system
 

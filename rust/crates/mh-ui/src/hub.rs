@@ -1413,6 +1413,106 @@ impl Hub {
 
     // ---- one app's page ---------------------------------------------------------------------
 
+    /// How often the Hub looks, and the button that makes it look now. The number is the one the
+    /// refresh thread really uses, not a label that promises something else.
+    fn updates_card(&self, tokens: &Tokens, family: &str, cx: &mut Context<Self>) -> AnyElement {
+        let every = self.strings.tf("minutes", &[("n", "30")]);
+        let row = |label: String, hint: String, control: AnyElement| -> AnyElement {
+            div()
+                .flex()
+                .items_center()
+                .gap(px(14.0))
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(3.0))
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .child(
+                            div()
+                                .text_size(px(13.0))
+                                .font_family(family)
+                                .text_color(to_gpui(tokens.text))
+                                .child(label),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(11.5))
+                                .font_family(family)
+                                .text_color(to_gpui(tokens.text3))
+                                .child(hint),
+                        ),
+                )
+                .child(control)
+                .into_any_element()
+        };
+
+        let meta = |text: String| -> AnyElement {
+            div()
+                .text_size(px(12.0))
+                .font_family(family)
+                .text_color(to_gpui(tokens.text2))
+                .child(text)
+                .into_any_element()
+        };
+
+        let check_now = div()
+            .id("settings-check-now")
+            .h(px(28.0))
+            .px(px(12.0))
+            .rounded(px(8.0))
+            .flex()
+            .items_center()
+            .text_size(px(12.5))
+            .font_weight(FontWeight::SEMIBOLD)
+            .bg(to_gpui(tokens.fill))
+            .text_color(to_gpui(tokens.text))
+            .cursor_pointer()
+            .hover(|style| style.opacity(0.9))
+            .on_click(cx.listener(|this, _event, _window, cx| {
+                this.emit(HubEvent::CheckForUpdates);
+                cx.notify();
+            }))
+            .child(self.strings.get("check_now").to_string())
+            .into_any_element();
+
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(12.0))
+            .p(px(18.0))
+            .rounded(px(12.0))
+            .bg(to_gpui(tokens.card))
+            .border_1()
+            .border_color(to_gpui(tokens.line))
+            .child(
+                div()
+                    .text_size(px(14.0))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_family(family)
+                    .text_color(to_gpui(tokens.text))
+                    .child(self.strings.get("g_updates").to_string()),
+            )
+            .child(row(
+                self.strings.get("check_every").to_string(),
+                self.strings.get("check_every_hint").to_string(),
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(10.0))
+                    .child(meta(every))
+                    .child(check_now)
+                    .into_any_element(),
+            ))
+            .child(row(
+                self.strings.get("channel").to_string(),
+                String::new(),
+                meta(self.strings.get("stable").to_string()),
+            ))
+            .into_any_element()
+    }
+
     /// The animation switch. Off is not a different design: the same pages, drawn without the
     /// reveal and the hover, for a machine that struggles or a person who would rather it held
     /// still.
@@ -1911,6 +2011,7 @@ impl Hub {
             )
             .child(card)
             .child(self.motion_card(tokens, family, cx))
+            .child(self.updates_card(tokens, family, cx))
             .into_any_element()
     }
 
