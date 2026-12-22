@@ -180,6 +180,10 @@ pub struct Hub {
     builder_source: Option<BuilderSource>,
     /// Where the page asks for an app's screenshots.
     screenshot_source: Option<ScreenshotSource>,
+    /// The family to draw English with, and the one to draw Arabic with, as this machine names
+    /// them. Chosen once at startup from the families that are really there.
+    family_en: String,
+    family_ar: String,
     /// Pictures, decoded once and kept, keyed `"<app id>:card"`, `":hero"`, `":icon"`.
     images: HashMap<String, Arc<Image>>,
     /// True until the catalog has been read: the page draws skeletons at the real card size.
@@ -217,6 +221,8 @@ impl Hub {
             builder_live: None,
             builder_source: None,
             screenshot_source: None,
+            family_en: crate::fonts::FAMILY_EN.to_string(),
+            family_ar: crate::fonts::FAMILY_AR.to_string(),
             installs: None,
             installed_source: None,
             scroll: gpui::ScrollHandle::new(),
@@ -348,6 +354,12 @@ impl Hub {
     }
 
     /// Hands the view somewhere to ask where the last report went.
+    /// The families to draw with, as this machine names them.
+    pub fn set_font_families(&mut self, english: String, arabic: String) {
+        self.family_en = english;
+        self.family_ar = arabic;
+    }
+
     /// An app's screenshots, by catalog URL.
     pub fn with_screenshot_source(mut self, source: ScreenshotSource) -> Hub {
         self.screenshot_source = Some(source);
@@ -620,7 +632,12 @@ impl Render for Hub {
         let metrics = Metrics::default().scaled(self.ui_scale);
         let width = f32::from(window.viewport_size().width);
         let card_width = metrics.card_width(width);
-        let family = fonts::family(self.lang);
+        let family_owned = if self.lang.is_rtl() {
+            self.family_ar.clone()
+        } else {
+            self.family_en.clone()
+        };
+        let family = family_owned.as_str();
 
         let apps: Vec<AppEntry> = self
             .catalog

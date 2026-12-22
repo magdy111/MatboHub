@@ -84,6 +84,13 @@ fn main() {
     let _ = logging::init(&logs);
     crash::install(logs.clone());
     let unfinished = crash::note_start(&logs);
+    // A panic has to leave a line behind: a window that stops drawing and says nothing is the
+    // hardest kind of bug to hear about.
+    let previous_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        logging::error(format!("panic: {info}"));
+        previous_hook(info);
+    }));
 
     logging::info(format!(
         "MatboHub {} starting on {} {}",
@@ -94,6 +101,14 @@ fn main() {
     if unfinished {
         logging::warn("the previous run never finished starting: something stopped it early");
     }
+    logging::info(format!(
+        "paths: program {}, data {}, logs {}",
+        std::env::current_exe()
+            .map(|path| path.display().to_string())
+            .unwrap_or_else(|_| "unknown".to_string()),
+        paths::data_dir().display(),
+        logs.display()
+    ));
 
     let options = parse_options();
     let mut settings = settings::Settings::load(&paths::settings_file());
@@ -229,6 +244,21 @@ fn main() {
             Ok(()) => logging::info("fonts: Inter and IBM Plex Sans Arabic are loaded"),
             Err(error) => logging::warn(format!("fonts: {error}; the system fonts will be used")),
         }
+        // The names the system really has, not the names the code asked for: a family that is
+        // missing draws nothing at all, and this is the line that says so.
+        let names = cx.text_system().all_font_names();
+        let ours: Vec<&String> = names
+            .iter()
+            .filter(|name| {
+                let lower = name.to_lowercase();
+                lower.contains("inter") || lower.contains("plex")
+            })
+            .collect();
+        logging::info(format!(
+            "fonts: {} families on this machine; ours: {:?}",
+            names.len(),
+            ours
+        ));
 
         // The Builder's projects and the build running now, shared with the thread that builds.
         // The page asks this once per frame, so a line written by the build shows up as it comes.
@@ -668,6 +698,13 @@ fn main() {
         };
         let hub = cx.new(move |cx| {
             let mut hub = Hub::new(cx);
+            // The families this machine really has, so a missing font cannot leave the window
+            // full of nothing.
+            let available = cx.text_system().all_font_names();
+            hub.set_font_families(
+                mh_ui::fonts::resolve(&available, Lang::En),
+                mh_ui::fonts::resolve(&available, Lang::Ar),
+            );
             hub.set_catalog(catalog_for_view);
             hub.set_installed(installed_for_view);
             hub = hub.with_installs(install_source);

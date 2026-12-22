@@ -29,8 +29,20 @@ pub fn data_dir() -> PathBuf {
     std::env::temp_dir().join("MatboHub")
 }
 
-/// The log folder, beside the data.
+/// The log folder.
+///
+/// On a Mac it is `~/Documents/Instinct Logs`, where a person can find it without knowing what a
+/// Library folder is, and the same place the Swift build's own notes point at. Elsewhere it stays
+/// beside the data, which is where the Windows build has always written.
 pub fn log_dir() -> PathBuf {
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(home) = std::env::var_os("HOME") {
+            return PathBuf::from(home)
+                .join("Documents")
+                .join("Instinct Logs");
+        }
+    }
     data_dir().join("logs")
 }
 

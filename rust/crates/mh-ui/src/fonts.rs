@@ -25,6 +25,31 @@ pub fn family(lang: Lang) -> &'static str {
 }
 
 /// Hands the fonts to the text system. Called once, before the first window opens.
+/// The family to draw with, chosen from the families this machine actually has.
+///
+/// A family name that is not there draws nothing at all, and a window of empty text looks like a
+/// broken app rather than a missing font. So the name the code would like is checked against the
+/// system's own list, then against anything that starts the same way, and only then against a
+/// family the system is known to ship.
+pub fn resolve(names: &[String], lang: mh_core::i18n::Lang) -> String {
+    let (wanted, fallback) = if lang.is_rtl() {
+        (FAMILY_AR, if cfg!(target_os = "macos") { "Geeza Pro" } else { "Segoe UI" })
+    } else {
+        (FAMILY_EN, if cfg!(target_os = "macos") { "Helvetica Neue" } else { "Segoe UI" })
+    };
+    let lower = wanted.to_lowercase();
+    if let Some(exact) = names.iter().find(|name| name.eq_ignore_ascii_case(wanted)) {
+        return exact.clone();
+    }
+    if let Some(starts) = names
+        .iter()
+        .find(|name| name.to_lowercase().starts_with(&lower))
+    {
+        return starts.clone();
+    }
+    fallback.to_string()
+}
+
 pub fn register(cx: &mut App) -> Result<(), String> {
     cx.text_system()
         .add_fonts(vec![

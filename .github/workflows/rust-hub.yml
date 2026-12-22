@@ -111,6 +111,8 @@ jobs:
             <key>CFBundleExecutable</key><string>MatboHub</string>
             <key>CFBundlePackageType</key><string>APPL</string>
             <key>CFBundleIconFile</key><string>AppIcon</string>
+            <key>CFBundleIconName</key><string>AppIcon</string>
+            <key>NSPrincipalClass</key><string>NSApplication</string>
             <key>CFBundleShortVersionString</key><string>0.3.0</string>
             <key>CFBundleVersion</key><string>0.3.0</string>
             <key>LSMinimumSystemVersion</key><string>11.0</string>
@@ -119,6 +121,14 @@ jobs:
           </dict>
           </plist>
           PLIST
+          # The icon has to be in the app, not only in the workflow's intentions.
+          test -f "$APP/Contents/Resources/AppIcon.icns"
+          echo "AppIcon.icns: $(stat -f%z "$APP/Contents/Resources/AppIcon.icns") bytes"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$APP/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIconName' "$APP/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :NSPrincipalClass' "$APP/Contents/Info.plist"
+          iconutil -c iconset "$APP/Contents/Resources/AppIcon.icns" -o check.iconset
+          ls check.iconset
           codesign --force --deep --sign - "$APP"
           codesign --verify --deep --strict "$APP"
           hdiutil create -volname MatboHub -srcfolder dist -ov -format UDZO "dist/MatboHub-rust-${GITHUB_SHA:0:7}-mac.dmg"
