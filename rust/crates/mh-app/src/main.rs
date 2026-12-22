@@ -166,7 +166,7 @@ fn main() {
                     HubEvent::OpenApp(id) => {
                         if let Ok(mut settings) = shared.lock() {
                             settings.last_app = Some(id.clone());
-                            let _ = settings.save(&settings_path);
+                            let _ = settings.save(&path);
                         }
                     }
                     HubEvent::Back => {
