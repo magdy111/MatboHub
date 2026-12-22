@@ -94,9 +94,11 @@ impl Catalog {
     /// The apps this build can actually show: it has an entry, and it either names this
     /// platform or names none at all (an app still being prepared for one machine).
     pub fn visible(&self, platform: Option<Platform>) -> Vec<&AppEntry> {
+        let renamed = self.apps.iter().any(|app| app.id == "matbo-hub");
         self.apps
             .iter()
             .filter(|app| !app.id.is_empty())
+            .filter(|app| !(renamed && app.id == "appshub"))
             .filter(|app| match platform {
                 Some(p) => app.supports(p),
                 // No known platform: show everything rather than an empty window.
@@ -117,12 +119,22 @@ impl Catalog {
 
 impl AppEntry {
     /// What the card and the billboard call this app.
-    pub fn title(&self) -> &str {
-        if self.name.is_empty() {
-            &self.id
-        } else {
-            &self.name
+    pub fn title(&self) -> String {
+        if !self.name.is_empty() {
+            return self.name.clone();
         }
+        self.id
+            .split(['-', '_'])
+            .filter(|word| !word.is_empty())
+            .map(|word| {
+                let mut letters = word.chars();
+                match letters.next() {
+                    Some(first) => first.to_uppercase().collect::<String>() + letters.as_str(),
+                    None => String::new(),
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
     }
 
     /// The one line under the title.
@@ -215,6 +227,22 @@ mod tests {
         let catalog = Catalog::parse(json).unwrap();
         assert_eq!(catalog.apps[0].title(), "A");
         assert!(catalog.apps[0].extra.contains_key("somethingNew"));
+    }
+
+    #[test]
+    fn a_nameless_entry_still_reads_like_a_name() {
+        let app = AppEntry { id: "video-assets".into(), ..Default::default() };
+        assert_eq!(app.title(), "Video Assets");
+        let named = AppEntry { id: "teleport".into(), name: "Teleport".into(), ..Default::default() };
+        assert_eq!(named.title(), "Teleport");
+    }
+
+    #[test]
+    fn the_hub_is_not_shown_twice_under_its_old_name() {
+        let catalog = Catalog::parse(REAL.as_bytes()).unwrap();
+        let ids: Vec<&str> = catalog.visible(None).iter().map(|a| a.id.as_str()).collect();
+        assert!(ids.contains(&"matbo-hub"));
+        assert!(!ids.contains(&"appshub"), "the legacy entry must step aside: {ids:?}");
     }
 
     #[test]

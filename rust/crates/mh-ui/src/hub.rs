@@ -700,7 +700,7 @@ impl Hub {
                             .text_size(px(13.0))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(gpui::rgba(0xFFFFFFFF))
-                            .child(app.title().to_string()),
+                            .child(app.title()),
                     )
                     .child(
                         div()
