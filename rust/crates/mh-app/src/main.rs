@@ -180,6 +180,8 @@ fn main() {
     let accent = settings.accent();
     let accent_on = settings.accent_on;
     let motion_on = settings.motion;
+    // Whether the palette is the system's to choose, or the person's.
+    let follow_system = settings.follow_system;
     let restore_app = settings.last_app.clone();
     let restore_scroll = settings.scroll;
     let settings_path = paths::settings_file();
@@ -353,6 +355,8 @@ fn main() {
                 if let HubEvent::Palette(id) = &event {
                     if let Ok(mut settings) = shared.lock() {
                         settings.set_palette(id);
+                        // Picking a palette by hand is a decision: the system stops choosing it.
+                        settings.follow_system = false;
                         if let Err(error) = settings.save(&path) {
                             logging::warn(format!("settings: the palette was not saved ({error})"));
                         }
@@ -717,7 +721,19 @@ fn main() {
         // scroll position can be read on the way out.
         let handle = hub.clone();
         let handle_for_quit = hub.clone();
-        cx.open_window(window_options, move |_window, _cx| hub)
+        cx.open_window(window_options, move |window, _cx| {
+            // The system's light or dark setting, unless the person has picked a palette of their
+            // own: a choice they made is not overridden on the next start.
+            if follow_system {
+                let dark = window.appearance() == gpui::WindowAppearance::Dark;
+                hub.set_palette(if dark {
+                    mh_core::theme::Palette::Matbo
+                } else {
+                    mh_core::theme::Palette::Paper
+                });
+            }
+            hub
+        })
             .detach_and_log_err(cx);
         if let Some(page) = open_page {
             logging::info(format!("window: opening on the {page} page"));

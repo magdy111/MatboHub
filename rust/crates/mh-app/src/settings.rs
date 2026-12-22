@@ -28,6 +28,9 @@ pub struct Settings {
     pub accent_on: bool,
     /// Whether the pages are allowed to move.
     pub motion: bool,
+    /// Whether the palette follows the system's light or dark setting. The person's own pick in
+    /// the themes page turns this off, so a choice they made is never overridden on the next start.
+    pub follow_system: bool,
 }
 
 impl Default for Settings {
@@ -41,6 +44,7 @@ impl Default for Settings {
             accent: String::new(),
             accent_on: true,
             motion: true,
+            follow_system: true,
         }
     }
 }
