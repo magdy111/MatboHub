@@ -20,6 +20,8 @@ pub struct Settings {
     pub last_app: Option<String>,
     /// How far down the page was scrolled.
     pub scroll: f32,
+    /// The Interface size setting, as a percentage: 80 to 125, 100 being the design's own size.
+    pub ui_scale: u16,
 }
 
 impl Default for Settings {
@@ -29,6 +31,7 @@ impl Default for Settings {
             palette: "matbo".to_string(),
             last_app: None,
             scroll: 0.0,
+            ui_scale: 100,
         }
     }
 }
@@ -64,6 +67,15 @@ impl Settings {
             "ink" => Palette::Ink,
             _ => Palette::Matbo,
         }
+    }
+
+    /// The Interface size setting as a factor the window can multiply its measurements by.
+    pub fn ui_scale(&self) -> f32 {
+        self.ui_scale.clamp(80, 125) as f32 / 100.0
+    }
+
+    pub fn set_ui_scale(&mut self, percent: u16) {
+        self.ui_scale = percent.clamp(80, 125);
     }
 
     pub fn set_lang(&mut self, lang: Lang) {

@@ -100,6 +100,8 @@ pub struct Hub {
     lang: Lang,
     strings: Strings,
     palette: Palette,
+    /// 0.8 to 1.25: the design's own measurements multiplied by the Interface size setting.
+    ui_scale: f32,
     /// Which app the billboard is showing.
     hero: usize,
     /// Pictures, decoded once and kept, keyed `"<app id>:card"`, `":hero"`, `":icon"`.
@@ -121,6 +123,7 @@ impl Hub {
             lang: Lang::default(),
             strings: Strings::load(Lang::default()),
             palette: Palette::default(),
+            ui_scale: 1.0,
             hero: 0,
             installs: None,
             installed_source: None,
@@ -175,7 +178,18 @@ impl Hub {
         self.palette = palette;
     }
 
+    /// Draws the page at 80% to 125% of the design's own size.
+    pub fn set_ui_scale(&mut self, scale: f32) {
+        self.ui_scale = if scale.is_finite() { scale.clamp(0.8, 1.25) } else { 1.0 };
+    }
+
     /// Starts the page where the last run left it.
+    /// Starts the page at the size the last run was left at.
+    pub fn with_ui_scale(mut self, scale: f32) -> Hub {
+        self.set_ui_scale(scale);
+        self
+    }
+
     pub fn with_restored_scroll(mut self, offset: f32) -> Hub {
         self.restore_scroll = offset.max(0.0);
         self
@@ -335,7 +349,7 @@ impl Render for Hub {
             }
         }
         let tokens = Tokens::of(self.palette);
-        let metrics = Metrics::default();
+        let metrics = Metrics::default().scaled(self.ui_scale);
         let width = f32::from(window.viewport_size().width);
         let card_width = metrics.card_width(width);
         let family = fonts::family(self.lang);
@@ -386,7 +400,7 @@ impl Hub {
     // ---- the rail down the side -------------------------------------------------------------
 
     fn rail(&self, tokens: &Tokens, family: &str, cx: &mut Context<Self>) -> AnyElement {
-        let metrics = Metrics::default();
+        let metrics = Metrics::default().scaled(self.ui_scale);
         let updates = self
             .catalog
             .visible(self.platform)
@@ -497,7 +511,7 @@ impl Hub {
     // ---- the bar across the top ------------------------------------------------------------
 
     fn toolbar(&self, tokens: &Tokens, family: &str, cx: &mut Context<Self>) -> AnyElement {
-        let metrics = Metrics::default();
+        let metrics = Metrics::default().scaled(self.ui_scale);
         let search = div()
             .w(px(300.0))
             .h(px(28.0))
@@ -954,7 +968,7 @@ impl Hub {
         family: &str,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let metrics = Metrics::default();
+        let metrics = Metrics::default().scaled(self.ui_scale);
         let list = self.hero_list(apps);
         if list.is_empty() {
             return div().into_any_element();

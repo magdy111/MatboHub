@@ -121,6 +121,7 @@ fn main() {
     let lang = settings.lang();
     let palette = settings.palette();
     // The page and the scroll position to come back to.
+    let ui_scale = settings.ui_scale();
     let restore_app = settings.last_app.clone();
     let restore_scroll = settings.scroll;
     let settings_path = paths::settings_file();
@@ -194,6 +195,7 @@ fn main() {
         };
 
         let catalog_for_view = catalog.clone();
+        let ui_scale_for_view = ui_scale;
         let installed_for_view = installed.clone();
         let install_source: InstallSource = {
             let table = installs_for_view.clone();
@@ -211,6 +213,7 @@ fn main() {
             hub = hub.with_installed_source(installed_source);
             hub.set_language(lang);
             hub.set_palette(palette);
+            hub.set_ui_scale(ui_scale_for_view);
             hub = hub.with_restored_scroll(restore_scroll);
             if let Some(app_id) = restore_app.clone() {
                 if hub.has_app(&app_id) {

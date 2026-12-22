@@ -51,6 +51,27 @@ impl Default for Metrics {
 }
 
 impl Metrics {
+    /// The same page at a different size. Every pixel the design fixes is multiplied by the same
+    /// number, which is how the Interface size setting works: the window framework has no zoom of
+    /// its own, so the page is drawn bigger instead of being scaled afterwards.
+    pub fn scaled(self, factor: f32) -> Metrics {
+        let factor = if factor.is_finite() { factor.clamp(0.8, 1.25) } else { 1.0 };
+        Metrics {
+            sidebar_w: self.sidebar_w * factor,
+            toolbar_h: self.toolbar_h * factor,
+            page_pad_x: self.page_pad_x * factor,
+            gap: self.gap * factor,
+            min_card_w: self.min_card_w * factor,
+            card_art_h: self.card_art_h * factor,
+            card_strip_h: self.card_strip_h * factor,
+            hero_h: self.hero_h * factor,
+            radius_window: self.radius_window * factor,
+            radius_card: self.radius_card * factor,
+            radius_hero: self.radius_hero * factor,
+            ..self
+        }
+    }
+
     /// The width the grid itself has to fill: the window minus the rail and the page padding.
     pub fn content_width(&self, window_w: f32) -> f32 {
         (window_w - self.sidebar_w - self.page_pad_x * 2.0).max(1.0)
@@ -82,6 +103,20 @@ impl Metrics {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_page_can_be_drawn_larger_or_smaller() {
+        let normal = Metrics::default();
+        let big = normal.scaled(1.25);
+        assert_eq!(big.sidebar_w, 300.0);
+        assert_eq!(big.card_art_h, 162.5);
+        assert_eq!(big.max_cols, 4, "the ceiling on columns does not change with size");
+        let small = normal.scaled(0.8);
+        assert!(small.card_height() < normal.card_height());
+        // A factor outside the allowed range is pulled back to it rather than trusted.
+        assert_eq!(normal.scaled(3.0).sidebar_w, normal.scaled(1.25).sidebar_w);
+        assert_eq!(normal.scaled(f32::NAN).sidebar_w, normal.sidebar_w);
+    }
 
     #[test]
     fn the_grid_goes_four_three_two_one() {
