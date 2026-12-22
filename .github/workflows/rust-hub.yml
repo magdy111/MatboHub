@@ -84,20 +84,27 @@ jobs:
         if: matrix.name == 'windows-x64'
         shell: pwsh
         run: |
-          $exe = "rust\target\${{ matrix.target }}\release\${{ matrix.binary }}"
-          $process = Start-Process -FilePath $exe -ArgumentList '--smoke','25000' -PassThru
-          Start-Sleep -Seconds 8
           Add-Type -AssemblyName System.Windows.Forms
           Add-Type -AssemblyName System.Drawing
-          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
-          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-          $bitmap.Save("$PWD\hub-window.png", [System.Drawing.Imaging.ImageFormat]::Png)
-          $graphics.Dispose()
-          $bitmap.Dispose()
-          Write-Host "screenshot written"
-          Get-Process -Id $process.Id -ErrorAction SilentlyContinue | Stop-Process -Force
+
+          function Grab([string]$arguments, [string]$file) {
+            $process = Start-Process -FilePath $exe -ArgumentList $arguments -PassThru
+            Start-Sleep -Seconds 8
+            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+            $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+            $bitmap.Save((Join-Path $PWD $file), [System.Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose()
+            $bitmap.Dispose()
+            Write-Host "wrote $file"
+            Get-Process -Id $process.Id -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep -Seconds 2
+          }
+
+          $exe = "rust\target\${{ matrix.target }}\release\${{ matrix.binary }}"
+          Grab '--smoke 30000' 'hub-window.png'
+          Grab '--open-app transfer --smoke 30000' 'hub-app-page.png'
           if (Test-Path "$env:LOCALAPPDATA\MatboHub\logs") {
             Copy-Item -Recurse "$env:LOCALAPPDATA\MatboHub\logs" "$PWD\hub-logs"
           }
@@ -109,5 +116,6 @@ jobs:
           name: matbohub-windows-x64-screenshot
           path: |
             hub-window.png
+            hub-app-page.png
             hub-logs
           if-no-files-found: warn

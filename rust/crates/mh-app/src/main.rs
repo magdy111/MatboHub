@@ -31,6 +31,8 @@ struct Options {
     palette: Option<String>,
     /// Quit after this many milliseconds, so a CI job can prove the window opened and then end.
     smoke_ms: Option<u64>,
+    /// Open straight onto one app's page, so a CI job can photograph it.
+    open_app: Option<String>,
 }
 
 fn parse_options() -> Options {
@@ -41,6 +43,7 @@ fn parse_options() -> Options {
             "--lang" => options.lang = args.next().as_deref().and_then(Lang::parse),
             "--palette" => options.palette = args.next(),
             "--smoke" => options.smoke_ms = args.next().and_then(|value| value.parse().ok()),
+            "--open-app" => options.open_app = args.next(),
             other => logging::warn(format!("ignoring an argument it does not know: {other}")),
         }
     }
@@ -95,6 +98,7 @@ fn main() {
     let settings_path = paths::settings_file();
     let shared_settings = Arc::new(Mutex::new(settings));
     let smoke_ms = options.smoke_ms;
+    let open_app = options.open_app.clone();
     let data_for_thread = data.clone();
     let logs_for_ui = logs.clone();
 
@@ -178,8 +182,17 @@ fn main() {
             ..Default::default()
         };
 
+        // A second handle to the same view, so a launch can start on an app's page.
+        let handle = hub.clone();
         cx.open_window(window_options, move |_window, _cx| hub)
             .detach_and_log_err(cx);
+        if let Some(app_id) = open_app {
+            logging::info(format!("window: opening on the {app_id} page"));
+            handle.update(cx, |hub, cx| {
+                hub.show_app(&app_id);
+                cx.notify();
+            });
+        }
         cx.activate(true);
         crash::note_running(&logs_for_ui);
         logging::info("window: open");
