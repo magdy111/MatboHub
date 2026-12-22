@@ -719,10 +719,12 @@ impl Hub {
             Action::Open => self.strings.get("open").to_string(),
         };
         let version = app.version_for(self.platform).to_string();
+        // The button already says Install or Update, so the line under the name does not repeat
+        // it: it says the version, and how much is about to be downloaded.
         let line = match (self.installed_version(app), action) {
             (Some(installed), Action::Update) => format!("{installed} → {version}"),
             (Some(_), _) => format!("{version} · {}", self.strings.get("uptodate")),
-            (None, _) => format!("{version} · {}", self.strings.get("not_installed")),
+            (None, _) => version.clone(),
         };
         // How much is about to be downloaded, on the card, before anyone presses the button.
         let line = match self.size_label(app) {
@@ -911,6 +913,8 @@ impl Hub {
                             .child(app.title()),
                     )
                     .child(
+                        // One line: the strip has a fixed height, and a line that wraps pushes the
+                        // size onto a second row and crowds the button.
                         div()
                             .text_size(px(11.0))
                             .text_color(gpui::rgba(0xFFFFFF85))
