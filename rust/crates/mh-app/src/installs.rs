@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use mh_core::catalog::AppEntry;
 use mh_core::platform::Platform;
@@ -134,8 +135,13 @@ impl Installs {
         std::thread::spawn(move || {
             let fetcher = HttpFetcher::new();
             let mut last = String::new();
+            let mut meter = Meter::new();
             let outcome = installer::install(&plan, &inner.locations, &fetcher, &cancel, &mut |stage| {
-                let (line, percent, cancellable) = describe(&stage);
+                let speed = match &stage {
+                    Stage::Downloading(progress) => meter.sample(progress.downloaded),
+                    _ => 0.0,
+                };
+                let (line, percent, cancellable) = describe(&stage, speed);
                 if line != last {
                     crate::logging::info(format!("install: {} {line}", plan.app_id));
                     last = line.clone();
@@ -195,20 +201,59 @@ impl Installs {
     }
 }
 
-fn describe(stage: &Stage) -> (String, u8, bool) {
+/// How fast the bytes are arriving, measured over the last moment rather than averaged since the
+/// start: an average hides exactly the stall that makes a download look dead.
+struct Meter {
+    last_bytes: u64,
+    last_at: Instant,
+    speed: f64,
+}
+
+impl Meter {
+    fn new() -> Meter {
+        Meter { last_bytes: 0, last_at: Instant::now(), speed: 0.0 }
+    }
+
+    /// Bytes per second, updated at most a few times a second so the number is readable.
+    fn sample(&mut self, downloaded: u64) -> f64 {
+        let now = Instant::now();
+        let elapsed = now.duration_since(self.last_at).as_secs_f64();
+        if elapsed >= 0.4 {
+            self.speed = downloaded.saturating_sub(self.last_bytes) as f64 / elapsed;
+            self.last_bytes = downloaded;
+            self.last_at = now;
+        }
+        self.speed
+    }
+}
+
+/// Seconds written the way a clock writes them: 0:12, 3:40.
+fn clock(seconds: u64) -> String {
+    format!("{}:{:02}", seconds / 60, seconds % 60)
+}
+
+fn describe(stage: &Stage, speed: f64) -> (String, u8, bool) {
     match stage {
-        Stage::Downloading(progress) => (
-            format!(
+        Stage::Downloading(progress) => {
+            let total = progress.total.map(mh_engine::human_size).unwrap_or_else(|| "?".to_string());
+            let mut line = format!(
                 "Downloading · {} of {}",
                 mh_engine::human_size(progress.downloaded),
-                progress
-                    .total
-                    .map(mh_engine::human_size)
-                    .unwrap_or_else(|| "?".to_string())
-            ),
-            progress.percent(),
-            true,
-        ),
+                total
+            );
+            if speed >= 1.0 {
+                line.push_str(&format!(" · {}/s", mh_engine::human_size(speed as u64)));
+                if let Some(total) = progress.total {
+                    if total > progress.downloaded {
+                        line.push_str(&format!(
+                            " · {} left",
+                            clock(((total - progress.downloaded) as f64 / speed).ceil() as u64)
+                        ));
+                    }
+                }
+            }
+            (line, progress.percent(), true)
+        }
         Stage::Checking => ("Checking the file".to_string(), 100, false),
         Stage::Unpacking => ("Unpacking".to_string(), 100, false),
         Stage::Swapping => ("Putting it in place".to_string(), 100, false),

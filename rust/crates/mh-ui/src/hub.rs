@@ -275,6 +275,16 @@ impl Hub {
         self.images.get(&format!("{app_id}:{kind}")).cloned()
     }
 
+    /// The size of the file this machine would actually download, in words a person reads.
+    /// Nothing when the catalog did not say, so the card can leave it out instead of guessing.
+    fn size_label(&self, app: &AppEntry) -> Option<String> {
+        self.platform
+            .and_then(|platform| app.download_for(platform))
+            .and_then(|download| download.size)
+            .or(app.size)
+            .map(human_size)
+    }
+
     fn installed_version(&self, app: &AppEntry) -> Option<&str> {
         self.installed.get(&app.id).map(String::as_str)
     }
@@ -699,6 +709,11 @@ impl Hub {
             (Some(installed), Action::Update) => format!("{installed} → {version}"),
             (Some(_), _) => format!("{version} · {}", self.strings.get("uptodate")),
             (None, _) => format!("{version} · {}", self.strings.get("not_installed")),
+        };
+        // How much is about to be downloaded, on the card, before anyone presses the button.
+        let line = match self.size_label(app) {
+            Some(size) => format!("{line} · {size}"),
+            None => line,
         };
 
         let mut holder = div()
@@ -1176,13 +1191,7 @@ impl Hub {
         };
         let version = app.version_for(self.platform).to_string();
         let installed = self.installed_version(app).unwrap_or("—").to_string();
-        let size = self
-            .platform
-            .and_then(|platform| app.download_for(platform))
-            .and_then(|download| download.size)
-            .or(app.size)
-            .map(human_size)
-            .unwrap_or_else(|| "—".to_string());
+        let size = self.size_label(app).unwrap_or_else(|| "—".to_string());
         let category = {
             let name = app.category(self.lang).to_string();
             if name.is_empty() { "—".to_string() } else { name }
