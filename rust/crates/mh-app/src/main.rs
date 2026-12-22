@@ -79,9 +79,15 @@ fn parse_options() -> Options {
 }
 
 fn main() {
+    // Before anything can fail: one line to the system's temporary folder, which needs no
+    // permission and no existing folder. If the Hub never reaches its own log, this is where the
+    // start is still written down.
+    logging::trace_to_tmp("1 start");
     let data = paths::data_dir();
     let logs = paths::log_dir();
+    logging::trace_to_tmp(&format!("2 data {} logs {}", data.display(), logs.display()));
     let _ = logging::init(&logs);
+    logging::trace_to_tmp("3 log opened");
     crash::install(logs.clone());
     let unfinished = crash::note_start(&logs);
     // A panic has to leave a line behind: a window that stops drawing and says nothing is the
@@ -110,6 +116,7 @@ fn main() {
         logs.display()
     ));
 
+    logging::trace_to_tmp("4 settings next");
     let options = parse_options();
     let mut settings = settings::Settings::load(&paths::settings_file());
     if let Some(lang) = options.lang {
@@ -240,6 +247,7 @@ fn main() {
         // Windows will not show a notification from a program it cannot name, and the Mac wants
         // the same identity the bundle carries.
         cx.set_app_identity("com.magdy.matbohub", mh_core::APP_NAME);
+        logging::trace_to_tmp("5 fonts next");
         match mh_ui::fonts::register(cx) {
             Ok(()) => logging::info("fonts: Inter and IBM Plex Sans Arabic are loaded"),
             Err(error) => logging::warn(format!("fonts: {error}; the system fonts will be used")),
@@ -789,6 +797,7 @@ fn main() {
         // scroll position can be read on the way out.
         let handle = hub.clone();
         let handle_for_quit = hub.clone();
+        logging::trace_to_tmp("6 window next");
         let appearance_hub = hub.clone();
         cx.open_window(window_options, move |window, cx| {
             // The system's light or dark setting, unless the person has picked a palette of their
@@ -807,6 +816,7 @@ fn main() {
             hub
         })
             .detach_and_log_err(cx);
+        logging::trace_to_tmp("7 window opened");
         if let Some(page) = open_page {
             logging::info(format!("window: opening on the {page} page"));
             handle.update(cx, |hub, cx| {

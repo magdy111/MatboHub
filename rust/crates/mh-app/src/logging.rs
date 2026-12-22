@@ -46,6 +46,16 @@ pub fn init(folder: &Path) -> std::io::Result<PathBuf> {
     Ok(path)
 }
 
+/// A second copy in the system's temporary folder, so a start that never reaches the Hub's own
+/// folder still leaves a trace somewhere a person can find without knowing where we keep things.
+pub fn trace_to_tmp(line: &str) {
+    use std::io::Write as _;
+    let path = std::env::temp_dir().join("matbohub-startup.log");
+    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(path) {
+        let _ = writeln!(file, "{} {line}", stamp());
+    }
+}
+
 /// Writes one line, and makes sure it reached the disk before returning.
 pub fn write(level: Level, message: &str) {
     let line = format!("{} [{}] {}\n", stamp(), level.word(), message);
