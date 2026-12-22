@@ -4,6 +4,9 @@
 //! the marker says "starting", and only then does anything else happen. If the window never
 //! appears, the log says how far this run got.
 
+// A window, not a terminal: without this Windows opens a console behind the Hub.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod catalog_sync;
 mod crash;
 mod logging;
@@ -128,10 +131,41 @@ fn main() {
             hub.with_handler(handler)
         });
 
-        let bounds = Bounds::new(
-            point(px(window_state.x), px(window_state.y)),
-            size(px(window_state.width), px(window_state.height)),
-        );
+        // A remembered window is a guess until it is checked against the screens that are here
+        // now: a laptop that was on a 4K monitor yesterday has a smaller screen today, and a
+        // window that opens half off it is one the person has to fix by hand.
+        let displays: Vec<mh_platform::DisplayInfo> = cx
+            .displays()
+            .iter()
+            .map(|display| {
+                let full = display.bounds();
+                let visible = display.visible_bounds();
+                mh_platform::DisplayInfo {
+                    id: 0,
+                    bounds: mh_platform::Rect::new(
+                        f32::from(full.origin.x),
+                        f32::from(full.origin.y),
+                        f32::from(full.size.width),
+                        f32::from(full.size.height),
+                    ),
+                    visible: mh_platform::Rect::new(
+                        f32::from(visible.origin.x),
+                        f32::from(visible.origin.y),
+                        f32::from(visible.size.width),
+                        f32::from(visible.size.height),
+                    ),
+                    scale: 1.0,
+                }
+            })
+            .collect();
+        let fitted = window_state.resolved(&displays);
+        logging::info(format!(
+            "window: opening at {}x{} with {} screen(s)",
+            fitted.w,
+            fitted.h,
+            displays.len()
+        ));
+        let bounds = Bounds::new(point(px(fitted.x), px(fitted.y)), size(px(fitted.w), px(fitted.h)));
         let window_options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
             titlebar: Some(TitlebarOptions {
