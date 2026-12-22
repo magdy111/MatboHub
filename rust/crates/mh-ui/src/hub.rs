@@ -2567,6 +2567,22 @@ impl Hub {
             );
         }
 
+        // A build writes its lines from another thread, and a window only redraws when something
+        // moves. So while one is running, one nearly invisible line keeps a frame coming: that is
+        // what makes the log live rather than a log that appears when the mouse moves.
+        if live_now.as_ref().map(|live| live.is_running()).unwrap_or(false) {
+            blocks.push(
+                div()
+                    .h(px(1.0))
+                    .with_animation(
+                        ElementId::Name("builder-tick".into()),
+                        Animation::new(Duration::from_millis(500)).repeat(),
+                        |element, t| element.opacity(0.02 + 0.03 * t),
+                    )
+                    .into_any_element(),
+            );
+        }
+
         // The projects, each with the button that builds it.
         if projects.is_empty() {
             blocks.push(
