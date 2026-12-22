@@ -108,6 +108,10 @@ pub type InstallSource = Arc<dyn Fn(&str) -> Option<InstallView> + Send + Sync>;
 pub type InstalledSource = Arc<dyn Fn() -> BTreeMap<String, String> + Send + Sync>;
 /// Where the window asks where the last report was written, so it can show the path.
 pub type ReportSource = Arc<dyn Fn() -> Option<String> + Send + Sync>;
+/// Where the window asks the Builder what it has: the projects, and the build running now.
+pub type BuilderSource = Arc<
+    dyn Fn() -> (Vec<mh_core::builder::Project>, Option<mh_core::builder::Live>) + Send + Sync,
+>;
 /// Where the window asks whether a fresher catalog has arrived while it was open.
 pub type CatalogSource = Arc<dyn Fn() -> Option<Catalog> + Send + Sync>;
 /// Where the window asks what the person should be told when it is not in front of them.
@@ -158,6 +162,8 @@ pub struct Hub {
     builder_projects: Vec<mh_core::builder::Project>,
     /// The build running right now, if one is. The page draws its strip and its log from this.
     builder_live: Option<mh_core::builder::Live>,
+    /// Where the page asks the Builder what it has, when the app has wired one up.
+    builder_source: Option<BuilderSource>,
     /// Pictures, decoded once and kept, keyed `"<app id>:card"`, `":hero"`, `":icon"`.
     images: HashMap<String, Arc<Image>>,
     /// True until the catalog has been read: the page draws skeletons at the real card size.
@@ -192,6 +198,7 @@ impl Hub {
             hero: 0,
             builder_projects: Vec::new(),
             builder_live: None,
+            builder_source: None,
             installs: None,
             installed_source: None,
             scroll: gpui::ScrollHandle::new(),
@@ -322,6 +329,12 @@ impl Hub {
     }
 
     /// Hands the view somewhere to ask where the last report went.
+    /// The Builder's state, asked once per frame while its page is open.
+    pub fn with_builder_source(mut self, source: BuilderSource) -> Hub {
+        self.builder_source = Some(source);
+        self
+    }
+
     pub fn with_report_source(mut self, source: ReportSource) -> Hub {
         self.report_source = Some(source);
         self
@@ -2444,6 +2457,12 @@ impl Hub {
         metrics: &Metrics,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        // What the Builder has, asked now rather than remembered: a build that is running writes
+        // its lines from another thread, and the page must show them as they arrive.
+        let (projects, live_now) = match &self.builder_source {
+            Some(source) => source(),
+            None => (self.builder_projects.clone(), self.builder_live.clone()),
+        };
         let mut blocks: Vec<AnyElement> = vec![
             div()
                 .flex()
@@ -2485,7 +2504,7 @@ impl Hub {
         ];
 
         // The build that is running: its strip of five steps, and its log.
-        if let Some(live) = &self.builder_live {
+        if let Some(live) = &live_now {
             let mut strip = div().flex().items_center().gap(px(6.0)).mt(px(14.0));
             for step in mh_core::builder::Step::ALL {
                 let state = live.step(step);
@@ -2549,7 +2568,7 @@ impl Hub {
         }
 
         // The projects, each with the button that builds it.
-        if self.builder_projects.is_empty() {
+        if projects.is_empty() {
             blocks.push(
                 div()
                     .mt(px(24.0))
@@ -2579,7 +2598,7 @@ impl Hub {
             );
         } else {
             let mut list = div().mt(px(18.0)).flex().flex_col().gap(px(8.0));
-            for project in &self.builder_projects {
+            for project in &projects {
                 let id = project.id.clone();
                 let status = match project.status {
                     mh_core::builder::Status::Never => self.strings.get("builder_status_never").to_string(),

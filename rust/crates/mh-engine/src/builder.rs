@@ -182,6 +182,91 @@ pub fn build(
     (built, live)
 }
 
+/// The projects under a root folder: every folder that carries a `hubbuild.json`.
+///
+/// A folder without one is skipped rather than shown as broken, because the root is a folder the
+/// person pointed at and it will hold other things too. A manifest that does not parse is kept,
+/// with the reason on the row, so a project with a typo can be seen and fixed instead of vanishing.
+pub fn projects_from(root: &Path) -> Vec<mh_core::builder::Project> {
+    let mut found = Vec::new();
+    let entries = match std::fs::read_dir(root) {
+        Ok(entries) => entries,
+        Err(_) => return found,
+    };
+    let mut folders: Vec<PathBuf> = entries
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| path.is_dir())
+        .collect();
+    folders.sort();
+    for folder in folders {
+        let manifest_path = folder.join("hubbuild.json");
+        if !manifest_path.is_file() {
+            continue;
+        }
+        let text = match std::fs::read_to_string(&manifest_path) {
+            Ok(text) => text,
+            Err(error) => {
+                found.push(mh_core::builder::Project {
+                    id: folder
+                        .file_name()
+                        .map(|name| name.to_string_lossy().to_string())
+                        .unwrap_or_default(),
+                    name: folder
+                        .file_name()
+                        .map(|name| name.to_string_lossy().to_string())
+                        .unwrap_or_default(),
+                    folder: folder.clone(),
+                    status: mh_core::builder::Status::Failed,
+                    message: Some(format!("hubbuild.json could not be read: {error}")),
+                    ..mh_core::builder::Project::default()
+                });
+                continue;
+            }
+        };
+        match Manifest::parse(&text) {
+            Ok(manifest) => {
+                let record = work_dir(&folder).join("built.json");
+                let built = std::fs::read_to_string(&record).ok();
+                let built_at = built
+                    .as_deref()
+                    .and_then(|text| serde_json::from_str::<serde_json::Value>(text).ok())
+                    .and_then(|value| value.get("builtAt").and_then(|v| v.as_i64()));
+                found.push(mh_core::builder::Project {
+                    id: manifest.id.clone(),
+                    name: manifest.name.clone(),
+                    version: None,
+                    folder: folder.clone(),
+                    status: if built_at.is_some() {
+                        mh_core::builder::Status::Built
+                    } else {
+                        mh_core::builder::Status::Never
+                    },
+                    built_at,
+                    duration_secs: None,
+                    message: None,
+                    log_path: Some(work_dir(&folder).join("build.log")),
+                });
+            }
+            Err(fault) => {
+                let name = folder
+                    .file_name()
+                    .map(|name| name.to_string_lossy().to_string())
+                    .unwrap_or_default();
+                found.push(mh_core::builder::Project {
+                    id: name.clone(),
+                    name,
+                    folder: folder.clone(),
+                    status: mh_core::builder::Status::Failed,
+                    message: Some(fault),
+                    ..mh_core::builder::Project::default()
+                });
+            }
+        }
+    }
+    found
+}
+
 fn open_log(path: &Path) -> Option<std::fs::File> {
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
@@ -388,6 +473,31 @@ mod tests {
         assert!(!built.ok);
         assert_eq!(live.step(Step::Resolve), mh_core::builder::StepState::Failed);
         assert_eq!(live.step(Step::Build), mh_core::builder::StepState::Waiting);
+    }
+
+    #[test]
+    fn the_root_shows_the_projects_that_carry_a_manifest() {
+        let root = scratch("root");
+        let good = root.join("good");
+        std::fs::create_dir_all(&good).unwrap();
+        std::fs::write(
+            good.join("hubbuild.json"),
+            r#"{"id":"good","name":"Good","build":"sh -c true","output":"out","exe":"Good.exe"}"#,
+        )
+        .unwrap();
+        let bare = root.join("bare");
+        std::fs::create_dir_all(&bare).unwrap();
+        let broken = root.join("broken");
+        std::fs::create_dir_all(&broken).unwrap();
+        std::fs::write(broken.join("hubbuild.json"), "{}").unwrap();
+
+        let projects = projects_from(&root);
+        assert_eq!(projects.len(), 2, "a folder without a manifest must not be listed");
+        let good = projects.iter().find(|p| p.name == "Good").expect("the good project");
+        assert_eq!(good.status, mh_core::builder::Status::Never);
+        let broken = projects.iter().find(|p| p.name == "broken").expect("the broken project");
+        assert_eq!(broken.status, mh_core::builder::Status::Failed);
+        assert!(broken.message.is_some());
     }
 
     #[test]
