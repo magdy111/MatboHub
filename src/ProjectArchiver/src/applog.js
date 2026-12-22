@@ -15,7 +15,7 @@ const rd = (file, d) => { try { return JSON.parse(fs.readFileSync(file, 'utf8'))
 const wr = (file, o) => { try { fs.mkdirSync(dataDir(), { recursive: true }); fs.writeFileSync(file, JSON.stringify(o, null, 1)); } catch {} };
 let version = '0';
 function init(v) { version = v; }
-function settings() { return Object.assign({ log: true, autoReport: true }, rd(f('settings.json'), {})); }
+function settings() { return Object.assign({ log: true, autoReport: true, notifyDone: true }, rd(f('settings.json'), {})); }
 function setSettings(p) { const s = Object.assign(settings(), p); wr(f('settings.json'), s); return s; }
 
 // Anything that looks like a path is cut down to its extension; the user's folder and machine name never leave.

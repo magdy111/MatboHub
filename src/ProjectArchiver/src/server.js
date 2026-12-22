@@ -1,6 +1,9 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const E = require('./engine'), Log = require('./applog');
+const { words, fill } = require('./dialogtext');
+// The only address the About page may open, checked here so the page cannot ask for another.
+const LINKS = new Set(['https://github.com/magdy111/MatboHub']);
 function start(opts = {}) {
   Log.init(opts.version || require('../package.json').version); Log.info('app started'); Log.flush();
   const pick = opts.pick || (async () => null);
@@ -8,9 +11,27 @@ function start(opts = {}) {
   const emit = ev => { events.push(ev); if (events.length > 200) events.shift(); for (const c of clients) c.write('data: ' + JSON.stringify(ev) + '\n\n'); };
   const body = req => new Promise(r => { let b = ''; req.on('data', d => b += d); req.on('end', () => r(b ? JSON.parse(b) : {})); });
   const send = (res, code, o) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(o)); };
+  // The result of the last restore, and nothing else, is what the page may open or reveal.
+  let lastRestore = null;
+  const notifyWanted = () => !!opts.notify && Log.settings().notifyDone !== false;
+  const notifyDone = (op, r) => {
+    try {
+      if (!notifyWanted() || !r) return;
+      const w = words(Log.settings());
+      if (op === 'archive' && r.zip) opts.notify({ title: w.archDone, body: fill(w.archBody, { name: path.basename(r.zip), n: r.files }) });
+      else if (op === 'restore' && r.status === 'done') opts.notify({ title: w.restDone, body: fill(w.restBody, { n: r.written, folder: path.basename(path.dirname(r.project || r.mediaFolder || '')) }) });
+    } catch (e) { Log.warn('notification failed: ' + e.message); }
+  };
+  const notifyFailed = (op, e) => {
+    try {
+      if (!notifyWanted()) return;
+      const w = words(Log.settings());
+      opts.notify({ title: w.stopped, body: fill(w.failBody, { m: Log.clean((e && e.message) || '') }) });
+    } catch (err) { Log.warn('notification failed: ' + err.message); }
+  };
   const run = (op, fn) => { if (job) { Log.warn(`${op} refused: ${jobOp} is already running`); return false; } jobOp = op; const ctx = { op, stage: 'start' }; Log.info(`${op} started`);
-    job = fn(ctx).then(r => { const conflict = r && r.status === 'conflicts'; Log.info(`${op} finished${conflict ? ' (waiting for conflict answer)' : ''}, stage ${ctx.stage}`); if (!conflict) Log.report(ctx); emit({ phase: 'done', result: r }); },
-      e => { Log.error(`${op} failed at ${ctx.stage}: ${e.code || ''} ${e.message}`); if (!['NO_SPACE'].includes(e.code)) Log.report(ctx, e); emit({ phase: 'error', code: e.code || 'ERR', message: Log.clean(e.message), need: e.need, entry: e.entry }); }).finally(() => { job = null; jobOp = ''; }); return true; };
+    job = fn(ctx).then(r => { const conflict = r && r.status === 'conflicts'; Log.info(`${op} finished${conflict ? ' (waiting for conflict answer)' : ''}, stage ${ctx.stage}`); if (!conflict) { Log.report(ctx); if (op === 'restore' && r && r.status === 'done') lastRestore = r; notifyDone(op, r); } emit({ phase: 'done', result: r }); },
+      e => { Log.error(`${op} failed at ${ctx.stage}: ${e.code || ''} ${e.message}`); if (!['NO_SPACE'].includes(e.code)) Log.report(ctx, e); notifyFailed(op, e); emit({ phase: 'error', code: e.code || 'ERR', message: Log.clean(e.message), need: e.need, entry: e.entry }); }).finally(() => { job = null; jobOp = ''; }); return true; };
   const remember = (zip, dir) => { try { const s = Log.settings(); const rec = [zip, ...(s.recentArchives || []).filter(x => x !== zip)].slice(0, 20); Log.setSettings({ recentArchives: rec, lastArchiveDir: dir || path.dirname(zip) }); } catch (e) { Log.warn('could not save archive list: ' + e.message); } };
   const REASONS = new Set(['restore press: no archive chosen', 'restore press: no destination chosen', 'restore press: neither archive nor destination chosen', 'restore press: refused, another operation is running', 'restore press: refused by the app']);
   const listArchives = async () => { const s = Log.settings(); const files = new Set((s.recentArchives || []).filter(x => typeof x === 'string')); const dirs = new Set([s.lastArchiveDir, ...[...files].map(x => path.dirname(x))].filter(Boolean)); for (const d of dirs) { try { for (const n of fs.readdirSync(d)) if (/\.pa\.zip$/i.test(n)) files.add(path.join(d, n)); } catch {} } const out = []; for (const p of files) { let st; try { st = fs.statSync(p); } catch { continue; } if (!st.isFile()) continue; const row = { path: p, name: path.basename(p), size: st.size, mtime: st.mtimeMs }; try { const { z, man } = await E.__readManifest(p); z.close(); row.project = man.project; row.files = man.media.length; row.bytes = man.media.reduce((a, m) => a + m.size, 0); } catch (e) { row.unreadable = true; } out.push(row); } out.sort((a, b) => b.mtime - a.mtime); return out.slice(0, 30); };
@@ -53,7 +74,28 @@ function start(opts = {}) {
       if (u === '/api/restore') { const b = await body(req); events = []; const busy = jobOp; const started = run('restore', ctx => E.restore(b.zip, b.dest, { onConflict: b.onConflict || 'ask', progress: emit, trace: ctx })); if (started && b.zip) remember(b.zip, path.dirname(b.zip)); return send(res, 200, { started, busy: started ? '' : busy }); }
       if (u === '/api/archives') return send(res, 200, { archives: await listArchives(), busy: jobOp });
       if (u === '/api/log') { const b = await body(req); if (REASONS.has(b.msg)) Log.warn(b.msg); return send(res, 200, { ok: true }); }
-      if (u === '/api/settings') { const b = await body(req); return send(res, 200, Object.assign(b.set ? Log.setSettings(b.set) : Log.settings(), { logFile: require('path').join(Log.dataDir(), 'logs', 'archiver.log') })); }
+      if (u === '/api/settings') { const b = await body(req); return send(res, 200, Object.assign(b.set ? Log.setSettings(b.set) : Log.settings(), { logFile: require('path').join(Log.dataDir(), 'logs', 'archiver.log'), version: require('../package.json').version })); }
+      // Open the project the last restore wrote, in whichever program owns its format, or show it in Explorer.
+      if (u === '/api/open-project') {
+        if (!lastRestore || !lastRestore.project) return send(res, 400, { error: 'NO_PROJECT' });
+        const target = lastRestore.project;
+        if (!fs.existsSync(target)) return send(res, 400, { error: 'GONE' });
+        const r = await opts.openPath(target);
+        Log.info('open project: ' + (r && r.ok ? 'opened' : 'failed ' + ((r && r.error) || '')));
+        return send(res, 200, { ok: !!(r && r.ok), error: (r && r.error) || '', app: lastRestore.app || '' });
+      }
+      if (u === '/api/show-item') {
+        if (!lastRestore || !lastRestore.project) return send(res, 400, { error: 'NO_PROJECT' });
+        await opts.showItem(lastRestore.project);
+        Log.info('show item: asked for the restored project');
+        return send(res, 200, { ok: true });
+      }
+      if (u === '/api/open') {
+        const b = await body(req); const url = String(b.url || '');
+        if (!LINKS.has(url)) { Log.warn('open refused: a link the app does not know'); return send(res, 400, { error: 'NOT_ALLOWED' }); }
+        const r = await opts.openExternal(url);
+        return send(res, 200, { ok: !!(r && r.ok) });
+      }
       if (u === '/api/inspect') { const b = await body(req); try { const { z, man } = await (async () => { const m = await require('./engine').__readManifest(b.zip); return m; })(); z.close(); return send(res, 200, { project: man.project, files: man.media.length, missing: man.missing.length, created: man.created, bytes: man.media.reduce((a, m) => a + m.size, 0) }); } catch (e) { return send(res, 400, { error: e.code || e.message }); } }
       res.writeHead(404); res.end();
     } catch (e) { send(res, 500, { error: e.message }); }

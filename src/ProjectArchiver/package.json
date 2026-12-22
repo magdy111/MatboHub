@@ -6,7 +6,7 @@
   "main": "main.js",
   "license": "MIT",
   "scripts": {
-    "test": "node test/serverguard.js && node test/run.js && node test/formats.js && node test/applog.js && node test/tokens.js && node test/docs.js"
+    "test": "node test/serverguard.js && node test/run.js && node test/formats.js && node test/applog.js && node test/tokens.js && node test/docs.js && node test/i18n.js && node test/native.js"
   },
   "dependencies": {
     "yauzl": "^3.0.0",
