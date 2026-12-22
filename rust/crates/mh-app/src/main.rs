@@ -161,6 +161,9 @@ fn main() {
     let logs_for_ui = logs.clone();
 
     gpui_platform::application().run(move |cx: &mut App| {
+        // Windows will not show a notification from a program it cannot name, and the Mac wants
+        // the same identity the bundle carries.
+        cx.set_app_identity("com.magdy.matbohub", mh_core::APP_NAME);
         match mh_ui::fonts::register(cx) {
             Ok(()) => logging::info("fonts: Inter and IBM Plex Sans Arabic are loaded"),
             Err(error) => logging::warn(format!("fonts: {error}; the system fonts will be used")),
@@ -262,6 +265,10 @@ fn main() {
         let ui_scale_for_view = ui_scale;
         let accent_for_view = accent;
         let installed_for_view = installed.clone();
+        let notice_source: mh_ui::NoticeSource = {
+            let table = installs_for_view.clone();
+            Arc::new(move || table.take_notices())
+        };
         let previous_source: InstalledSource = {
             let table = installs_for_view.clone();
             Arc::new(move || table.previous_versions())
@@ -281,6 +288,7 @@ fn main() {
             hub = hub.with_installs(install_source);
             hub = hub.with_installed_source(installed_source);
             hub = hub.with_previous_source(previous_source);
+            hub = hub.with_notice_source(notice_source);
             hub.set_language(lang);
             hub.set_palette(palette);
             hub.set_ui_scale(ui_scale_for_view);

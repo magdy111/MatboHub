@@ -100,6 +100,8 @@ pub type InstallSource = Arc<dyn Fn(&str) -> Option<InstallView> + Send + Sync>;
 /// Where the window asks which versions are on this machine now. An install that just finished
 /// changes the cards without the window having to be told.
 pub type InstalledSource = Arc<dyn Fn() -> BTreeMap<String, String> + Send + Sync>;
+/// Where the window asks what the person should be told when it is not in front of them.
+pub type NoticeSource = Arc<dyn Fn() -> Vec<mh_platform::notify::Notice> + Send + Sync>;
 
 /// The Hub's one window.
 pub struct Hub {
@@ -131,6 +133,7 @@ pub struct Hub {
     /// The version each installed app would return to, when it has an earlier one on disk.
     previous: BTreeMap<String, String>,
     previous_source: Option<InstalledSource>,
+    notice_source: Option<NoticeSource>,
     /// What was typed into the search box. Empty means no filter at all.
     query: String,
     /// The keyboard focus for that box.
@@ -162,6 +165,7 @@ impl Hub {
             motion: true,
             previous: BTreeMap::new(),
             previous_source: None,
+            notice_source: None,
             query: String::new(),
             search_focus: cx.focus_handle(),
             hero: 0,
@@ -290,6 +294,12 @@ impl Hub {
     /// Hands the view a way to ask what is installed now.
     pub fn with_installed_source(mut self, source: InstalledSource) -> Hub {
         self.installed_source = Some(source);
+        self
+    }
+
+    /// Hands the view somewhere to collect what should be said out loud.
+    pub fn with_notice_source(mut self, source: NoticeSource) -> Hub {
+        self.notice_source = Some(source);
         self
     }
 
@@ -436,6 +446,16 @@ impl Render for Hub {
         }
         if let Some(source) = &self.previous_source {
             self.previous = source();
+        }
+        if let Some(source) = &self.notice_source {
+            for notice in source() {
+                cx.show_system_notification(gpui::SystemNotification {
+                    tag: notice.tag.clone().into(),
+                    title: notice.title.clone().into(),
+                    body: notice.body.clone().into(),
+                    actions: Vec::new(),
+                });
+            }
         }
         // Put the page back where it was, once, after the first layout.
         if !self.restored {

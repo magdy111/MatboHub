@@ -15,6 +15,7 @@ use mh_core::platform::Platform;
 use mh_engine::http::HttpFetcher;
 use mh_engine::installer::{self, InstallPlan, Locations, Stage};
 use mh_engine::state::{InstalledApp, Registry};
+use mh_platform::notify::Notice;
 use mh_ui::InstallView;
 
 /// Where the Hub's releases live: the same repository the WebView build reads.
@@ -28,6 +29,9 @@ struct Entry {
 
 struct Inner {
     entries: Mutex<BTreeMap<String, Entry>>,
+    /// What the person should be told when the window is not in front of them. The window drains
+    /// this and posts each one once.
+    notices: Mutex<Vec<Notice>>,
     locations: Locations,
     registry_path: PathBuf,
     registry: Mutex<Registry>,
@@ -45,6 +49,7 @@ impl Installs {
         Installs {
             inner: Arc::new(Inner {
                 entries: Mutex::new(BTreeMap::new()),
+                notices: Mutex::new(Vec::new()),
                 locations,
                 registry_path,
                 registry: Mutex::new(registry),
@@ -75,6 +80,15 @@ impl Installs {
                 .map(|(id, app)| (id.clone(), app.version.clone()))
                 .collect(),
             Err(_) => BTreeMap::new(),
+        }
+    }
+
+    /// Takes the notices that have not been shown yet. Taking them is what stops one being
+    /// posted twice.
+    pub fn take_notices(&self) -> Vec<Notice> {
+        match self.inner.notices.lock() {
+            Ok(mut waiting) => std::mem::take(&mut *waiting),
+            Err(_) => Vec::new(),
         }
     }
 
@@ -194,6 +208,7 @@ impl Installs {
             plan.app_id, plan.version, plan.url
         ));
 
+        let shown_name = app.title().to_string();
         let inner = Arc::clone(&self.inner);
         std::thread::spawn(move || {
             let fetcher = HttpFetcher::new();
@@ -231,6 +246,9 @@ impl Installs {
                         plan.app_id,
                         installed.target.display()
                     ));
+                    if let Ok(mut waiting) = inner.notices.lock() {
+                        waiting.push(Notice::installed(&shown_name, &plan.version));
+                    }
                     if let Ok(mut registry) = inner.registry.lock() {
                         registry.record(InstalledApp {
                             id: plan.app_id.clone(),
@@ -248,6 +266,11 @@ impl Installs {
                 }
                 Err(error) => {
                     crate::logging::error(format!("install: {} failed: {error}", plan.app_id));
+                    if !matches!(error, mh_engine::EngineError::Cancelled) {
+                        if let Ok(mut waiting) = inner.notices.lock() {
+                            waiting.push(Notice::failed(&shown_name, &error.to_string()));
+                        }
+                    }
                 }
             }
 
