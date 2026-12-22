@@ -10,6 +10,7 @@
 mod catalog_sync;
 mod crash;
 mod installs;
+mod tray;
 mod logging;
 mod settings;
 
@@ -296,6 +297,29 @@ fn main() {
             })
             .detach();
         }
+        // The tray is created here, on the main thread, because that is where both systems
+        // require it. Failing to create one is logged and otherwise ignored.
+        match mh_ui::assets::icon("matbo-hub") {
+            Some(png) => match tray::start(png, &paths::data_dir()) {
+                Ok(()) => {
+                    let waiting = catalog
+                        .apps
+                        .iter()
+                        .filter(|app| {
+                            installed
+                                .get(&app.id)
+                                .map(|version| app.has_update(version, platform_for_handler))
+                                .unwrap_or(false)
+                        })
+                        .count();
+                    tray::set_updates(waiting);
+                    logging::info(format!("tray: icon is up, {waiting} updates waiting"));
+                }
+                Err(error) => logging::warn(format!("tray: no icon on this machine ({error})")),
+            },
+            None => logging::warn("tray: the icon is missing from the build"),
+        }
+
         cx.activate(true);
         crash::note_running(&logs_for_ui);
         logging::info("window: open");

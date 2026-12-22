@@ -19,3 +19,6 @@ mh-platform = { path = "../mh-platform" }
 mh-ui = { path = "../mh-ui" }
 serde.workspace = true
 serde_json.workspace = true
+# The icon beside the clock. MIT or Apache-2.0, and the one crate that gives Windows and macOS
+# the same tray without pulling in a desktop toolkit.
+tray-icon = "0.28"
