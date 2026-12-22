@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var bridge: Bridge!
     private var statusItem: StatusItem!
     private var motion: MotionGate!
+    private var screenObserver: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenu()
@@ -22,6 +23,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         bridge = Bridge(engine: engine)
         host = WebHost(bridge: bridge, engine: engine)
         window.contentView = host.view
+        host.view.hubWindow = window
+        // A monitor plugged in or a resolution changed can leave a window where it cannot be
+        // reached, so it is pulled back onto a screen instead of staying out there.
+        screenObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil, queue: .main) { [weak self] _ in
+                self?.window?.pullBackOntoScreen()
+            }
         bridge.web = host.web
         engine.onStateChanged = { [weak self] state in
             self?.bridge.emit("state.changed", state)

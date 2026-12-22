@@ -52,8 +52,8 @@ final class WebHost: NSObject {
         super.init()
     }
 
-    lazy var view: NSView = {
-        let container = NSView()
+    lazy var view: HubContentView = {
+        let container = HubContentView()
         container.addSubview(web)
         NSLayoutConstraint.activate([
             web.leadingAnchor.constraint(equalTo: container.leadingAnchor),
