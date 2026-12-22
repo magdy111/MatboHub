@@ -164,16 +164,16 @@ fn main() {
                         }
                     }
                     HubEvent::OpenApp(id) => {
-                        if let Ok(mut settings) = shared_settings.lock() {
+                        if let Ok(mut settings) = shared.lock() {
                             settings.last_app = Some(id.clone());
                             let _ = settings.save(&settings_path);
                         }
                     }
                     HubEvent::Back => {
-                        if let Ok(mut settings) = shared_settings.lock() {
+                        if let Ok(mut settings) = shared.lock() {
                             settings.last_app = None;
                             settings.scroll = 0.0;
-                            let _ = settings.save(&settings_path);
+                            let _ = settings.save(&path);
                         }
                     }
                     HubEvent::CancelInstall(id) => {
@@ -300,7 +300,7 @@ fn main() {
         // The tray is created here, on the main thread, because that is where both systems
         // require it. Failing to create one is logged and otherwise ignored.
         match mh_ui::assets::icon("matbo-hub") {
-            Some(png) => match tray::start(png, &paths::data_dir()) {
+            Some(png) => match tray::start(png) {
                 Ok(()) => {
                     let waiting = catalog
                         .apps
