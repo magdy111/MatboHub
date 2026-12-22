@@ -1380,7 +1380,12 @@ impl Hub {
                         .text_size(px(12.0))
                         .font_family(family)
                         .text_color(to_gpui(tokens.text3))
-                        .child(format!("{} {words} · {} {}", apps.len(), updates.len(), self.strings.get("sec_updates").to_string())),
+                        .child(format!(
+                            "{} {words} · {} {}",
+                            apps.len(),
+                            updates.len(),
+                            self.strings.get("with_updates")
+                        )),
                 )
                 .into_any_element(),
         ];
