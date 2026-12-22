@@ -1039,6 +1039,10 @@ impl Hub {
             .or(app.size)
             .map(human_size)
             .unwrap_or_else(|| "—".to_string());
+        let category = {
+            let name = app.category(self.lang).to_string();
+            if name.is_empty() { "—".to_string() } else { name }
+        };
         let published = app.published.chars().take(10).collect::<String>();
         let published = if published.is_empty() { "—".to_string() } else { published };
 
@@ -1137,7 +1141,7 @@ impl Hub {
                             .mt(px(5.0))
                             .text_size(px(12.0))
                             .text_color(to_gpui(tokens.text3))
-                            .child(format!("{} · {}", app.category(self.lang), version)),
+                            .child(format!("{} · {}", category, version)),
                     ),
             )
             .child(div().flex_1())
@@ -1237,6 +1241,7 @@ impl Hub {
             .flex_col()
             .flex_1()
             .min_w(px(0.0))
+            .overflow_hidden()
             .child(
                 div()
                     .mb(px(9.0))
@@ -1252,6 +1257,7 @@ impl Hub {
             app.platforms.join(", ")
         };
         let side = div()
+            .flex_none()
             .w(px(260.0))
             .rounded(px(14.0))
             .bg(to_gpui(tokens.card))
@@ -1268,12 +1274,13 @@ impl Hub {
             .child(
                 div()
                     .text_size(px(12.0))
-                    .child(format!("{}: {}", self.strings.get("category_label"), app.category(self.lang))),
+                    .child(format!("{}: {}", self.strings.get("category_label"), category)),
             )
             .child(div().text_size(px(12.0)).child(format!("platforms: {platforms}")))
             .child(div().text_size(px(12.0)).child(format!("id: {}", app.id)));
 
         let body = div()
+            .w_full()
             .flex()
             .gap(px(24.0))
             .child(notes_block)
