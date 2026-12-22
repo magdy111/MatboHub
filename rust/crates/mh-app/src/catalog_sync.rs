@@ -54,22 +54,37 @@ const AFTER_FAILURE: std::time::Duration =
 
 /// Asks the release server for a newer catalog, checks it, writes it to the cache, and hands it
 /// back so the window can show it without being restarted.
-pub fn fetch_once(folder: &Path) -> Option<Catalog> {
+/// What one check came back with. The difference matters: a machine with no network should try
+/// again in half a minute, and a catalog that arrived but cannot be used should not be asked for
+/// again and again all evening.
+pub enum Fetched {
+    Fresh(Catalog),
+    /// Nothing reached the server.
+    Unreachable,
+    /// Something arrived and could not be used: a signature that does not match, or a file that
+    /// is not a catalog.
+    Refused,
+}
+
+pub fn fetch_once(folder: &Path) -> Fetched {
     let fetcher = HttpFetcher::new();
     let catalog = match fetcher.get(mh_core::CATALOG_URL) {
         Ok(reply) => reply.bytes,
         Err(error) => {
             crate::warn!("catalog: could not be fetched ({error}); keeping what is on disk");
-            return None;
+            return Fetched::Unreachable;
         }
     };
 
     let signature_text = match fetcher.get(mh_core::CATALOG_SIGNATURE_URL) {
         Ok(reply) => String::from_utf8_lossy(&reply.bytes).to_string(),
         Err(error) => {
-            // No signature published yet is a normal state while the signing secret is not
-            // set up. A published signature that will not download is not.
-            crate::warn!("catalog: no signature could be fetched ({error})");
+            // No signature published yet is a normal state while the signing secret is not set
+            // up, and saying it every half minute would bury the rest of the log.
+            static SAID: std::sync::Once = std::sync::Once::new();
+            SAID.call_once(|| {
+                crate::warn!("catalog: no signature is published yet ({error}); the built-in copy is used");
+            });
             String::new()
         }
     };
@@ -80,8 +95,11 @@ pub fn fetch_once(folder: &Path) -> Option<Catalog> {
             crate::warn!("catalog: fetched, but this build cannot check a signature")
         }
         VerifyOutcome::Failed(why) => {
-            crate::error!("catalog: fetched but rejected, so it is not used ({why})");
-            return None;
+            static SAID: std::sync::Once = std::sync::Once::new();
+            SAID.call_once(|| {
+                crate::error!("catalog: fetched but rejected, so it is not used ({why})");
+            });
+            return Fetched::Refused;
         }
     }
 
@@ -89,46 +107,49 @@ pub fn fetch_once(folder: &Path) -> Option<Catalog> {
         Ok(parsed) => parsed,
         Err(error) => {
             crate::error!("catalog: fetched but it did not parse ({error})");
-            return None;
+            return Fetched::Refused;
         }
     };
 
     if let Err(error) = fs::create_dir_all(folder) {
         crate::error!("catalog: the cache folder could not be made ({error})");
-        return None;
+        return Fetched::Refused;
     }
     if let Err(error) = fs::write(folder.join("catalog.json"), &catalog) {
         crate::error!("catalog: the cache could not be written ({error})");
-        return None;
+        return Fetched::Refused;
     }
     let _ = fs::write(folder.join("catalog.json.sig"), signature_text);
     crate::info!("catalog: the cache now holds {} apps", parsed.apps.len());
-    Some(parsed)
+    Fetched::Fresh(parsed)
 }
 
 /// Keeps the catalog fresh while the Hub is open: once now, then every half hour, handing each
 /// accepted copy to whoever is holding it so a new app appears without a restart.
 pub fn refresh_in_background(folder: PathBuf, holder: std::sync::Arc<std::sync::Mutex<Catalog>>) {
     std::thread::spawn(move || loop {
-        let reached = match fetch_once(&folder) {
-            Some(fresh) => {
+        let soon = match fetch_once(&folder) {
+            Fetched::Fresh(fresh) => {
                 if let Ok(mut current) = holder.lock() {
                     *current = fresh;
                 }
-                true
+                false
             }
-            None => false,
+            // A check that could not reach the network is tried again in half a minute, which is
+            // how the Hub notices the connection coming back without asking the system about it.
+            Fetched::Unreachable => true,
+            // A catalog that arrived and was refused is not going to change because we asked
+            // again in thirty seconds; it waits for the normal turn.
+            Fetched::Refused => false,
         };
-        // A check that could not reach the network is tried again in half a minute, which is how
-        // the Hub notices the connection coming back without asking the system about it.
-        std::thread::sleep(if reached { EVERY } else { AFTER_FAILURE });
+        std::thread::sleep(if soon { AFTER_FAILURE } else { EVERY });
     });
 }
 
 /// One check, asked for by the person pressing "Check again".
 pub fn check_now(folder: PathBuf, holder: std::sync::Arc<std::sync::Mutex<Catalog>>) {
     std::thread::spawn(move || {
-        if let Some(fresh) = fetch_once(&folder) {
+        if let Fetched::Fresh(fresh) = fetch_once(&folder) {
             if let Ok(mut current) = holder.lock() {
                 *current = fresh;
             }
