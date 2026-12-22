@@ -36,6 +36,8 @@ struct Options {
     smoke_ms: Option<u64>,
     /// Open straight onto one app's page, so a CI job can photograph it.
     open_app: Option<String>,
+    /// Open straight onto one of the other pages (settings, themes), for the same reason.
+    open_page: Option<String>,
 }
 
 fn parse_options() -> Options {
@@ -47,6 +49,7 @@ fn parse_options() -> Options {
             "--palette" => options.palette = args.next(),
             "--smoke" => options.smoke_ms = args.next().and_then(|value| value.parse().ok()),
             "--open-app" => options.open_app = args.next(),
+            "--open-page" => options.open_page = args.next(),
             other => logging::warn(format!("ignoring an argument it does not know: {other}")),
         }
     }
@@ -132,6 +135,7 @@ fn main() {
     let platform_for_handler = mh_core::platform::Platform::current();
     let smoke_ms = options.smoke_ms;
     let open_app = options.open_app.clone();
+    let open_page = options.open_page.clone();
     let data_for_thread = data.clone();
     let logs_for_ui = logs.clone();
 
@@ -293,6 +297,13 @@ fn main() {
         let handle_for_quit = hub.clone();
         cx.open_window(window_options, move |_window, _cx| hub)
             .detach_and_log_err(cx);
+        if let Some(page) = open_page {
+            logging::info(format!("window: opening on the {page} page"));
+            handle.update(cx, |hub, cx| {
+                hub.show_page(&page);
+                cx.notify();
+            });
+        }
         if let Some(app_id) = open_app {
             logging::info(format!("window: opening on the {app_id} page"));
             handle.update(cx, |hub, cx| {

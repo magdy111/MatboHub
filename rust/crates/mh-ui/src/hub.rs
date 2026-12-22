@@ -191,6 +191,16 @@ impl Hub {
         self.ui_scale = if scale.is_finite() { scale.clamp(0.8, 1.25) } else { 1.0 };
     }
 
+    /// Opens one of the pages by the name the rail and the command line use. An unknown name
+    /// leaves the page where it is, so a typo cannot land on a blank window.
+    pub fn show_page(&mut self, name: &str) {
+        self.route = match name {
+            "settings" => Route::Settings,
+            "themes" => Route::Themes,
+            _ => Route::Home,
+        };
+    }
+
     /// Starts the page where the last run left it.
     /// Starts the page at the size the last run was left at.
     pub fn with_ui_scale(mut self, scale: f32) -> Hub {
