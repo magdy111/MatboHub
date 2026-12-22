@@ -19,7 +19,7 @@ use mh_platform::notify::Notice;
 use mh_ui::InstallView;
 
 /// Where the Hub's releases live: the same repository the WebView build reads.
-const REPO: &str = "magdy111/MatboHub";
+pub(crate) const REPO: &str = "magdy111/MatboHub";
 
 struct Entry {
     view: InstallView,

@@ -387,7 +387,10 @@ fn main() {
                 }
                 if let HubEvent::UpdateHub = &event {
                     let catalog = catalog_for_handler.clone();
-                    let platform = platform_for_handler;
+                    let Some(platform) = platform_for_handler else {
+                        logging::warn("update: this build does not know which machine it is for");
+                        return;
+                    };
                     std::thread::spawn(move || {
                         let entry = catalog
                             .hub_update(platform, mh_core::APP_VERSION)
@@ -405,9 +408,19 @@ fn main() {
                         let cancel = std::sync::atomic::AtomicBool::new(false);
                         let fetcher = mh_engine::http::HttpFetcher::new();
                         logging::info(format!("update: downloading the Hub {}", entry.version));
+                        let tag = if download.tag.is_empty() {
+                            entry.tag.clone()
+                        } else {
+                            download.tag.clone()
+                        };
+                        let url = format!(
+                            "https://github.com/{}/releases/download/{tag}/{}",
+                            download.repo(crate::installs::REPO),
+                            download.asset
+                        );
                         if let Err(error) = mh_engine::download::download(
                             &fetcher,
-                            &download.url,
+                            &url,
                             &archive,
                             &download.sha256,
                             &cancel,
@@ -721,15 +734,19 @@ fn main() {
         // scroll position can be read on the way out.
         let handle = hub.clone();
         let handle_for_quit = hub.clone();
-        cx.open_window(window_options, move |window, _cx| {
+        let appearance_hub = hub.clone();
+        cx.open_window(window_options, move |window, cx| {
             // The system's light or dark setting, unless the person has picked a palette of their
             // own: a choice they made is not overridden on the next start.
             if follow_system {
                 let dark = window.appearance() == gpui::WindowAppearance::Dark;
-                hub.set_palette(if dark {
-                    mh_core::theme::Palette::Matbo
-                } else {
-                    mh_core::theme::Palette::Paper
+                appearance_hub.update(cx, |hub, cx| {
+                    hub.set_palette(if dark {
+                        mh_core::theme::Palette::Matbo
+                    } else {
+                        mh_core::theme::Palette::Paper
+                    });
+                    cx.notify();
                 });
             }
             hub
