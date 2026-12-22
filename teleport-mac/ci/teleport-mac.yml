@@ -1,0 +1,38 @@
+name: Teleport Mac
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Teleport/**'
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: swift --version
+
+      - name: Build universal app
+        working-directory: Teleport
+        env:
+          UNIVERSAL: '1'
+          VERSION: '0.1.0'
+        run: |
+          chmod +x build.sh scripts/screenshots.sh
+          ./build.sh
+
+      - name: Real screenshots
+        working-directory: Teleport
+        run: ./scripts/screenshots.sh || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Teleport-mac
+          path: |
+            Teleport/dist/Teleport-*.zip
+            Teleport/dist/screens/*.png
+          if-no-files-found: warn
