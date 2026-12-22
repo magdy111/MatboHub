@@ -75,11 +75,46 @@ jobs:
         working-directory: rust
         run: cargo build --release -p mh-app --target ${{ matrix.target }}
 
+      # A Mac needs an app, not a loose binary: the bundle is what gives the Hub its name, its
+      # icon and the identity the tray and the notifications use. The same identifier the code
+      # sets, so the system sees one app rather than two.
+      - name: Wrap the build in a Mac app
+        if: matrix.os != 'windows-latest'
+        run: |
+          set -euo pipefail
+          APP="dist/MatboHub.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp "rust/target/${{ matrix.target }}/release/matbohub" "$APP/Contents/MacOS/MatboHub"
+          cat > "$APP/Contents/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>MatboHub</string>
+            <key>CFBundleDisplayName</key><string>MatboHub</string>
+            <key>CFBundleIdentifier</key><string>com.magdy.matbohub</string>
+            <key>CFBundleExecutable</key><string>MatboHub</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>0.3.0</string>
+            <key>CFBundleVersion</key><string>0.3.0</string>
+            <key>LSMinimumSystemVersion</key><string>11.0</string>
+            <key>NSHighResolutionCapable</key><true/>
+            <key>LSUIElement</key><false/>
+          </dict>
+          </plist>
+          PLIST
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict "$APP"
+          hdiutil create -volname MatboHub -srcfolder dist -ov -format UDZO "dist/MatboHub-rust-${GITHUB_SHA:0:7}-mac.dmg"
+          ls -la dist
+
       - name: Upload the build
         uses: actions/upload-artifact@v4
         with:
           name: matbohub-${{ matrix.name }}
-          path: rust/target/${{ matrix.target }}/release/${{ matrix.binary }}
+          path: |
+            rust/target/${{ matrix.target }}/release/${{ matrix.binary }}
+            dist/*.dmg
           if-no-files-found: error
 
       # The window has to be seen, not assumed. On Windows the runner has a desktop session, so the
