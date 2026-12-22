@@ -2707,6 +2707,33 @@ impl Hub {
                         )
                         .child(
                             div()
+                                .flex()
+                                .gap(px(6.0))
+                                .when_some(project.log_path.clone(), |row, path| {
+                                    let open = path.clone();
+                                    row.child(
+                                        div()
+                                            .id(ElementId::Name(
+                                                format!("open-log-{}", project.id).into(),
+                                            ))
+                                            .h(px(28.0))
+                                            .px(px(10.0))
+                                            .rounded(px(7.0))
+                                            .flex()
+                                            .items_center()
+                                            .bg(to_gpui(tokens.fill))
+                                            .text_color(to_gpui(tokens.text2))
+                                            .text_size(px(12.0))
+                                            .cursor_pointer()
+                                            .on_click(cx.listener(move |this, _event, _window, cx| {
+                                                this.emit(HubEvent::OpenPath(open.clone()));
+                                                cx.notify();
+                                            }))
+                                            .child(self.strings.get("builder_openlog").to_string()),
+                                    )
+                                })
+                                .child(
+                            div()
                                 .id(ElementId::Name(format!("build-{}", project.id).into()))
                                 .h(px(28.0))
                                 .px(px(12.0))
@@ -2723,6 +2750,7 @@ impl Hub {
                                     cx.notify();
                                 }))
                                 .child(self.strings.get("builder_build").to_string()),
+                                ),
                         ),
                 );
             }

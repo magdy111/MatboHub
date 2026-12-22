@@ -357,6 +357,26 @@ fn main() {
                         }
                     }
                 }
+                if let HubEvent::OpenPath(path) = &event {
+                    // The machine opens it: a log is a text file, and the person already has a
+                    // program they read text files with.
+                    let opened = if cfg!(windows) {
+                        std::process::Command::new("cmd")
+                            .arg("/C")
+                            .arg("start")
+                            .arg("")
+                            .arg(path)
+                            .spawn()
+                    } else {
+                        std::process::Command::new("open").arg(path).spawn()
+                    };
+                    match opened {
+                        Ok(_) => logging::info(format!("opened {}", path.display())),
+                        Err(error) => {
+                            logging::warn(format!("could not open {} ({error})", path.display()))
+                        }
+                    }
+                }
                 if let HubEvent::BuildProject(id) = &event {
                     let id = id.clone();
                     let cell = builder_for_handler.clone();
