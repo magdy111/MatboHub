@@ -21,6 +21,11 @@ pub struct Facts {
     pub os_version: String,
     /// The processor architecture this build was made for.
     pub arch: String,
+    /// The disk the Hub is installed on, and how much room is left on it. A build that fails with
+    /// no room is the one failure a report can explain in a single line.
+    pub disk_name: String,
+    pub disk_total_bytes: u64,
+    pub disk_free_bytes: u64,
 }
 
 impl Facts {
@@ -31,6 +36,19 @@ impl Facts {
             ("Processor", format!("{} ({} cores)", self.cpu, self.cores)),
             ("Memory", mh_core::human_size(self.memory_bytes)),
             ("Build", self.arch.clone()),
+            (
+                "Disk",
+                if self.disk_total_bytes == 0 {
+                    "not readable".to_string()
+                } else {
+                    format!(
+                        "{} - {} free of {}",
+                        self.disk_name,
+                        mh_core::human_size(self.disk_free_bytes),
+                        mh_core::human_size(self.disk_total_bytes)
+                    )
+                },
+            ),
         ]
     }
 }
@@ -45,6 +63,9 @@ pub fn facts() -> Facts {
             os: std::env::consts::OS.to_string(),
             os_version: String::new(),
             arch: std::env::consts::ARCH.to_string(),
+            disk_name: String::new(),
+            disk_total_bytes: 0,
+            disk_free_bytes: 0,
         };
     };
     system.refresh_cpu_all();
@@ -57,6 +78,7 @@ pub fn facts() -> Facts {
         .filter(|brand| !brand.is_empty())
         .unwrap_or_else(|| "an unnamed processor".to_string());
 
+    let disk = disk();
     Facts {
         cpu,
         cores: system.cpus().len().max(1),
@@ -64,12 +86,52 @@ pub fn facts() -> Facts {
         os: System::name().ok().unwrap_or_else(|| std::env::consts::OS.to_string()),
         os_version: System::os_version().ok().unwrap_or_default(),
         arch: std::env::consts::ARCH.to_string(),
+        disk_name: disk.0,
+        disk_total_bytes: disk.1,
+        disk_free_bytes: disk.2,
+    }
+}
+
+/// The room on the disk the Hub lives on: its name, its size, and what is left.
+fn disk() -> (String, u64, u64) {
+    let disks = match sysinfo::Disks::new_with_refreshed_list() {
+        Ok(disks) => disks,
+        Err(_) => return (String::new(), 0, 0),
+    };
+    // The disk the running program is on, so a report never describes a disk the Hub is not on.
+    let here = std::env::current_exe().ok();
+    let chosen = here
+        .as_ref()
+        .and_then(|exe| {
+            disks.iter()
+                .filter(|disk| exe.starts_with(disk.mount_point()))
+                .max_by_key(|disk| disk.mount_point().as_os_str().len())
+        })
+        .or_else(|| disks.iter().next());
+    match chosen {
+        Some(disk) => (
+            disk.mount_point().display().to_string(),
+            disk.total_space(),
+            disk.available_space(),
+        ),
+        None => (String::new(), 0, 0),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_disk_is_read_and_free_is_not_more_than_the_whole() {
+        let (name, total, free) = disk();
+        if total > 0 {
+            assert!(free <= total, "more free space than the disk has: {free} of {total}");
+            assert!(!name.is_empty(), "a disk with no name");
+        }
+        let rows = facts().rows();
+        assert!(rows.iter().any(|(key, _)| *key == "Disk"), "the report has no disk row");
+    }
 
     #[test]
     fn the_facts_are_real_numbers() {
@@ -92,7 +154,7 @@ mod tests {
     fn the_report_rows_say_something() {
         let facts = facts();
         let rows = facts.rows();
-        assert_eq!(rows.len(), 4);
+        assert_eq!(rows.len(), 5, "the report has a row for each fact");
         for (label, value) in rows {
             assert!(!label.is_empty());
             assert!(!value.trim().is_empty(), "{label} has no value");
