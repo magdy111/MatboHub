@@ -69,6 +69,8 @@ pub enum HubEvent {
     BuildProject(String),
     /// A folder the person picked for the Builder.
     AddProject(std::path::PathBuf),
+    /// Open a file the Hub wrote, in whatever program this machine uses for it.
+    OpenPath(std::path::PathBuf),
 }
 
 /// Which page the window is showing.
@@ -2501,6 +2503,57 @@ impl Hub {
                         .font_family(family)
                         .text_color(to_gpui(tokens.text2))
                         .child(self.strings.get("builder_line").to_string()),
+                )
+                .child(
+                    div()
+                        .mt(px(12.0))
+                        .flex()
+                        .gap(px(8.0))
+                        .child(
+                            div()
+                                .id("builder-add")
+                                .h(px(30.0))
+                                .px(px(14.0))
+                                .rounded(px(8.0))
+                                .flex()
+                                .items_center()
+                                .bg(to_gpui(tokens.accent))
+                                .text_color(to_gpui(tokens.accent_ink))
+                                .text_size(px(12.0))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .cursor_pointer()
+                                .on_click(cx.listener(|this, _event, window, cx| {
+                                    // The machine's own folder picker, so the person chooses the
+                                    // project where it already lives instead of moving it.
+                                    let picked = cx.prompt_for_paths(gpui::PathPromptOptions {
+                                        files: false,
+                                        directories: true,
+                                        multiple: false,
+                                        prompt: Some(gpui::SharedString::from(
+                                            "Choose a project folder",
+                                        )),
+                                    });
+                                    let view = cx.entity();
+                                    window
+                                        .spawn(cx, async move |cx| {
+                                            if let Ok(Ok(Some(paths))) = picked.await {
+                                                if let Some(path) = paths.into_iter().next() {
+                                                    let _ = cx.update(|_, cx| {
+                                                        cx.update_entity(&view, |hub: &mut Hub, cx| {
+                                                            hub.emit(HubEvent::AddProject(
+                                                                path.clone(),
+                                                            ));
+                                                            cx.notify();
+                                                        });
+                                                    });
+                                                }
+                                            }
+                                        })
+                                        .detach();
+                                    let _ = this;
+                                }))
+                                .child(self.strings.get("builder_add").to_string()),
+                        ),
                 )
                 .into_any_element(),
         ];
