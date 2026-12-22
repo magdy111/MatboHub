@@ -537,7 +537,12 @@ impl Hub {
                 if !hub.motion || hub.hero_hover || !matches!(hub.route, Route::Home) {
                     return;
                 }
-                let apps = hub.catalog.visible(hub.platform);
+                let apps: Vec<AppEntry> = hub
+                    .catalog
+                    .visible(hub.platform)
+                    .into_iter()
+                    .cloned()
+                    .collect();
                 let count = hub.hero_list(&apps).len();
                 if count > 1 {
                     hub.hero = (hub.hero + 1) % count;
@@ -1505,6 +1510,7 @@ impl Hub {
         };
 
         div()
+            .id("billboard")
             .relative()
             .w_full()
             .h(px(metrics.hero_h))
@@ -1582,8 +1588,8 @@ impl Hub {
 
         // A newer Hub, when the catalog carries one.
         let hub_update = self
-            .catalog
-            .hub_update(self.platform, mh_core::APP_VERSION)
+            .platform
+            .and_then(|platform| self.catalog.hub_update(platform, mh_core::APP_VERSION))
             .map(|entry| format!("{} {}", self.strings.get("update"), entry.version));
 
         let check_now = div()
