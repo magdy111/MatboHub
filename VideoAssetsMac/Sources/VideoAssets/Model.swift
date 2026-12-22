@@ -211,6 +211,28 @@ final class Thumbs: ObservableObject {
     }
 }
 
+// MARK: - Log
+
+enum Log {
+    static var url: URL { Store.supportDirectory.appendingPathComponent("log.txt") }
+
+    static func write(_ line: String) {
+        let stamp = ISO8601DateFormatter().string(from: Date())
+        let text = "[\(stamp)] \(line)\n"
+        let data = text.data(using: .utf8) ?? Data()
+        let fm = FileManager.default
+        if !fm.fileExists(atPath: url.path) {
+            try? data.write(to: url)
+            return
+        }
+        if let handle = try? FileHandle(forWritingTo: url) {
+            handle.seekToEndOfFile()
+            handle.write(data)
+            try? handle.close()
+        }
+    }
+}
+
 // MARK: - Store
 
 final class Store: ObservableObject {
@@ -241,7 +263,7 @@ final class Store: ObservableObject {
 
     // MARK: Files
 
-    private static var supportDirectory: URL {
+    static var supportDirectory: URL {
         let fm = FileManager.default
         let base = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
@@ -303,10 +325,12 @@ final class Store: ObservableObject {
 
     func openFolder(_ url: URL) {
         busy = true
+        Log.write("open folder: \(url.path)")
         DispatchQueue.global(qos: .userInitiated).async {
             let scenes = MediaScanner.scan(root: url)
             DispatchQueue.main.async {
                 self.busy = false
+                Log.write("scanned \(scenes.count) scenes, \(scenes.reduce(0) { $0 + $1.items.count }) items")
                 if scenes.isEmpty {
                     self.errorText = self.t("noMedia")
                     return
@@ -469,6 +493,11 @@ final class Store: ObservableObject {
 
     func revealInFinder(_ item: MediaItem) {
         NSWorkspace.shared.activateFileViewerSelecting([item.url])
+    }
+
+    func openLog() {
+        Log.write("log opened")
+        NSWorkspace.shared.activateFileViewerSelecting([Log.url])
     }
 
     // MARK: Viewer

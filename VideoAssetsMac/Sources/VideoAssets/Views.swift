@@ -86,15 +86,11 @@ struct SidebarView: View {
             .padding(.top, 4)
 
             Button {
-                if let root = store.project?.rootPath {
-                    store.revealInFinder(MediaItem(path: root, name: "", isVideo: false))
-                }
+                store.openLog()
             } label: {
                 rowLabel(icon: "doc.text", title: store.t("log"), count: nil, active: false)
             }
             .buttonStyle(.plain)
-            .disabled(store.project == nil)
-            .opacity(store.project == nil ? 0.45 : 1)
 
             Text(store.t("readOnly") + " · " + store.t("emptyNoAccount"))
                 .font(.system(size: 9.5))
