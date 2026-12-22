@@ -3046,7 +3046,6 @@ dependencies = [
  "mh-engine",
  "mh-platform",
  "mh-ui",
- "png 0.17.16",
  "serde",
  "serde_json",
  "tray-icon",
@@ -3057,6 +3056,7 @@ name = "mh-core"
 version = "0.3.0"
 dependencies = [
  "base64 0.22.1",
+ "png 0.17.16",
  "rsa",
  "serde",
  "serde_json",

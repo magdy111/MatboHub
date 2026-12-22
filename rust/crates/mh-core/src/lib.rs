@@ -5,6 +5,7 @@
 
 pub mod catalog;
 pub mod i18n;
+pub mod image;
 pub mod layout;
 pub mod motion;
 pub mod platform;
