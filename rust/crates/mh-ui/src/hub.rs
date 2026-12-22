@@ -143,7 +143,7 @@ pub struct Hub {
 }
 
 impl Hub {
-    pub fn new(_cx: &mut Context<Self>) -> Hub {
+    pub fn new(cx: &mut Context<Self>) -> Hub {
         let mut hub = Hub {
             catalog: Catalog::default(),
             platform: Platform::current(),
@@ -628,7 +628,7 @@ impl Hub {
             .tab_stop(true)
             .track_focus(&self.search_focus)
             .on_click(cx.listener(|this, _event, window, cx| {
-                window.focus(&this.search_focus);
+                window.focus(&this.search_focus, cx);
                 cx.notify();
             }))
             .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _window, cx| {
