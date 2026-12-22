@@ -33,7 +33,7 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 | 18 | Start menu shortcut, entry in Installed apps | missing | `src/MatboHub.Windows/Services/InstallService.cs` |
 | 19 | Reads the apps already installed by the old Hub | done - reads its `installed.json` | `src/MatboHub.Windows/Services/InstalledStore.cs` |
 | 20 | Self-update: download, close, relaunch on the new version | missing | `src/MatboHub.Windows/Services/AutoUpdate.cs` |
-| 21 | Rollback to the previous version | partial - the engine can, the window has no button | `mh-engine::installer::roll_back` |
+| 21 | Rollback to the previous version | partial - the app page offers `Roll back to <version>` when the version it replaced is still on disk; no confirmation step yet, and only one step back | `mh-engine::installer::roll_back` |
 | 22 | Automatic error reports to the private logs repository | missing - the log is written and flushed, nothing sends it | `src/MatboHub.Windows/Services/AutoReport.cs` |
 | 23 | Hardware facts in the report (CPU, RAM, GPU, disk) | missing | `src/MatboHub.Windows/Services/Hardware.cs` |
 | 24 | An explanation of an error in Arabic before the report is sent | missing | `src/MatboHub.Windows/Services/ErrorExplainer.cs` |

@@ -202,6 +202,11 @@ fn main() {
                             let _ = settings.save(&path);
                         }
                     }
+                    HubEvent::RollBack(id) => {
+                        if let Err(error) = installs_for_handler.roll_back(id) {
+                            logging::error(format!("roll back: {error}"));
+                        }
+                    }
                     HubEvent::CancelInstall(id) => {
                         logging::info(format!("install: stopping {id}"));
                         installs_for_handler.cancel(id);
@@ -257,6 +262,10 @@ fn main() {
         let ui_scale_for_view = ui_scale;
         let accent_for_view = accent;
         let installed_for_view = installed.clone();
+        let previous_source: InstalledSource = {
+            let table = installs_for_view.clone();
+            Arc::new(move || table.previous_versions())
+        };
         let install_source: InstallSource = {
             let table = installs_for_view.clone();
             Arc::new(move |id: &str| table.view(id))
@@ -271,6 +280,7 @@ fn main() {
             hub.set_installed(installed_for_view);
             hub = hub.with_installs(install_source);
             hub = hub.with_installed_source(installed_source);
+            hub = hub.with_previous_source(previous_source);
             hub.set_language(lang);
             hub.set_palette(palette);
             hub.set_ui_scale(ui_scale_for_view);

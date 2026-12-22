@@ -58,6 +58,8 @@ pub enum HubEvent {
     AccentOn(bool),
     /// The animation switch was turned on or off.
     Motion(bool),
+    /// Put the version this one replaced back.
+    RollBack(String),
     CheckForUpdates,
     UpdateAll,
     Language(Lang),
@@ -126,6 +128,9 @@ pub struct Hub {
     accent_on: bool,
     /// Whether things move. Off draws the same pages without the reveal and the hover.
     motion: bool,
+    /// The version each installed app would return to, when it has an earlier one on disk.
+    previous: BTreeMap<String, String>,
+    previous_source: Option<InstalledSource>,
     /// What was typed into the search box. Empty means no filter at all.
     query: String,
     /// The keyboard focus for that box.
@@ -155,6 +160,8 @@ impl Hub {
             accent: None,
             accent_on: true,
             motion: true,
+            previous: BTreeMap::new(),
+            previous_source: None,
             query: String::new(),
             search_focus: cx.focus_handle(),
             hero: 0,
@@ -283,6 +290,12 @@ impl Hub {
     /// Hands the view a way to ask what is installed now.
     pub fn with_installed_source(mut self, source: InstalledSource) -> Hub {
         self.installed_source = Some(source);
+        self
+    }
+
+    /// Hands the view a way to ask what version each app would roll back to.
+    pub fn with_previous_source(mut self, source: InstalledSource) -> Hub {
+        self.previous_source = Some(source);
         self
     }
 
@@ -420,6 +433,9 @@ impl Render for Hub {
         // open: an install that just finished turns its card into Open on the next frame.
         if let Some(source) = &self.installed_source {
             self.installed = source();
+        }
+        if let Some(source) = &self.previous_source {
+            self.previous = source();
         }
         // Put the page back where it was, once, after the first layout.
         if !self.restored {
@@ -1926,6 +1942,34 @@ impl Hub {
             }))
             .child(label);
 
+        // A version that was replaced is still on disk, so it can be put back. The button says
+        // which version, because "Roll back" alone does not tell anyone what they will get.
+        let roll_back: Option<AnyElement> = self.previous.get(&app.id).map(|version| {
+            let id = app.id.clone();
+            let text = match self.lang {
+                Lang::Ar => format!("ارجع لـ{version}"),
+                Lang::En => format!("Roll back to {version}"),
+            };
+            div()
+                .id(ElementId::Name(format!("roll-back-{}", app.id).into()))
+                .h(px(28.0))
+                .px(px(12.0))
+                .rounded(px(8.0))
+                .flex()
+                .items_center()
+                .text_size(px(12.0))
+                .text_color(to_gpui(tokens.text2))
+                .bg(to_gpui(tokens.fill))
+                .cursor_pointer()
+                .hover(|style| style.opacity(0.9))
+                .on_click(cx.listener(move |this, _event, _window, cx| {
+                    this.emit(HubEvent::RollBack(id.clone()));
+                    cx.notify();
+                }))
+                .child(text)
+                .into_any_element()
+        });
+
         let check = div()
             .id(ElementId::Name(format!("page-check-{}", app.id).into()))
             .h(px(28.0))
@@ -1972,7 +2016,15 @@ impl Hub {
                     ),
             )
             .child(div().flex_1())
-            .child(div().flex().items_center().gap(px(8.0)).child(primary).child(check));
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.0))
+                    .children(roll_back)
+                    .child(primary)
+                    .child(check),
+            );
 
         let fact = |key: &str, value: String, tokens: &Tokens| {
             div()
