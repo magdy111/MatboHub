@@ -61,6 +61,10 @@ jobs:
         shell: bash
         run: node tests/install-order-lint/run.js
 
+      - name: Motion, safe start, hang watch and log checks
+        shell: bash
+        run: node tests/hub-motion-gate/run.js
+
       - name: Panel text check
         shell: bash
         run: node tests/panel-text-lint/run.js

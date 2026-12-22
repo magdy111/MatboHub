@@ -20,6 +20,9 @@ RenameMigrationTests.All();
 PaletteTests.All();
 JourneyTests.All();
 BuilderTests.All();
+MotionRulesTests.All();
+SafeStartTests.All();
+StageTests.All();
 
 Console.WriteLine($"\n{T.Passed} passed, {T.Failures} failed");
 return T.Failures == 0 ? 0 : 1;

@@ -143,6 +143,44 @@ end;
 // starts a second copy that loses the single-instance check and quits, and he stays on the old
 // version without knowing.
 // The old logon task is removed as well, so it can never start a deleted exe.
+; One request to close is not a promise: an app that is saving, or one showing a prompt, is
+; still there a moment later, and replacing files under it is what produced "the file is locked"
+; and an update that never finished. The setup asks, then waits for the process to really go, and
+; if it will not go it says which program is open and lets the person close it and press Retry -
+; instead of failing on a locked file with nothing on screen.
+function HubStillRunning(): Boolean;
+var
+  ResultCode: Integer;
+begin
+  // find exits 0 when the name is in tasklist's answer and 1 when it is not, so no file has to
+  // be read and no output has to be parsed here.
+  if Exec(ExpandConstant('{cmd}'),
+          '/c tasklist /FI "IMAGENAME eq MatboHub.exe" /NH | find /I "MatboHub.exe" >nul',
+          '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    Result := ResultCode = 0
+  else
+    Result := False;
+end;
+
+; Empty when the Hub is gone; the sentence to show when it is still there.
+function HubBlockingMessage(Seconds: Integer): String;
+var
+  Waited: Integer;
+begin
+  Waited := 0;
+  while (Waited < Seconds * 2) and HubStillRunning() do
+  begin
+    Sleep(500);
+    Waited := Waited + 1;
+  end;
+
+  if HubStillRunning() then
+    Result := 'MatboHub is still open. Close it, then press Retry.' + #13#10 +
+              'MatboHub ما زال مفتوحًا. أغلقه ثم اضغط «إعادة المحاولة».'
+  else
+    Result := '';
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   ResultCode: Integer;
@@ -150,7 +188,7 @@ begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM AppsHub.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM MatboHub.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Exec(ExpandConstant('{sys}\schtasks.exe'), '/Delete /TN "AppsHub\Helper" /F', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Result := '';
+  Result := HubBlockingMessage(30);
 end;
 
 var

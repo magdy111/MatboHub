@@ -6,9 +6,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var engine: Engine!
     private var bridge: Bridge!
     private var statusItem: StatusItem!
+    private var motion: MotionGate!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenu()
+
+        // The safe-start marker goes down before any window exists, and the one thread that
+        // watches for a step that never ends starts with it.
+        SafeStart.begin(version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
+        HangWatch.start()
+        Stages.shared.begin("startup.window")
 
         engine = Engine()
         window = HubWindow()
@@ -26,6 +33,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         host.load()
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+        Stages.shared.end("startup.window")
+
+        // The window is on screen, so this start reached its first frame.
+        SafeStart.clear()
+
+        // The motion gate: the same reasons, in the same order, as the Windows shell.
+        motion = MotionGate(window: window)
+        motion.onChange = { [weak self] reason in
+            self?.bridge.emit("motion.state", ["paused": MotionRules.paused(reason), "reason": reason.rawValue])
+        }
+        motion.start()
 
         statusItem = StatusItem(window: window, engine: engine)
         engine.onActivity = { [weak self] icon, tooltip in
@@ -66,7 +84,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag { window.makeKeyAndOrderFront(nil) }
+        motion?.note()
         return true
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        motion?.note()
+    }
+
+    func applicationDidResignActive(_ notification: Notification) {
+        motion?.note()
     }
 
     private func buildMenu() {

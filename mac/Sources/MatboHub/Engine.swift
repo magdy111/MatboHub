@@ -1,4 +1,5 @@
 import Cocoa
+import CryptoKit
 import Metal
 
 /// The native engine. It owns the catalog, settings, the real GitHub Releases check, the
@@ -27,6 +28,9 @@ final class Engine {
     /// told what is running instead of showing nothing until the next progress tick.
     private var transfers: [String: [String: Any]] = [:]
     private var archives: [String: URL] = [:]
+    /// The checksum each download must match, as the release publishes it. Empty when the release
+    /// carries none, and then nothing is installed from it.
+    private var digests: [String: String] = [:]
     private var releasesByRepo: [String: [[String: Any]]] = [:]
     private var latestRelease: [String: [String: Any]] = [:]
     private var cancelled: Set<String> = []
@@ -694,6 +698,12 @@ final class Engine {
 
         let name = (asset["name"] as? String) ?? "\(id)-\(version)-mac.zip"
         let destination = installer.downloadsFolder.appendingPathComponent(name)
+        // The release's own digest first; a release that carries none falls back to the
+        // SHA256SUMS.txt beside it, which is the file the Windows shell also reads.
+        digests[id] = Engine.digestFrom(asset) ?? Engine.digestFromSums(release: release, assetName: name)
+        if digests[id] == nil {
+            log("no checksum published for \(name), so it will not be installed")
+        }
         try? FileManager.default.removeItem(at: destination)
         let downloader = Downloader()
         downloaders[id] = downloader
@@ -716,10 +726,15 @@ final class Engine {
             DispatchQueue.main.async {
                 self.transfers[id] = live
                 self.onActivity?("arrow.down.circle", "MatboHub \u{00B7} \(title) \(Int(p.percent))%")
+                // The Dock is the Mac's taskbar button: the badge is the same fact on the icon.
+                NSApp.dockTile.badgeLabel = "\(Int(p.percent))%"
             }
         }, finish: { file, error in
             self.downloaders[id] = nil
-            DispatchQueue.main.async { self.transfers[id] = nil }
+            DispatchQueue.main.async {
+                self.transfers[id] = nil
+                NSApp.dockTile.badgeLabel = nil
+            }
             if self.cancelled.remove(id) != nil { return }
             if let error = error {
                 self.log("download failed \(id): \(error.localizedDescription)")
@@ -755,10 +770,37 @@ final class Engine {
         startInstall(id: id)
     }
 
-    /// The install itself, after the archive is on disk.
+    /// The install itself, after the archive is on disk. The file is checked against the checksum
+    /// the release publishes before a single byte of it is unpacked: a download that is not the
+    /// bytes that were published is not installed, the same rule the Windows shell has.
     private func startInstall(id: String) {
         guard let index = appIndex(id) else { return }
         guard let archive = archives[id] else { return }
+
+        Stages.shared.begin("install.check", wait: true)
+        defer { Stages.shared.end("install.check") }
+
+        guard let expected = digests[id], !expected.isEmpty else {
+            archives[id] = nil
+            try? FileManager.default.removeItem(at: archive)
+            emit("install.failed", ["id": id, "message": "no checksum", "code": "no_checksum"])
+            return
+        }
+
+        guard let actual = Engine.sha256(of: archive) else {
+            emit("install.failed", ["id": id, "message": "the file could not be read", "code": "hash_mismatch"])
+            return
+        }
+
+        if actual.caseInsensitiveCompare(expected) != .orderedSame {
+            log("checksum mismatch for \(archive.lastPathComponent): expected \(expected), got \(actual)")
+            archives[id] = nil
+            try? FileManager.default.removeItem(at: archive)
+            emit("install.failed", ["id": id, "message": "checksum mismatch", "code": "hash_mismatch"])
+            return
+        }
+
+        log("checksum matches for \(archive.lastPathComponent)")
         onActivity?("arrow.down.circle", "MatboHub \u{00B7} installing \((apps[index]["name"] as? String) ?? id)")
         let appName = (apps[index]["name"] as? String) ?? id
         let version = apps[index]["latest"] as? String ?? ""
@@ -1046,6 +1088,59 @@ final class Engine {
     }
 
     // MARK: plumbing
+
+    /// "sha256:abc…" from the release, or nil. The prefix is dropped and the hex is what is compared.
+    private static func digestFrom(_ asset: [String: Any]) -> String? {
+        guard let raw = asset["digest"] as? String, !raw.isEmpty else { return nil }
+        if let colon = raw.firstIndex(of: ":") {
+            let kind = raw[raw.startIndex..<colon].lowercased()
+            guard kind == "sha256" else { return nil }
+            return String(raw[raw.index(after: colon)...])
+        }
+        return raw
+    }
+
+    /// The checksum from the release's SHA256SUMS.txt, for a release whose asset carries no digest
+    /// of its own. This is the rare path, so it may wait a moment; a release without either file
+    /// is a release the Hub will not install.
+    private static func digestFromSums(release: [String: Any], assetName: String) -> String? {
+        guard let assets = release["assets"] as? [[String: Any]],
+              let sums = assets.first(where: { (($0["name"] as? String) ?? "").uppercased() == "SHA256SUMS.TXT" }),
+              let urlString = sums["browser_download_url"] as? String,
+              let url = URL(string: urlString) else { return nil }
+
+        let semaphore = DispatchSemaphore(value: 0)
+        var found: String?
+        let task = URLSession.shared.dataTask(with: url) { data, _, _ in
+            if let data = data, let text = String(data: data, encoding: .utf8) {
+                for line in text.components(separatedBy: .newlines) {
+                    let parts = line.split(separator: " ", omittingEmptySubsequences: true)
+                    if parts.count >= 2, parts[1] == Substring(assetName) {
+                        found = String(parts[0]).lowercased()
+                        break
+                    }
+                }
+            }
+            semaphore.signal()
+        }
+        task.resume()
+        _ = semaphore.wait(timeout: .now() + 10)
+        return found
+    }
+
+    /// The SHA-256 of a file, read a megabyte at a time so a big download is not held in memory.
+    private static func sha256(of url: URL) -> String? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+
+        var hasher = SHA256()
+        while true {
+            let data = handle.readData(ofLength: 1 << 20)
+            if data.isEmpty { break }
+            hasher.update(data: data)
+        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
 
     private func emit(_ event: String, _ data: Any) { onEmit?(event, data) }
 

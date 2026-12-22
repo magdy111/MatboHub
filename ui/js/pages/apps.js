@@ -1,11 +1,10 @@
 import { t } from '../i18n.js';
 import { icon } from '../icons.js';
 import { grid } from '../components/card.js';
+import { matches } from '../data.js';
 
 export function render(state) {
-  const rows = state.query
-    ? state.rows.filter(r => r.title.toLowerCase().includes(state.query) || r.id.includes(state.query))
-    : state.rows;
+  const rows = state.query ? state.rows.filter(r => matches(r, state.query)) : state.rows;
   const updates = rows.filter(r => r.update);
   const installed = rows.filter(r => !r.update && r.installed);
   const available = rows.filter(r => !r.update && !r.installed);

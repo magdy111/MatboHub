@@ -4,6 +4,32 @@ import { invoke } from './bridge.js';
 
 const art = (id, kind) => `img/${id}-${kind}.png`;
 
+/* One search rule for the whole page: the words a person types have to find an app by its name
+   in either language, its one-line description, or its id - so "الناقل" and "transfer" both
+   find Transfer. Case and the Arabic diacritics are ignored, because a search box is not a
+   spelling test. */
+const ARABIC_MARKS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+
+export function normalise(text) {
+  return String(text ?? '')
+    .toLowerCase()
+    .replace(ARABIC_MARKS, '')
+    .replace(/[\u0622\u0623\u0625\u0627]/g, '\u0627')   // آ أ إ ا are one letter to a reader
+    .replace(/\u0649/g, '\u064A')                            // ى and ي
+    .replace(/\u0629/g, '\u0647')                            // ة and ه
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function matches(row, query) {
+  const q = normalise(query);
+  if (!q) return true;
+  const hay = [row.title, row.name, row.nameAr, row.name_ar, row.subtitle, row.subtitleAr, row.id]
+    .map(normalise)
+    .join(' ');
+  return hay.includes(q);
+}
+
 export const fallbackRows = [
   {
     id: 'transfer', title: 'Transfer', subtitle: 'Copy, verify, resume',

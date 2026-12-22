@@ -100,6 +100,14 @@ public partial class App : Application
 
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             Log.Fatal("An unhandled exception stopped MatboHub", e.ExceptionObject as Exception);
+
+        // A task nobody awaited that threw used to vanish without a line anywhere. It is still
+        // not fatal, but it is written down: a failure with no trace is the one nobody can fix.
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            Log.Error("A background task failed with nobody waiting for it", e.Exception);
+            e.SetObserved();
+        };
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
@@ -156,6 +164,19 @@ public partial class App : Application
                 if (ui is null) return;
                 ui.TryEnqueue(ShowMainWindow);
             });
+
+            // The safe-start marker goes down before any window exists. A start that dies before
+            // its first frame leaves it behind, and the next start reads it and draws that run on
+            // the CPU - without touching a single setting.
+            Stage.Begin("startup.safe-start");
+            SafeStart.Begin(typeof(App).Assembly.GetName().Version?.ToString() ?? "");
+            Stage.End("startup.safe-start");
+
+            // One thread, once a second, asking whether the Hub has been on the same step too long.
+            HangWatch.Start();
+
+            // The Action Center, for the one line that says an update is in.
+            Notify.Register();
 
             InstallService.AdoptIfInstallerCopy("matbo-hub");
             // Files are per machine, the installed list per user: record what another user installed.
@@ -214,12 +235,22 @@ public partial class App : Application
             else
             {
                 Log.Info("OnLaunched: creating the window");
+                Stage.Begin("startup.window");
                 Main = new MainWindow();
+                Stage.End("startup.window");
                 Log.Info("OnLaunched: window created");
 
+                Stage.Begin("startup.activate");
                 Main.Activate();
+                Stage.End("startup.activate");
                 Log.Info("OnLaunched: window activated");
                 StartupDiagnostics.ClearFailed();
+
+                // The motion gate asks about this window, and the taskbar button is the one that
+                // shows a download while the Hub is behind something else.
+                var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(Main);
+                MotionGate.Start(hwnd);
+                TaskbarProgress.Attach(hwnd);
             }
 
             // An entry that survived an update must name the build that is running now.
@@ -259,6 +290,19 @@ public partial class App : Application
                 _lastTransferNote = note;
 
                 Main?.DispatcherQueue?.TryEnqueue(() => Tray?.SetTooltip(TrayTooltip()));
+
+                // The same fact on the window's own button, so a Hub behind another window still
+                // shows how far its download has got.
+                var transfer = TransferService.Current;
+                if (transfer is { Running: true })
+                {
+                    TaskbarProgress.Set(transfer.Fraction,
+                        transfer.Stage == TransferStage.Failed ? TaskbarState.Error : TaskbarState.Normal);
+                }
+                else
+                {
+                    TaskbarProgress.Clear();
+                }
             };
 
             Log.Info("OnLaunched: done");
@@ -336,7 +380,7 @@ public partial class App : Application
         }
     }
 
-    public static bool StartUpdateHandoff(string id, string newExe, string newVersion, string previousVersion)
+    public static bool StartUpdateHandoff(string id, string newExe, string newVersion, string previousVersion, bool quiet = false)
     {
         if (string.IsNullOrEmpty(newExe) || !File.Exists(newExe))
         {
@@ -344,7 +388,9 @@ public partial class App : Application
             return false;
         }
 
-        var inTray = IsInTray();
+        // An update that installed itself must never put its window in front of someone who is
+        // working: it comes back to the tray, and the notification is what says it is there.
+        var inTray = quiet || IsInTray();
         Log.Info($"Update: the Hub is {(inTray ? "in the tray, the new copy will stay there" : "on screen, the new copy opens its window")}");
 
         // Written before the launcher starts, so the new build clearing it is proof it came up.

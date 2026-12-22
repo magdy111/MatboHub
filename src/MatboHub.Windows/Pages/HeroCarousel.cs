@@ -117,9 +117,11 @@ public sealed class HeroCarousel : Grid
 
     private void Advance()
     {
-        // Nothing moves under the pointer, and nothing runs for a window nobody is looking at.
+        // Nothing moves under the pointer, and nothing runs for a window nobody is looking at:
+        // hidden in the tray, behind a fullscreen app, on the battery, or with the session locked.
         if (_hover) return;
         if (App.Main is { IsForeground: false }) return;
+        if (MotionGate.Paused) return;
         Show((_index + 1) % _slides.Count);
     }
 

@@ -172,6 +172,13 @@ public static class InstallService
 
     private static async Task<InstallResult> RequestInstallCoreAsync(string id, string version, string zipPath, string sha256)
     {
+        // Before anything is written: the app being replaced has to be gone. One request to close
+        // is not a promise - an app that is saving, or one showing a prompt, is still there a
+        // moment later - so the Hub waits for it and, if it will not go, says which app is still
+        // open instead of failing on a locked file with nothing said.
+        var running = await WaitForAppToCloseAsync(id);
+        if (running is not null) return running;
+
         var viaHelper = await HelperClient.InstallAsync(id, version, zipPath, sha256);
         if (viaHelper is not null)
         {
@@ -198,6 +205,51 @@ public static class InstallService
         // it must never happen without a line in the log that says why.
         Log.Warn("Install: the helper is not answering, so this install needs a Windows permission prompt");
         return await Task.Run(() => RequestInstall(id, version, zipPath, sha256));
+    }
+
+    /// <summary>
+    /// Waits for the app whose files are about to be replaced to close, and answers with what to
+    /// tell the person when it will not. The Hub itself is left out: it replaces a folder for a
+    /// version that is not running, and its own hand-off already waits for the old copy.
+    /// </summary>
+    private static async Task<InstallResult?> WaitForAppToCloseAsync(string id)
+    {
+        if (string.Equals(id, "matbo-hub", StringComparison.OrdinalIgnoreCase)) return null;
+
+        var name = "";
+        try
+        {
+            var current = CurrentVersion(id);
+            if (!string.IsNullOrEmpty(current))
+            {
+                name = Path.GetFileNameWithoutExtension(ExePathFor(id, current));
+            }
+
+            if (string.IsNullOrEmpty(name))
+            {
+                var installed = InstalledStore.Load();
+                if (installed.TryGetValue(id, out var entry) && !string.IsNullOrEmpty(entry.Path))
+                {
+                    name = Path.GetFileNameWithoutExtension(entry.Path);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Install: could not work out which app to wait for ({ex.Message})");
+        }
+
+        if (string.IsNullOrEmpty(name)) return null;
+
+        var left = await ProcessWait.WaitAsync(name, ProcessWait.Default);
+        if (left.Length == 0) return null;
+
+        Log.Warn($"Install: {id} was not installed because {name} is still open ({string.Join(", ", left)})");
+        return new InstallResult
+        {
+            Message = $"{name} is still open",
+            Code = "app_running"
+        };
     }
 
     /// <summary>The permission-prompt path: the same work, run from an elevated copy of this exe.</summary>

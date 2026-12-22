@@ -47,6 +47,7 @@ public sealed partial class MainWindow : Window
             {
                 AppWindow.Hide();
                 AutoUpdate.NoteWindow(false);
+                MotionGate.NoteWindow(WinRT.Interop.WindowNative.GetWindowHandle(this));
                 Log.Info("Window: closed to the tray, still running");
             }
             catch (Exception ex)
@@ -181,6 +182,11 @@ public sealed partial class MainWindow : Window
         _started = true;
         _foregroundArmed = true;
         AutoUpdate.NoteWindow(true);
+        MotionGate.NoteWindow(WinRT.Interop.WindowNative.GetWindowHandle(this));
+
+        // The window is on screen, so this start reached its first frame: the safe-start marker
+        // is no longer a failure. The page says the same thing when it has drawn.
+        SafeStart.Clear();
         Log.Info("MainWindow: activated");
 
         if (ContentFrame.CurrentSourcePageType is null)
@@ -252,19 +258,9 @@ public sealed partial class MainWindow : Window
         try
         {
             var settings = SettingsStore.Load();
-            if (AppWindow.Presenter is OverlappedPresenter presenter)
-            {
-                settings.WindowMaximized = presenter.State == OverlappedPresenterState.Maximized;
-
-                if (presenter.State == OverlappedPresenterState.Restored)
-                {
-                    settings.WindowWidth = AppWindow.Size.Width;
-                    settings.WindowHeight = AppWindow.Size.Height;
-                }
-            }
-
-            SettingsStore.Save(settings);
-            Log.Info($"Window: remembered {settings.WindowWidth}x{settings.WindowHeight}, maximized={settings.WindowMaximized}");
+            WindowPlacement.Remember(AppWindow, settings);
+            Log.Info($"Window: remembered {settings.WindowWidth}x{settings.WindowHeight} at {settings.WindowX},{settings.WindowY} " +
+                     $"({settings.WindowDpi} dpi), maximized={settings.WindowMaximized}");
         }
         catch (Exception ex)
         {
@@ -361,6 +357,7 @@ public sealed partial class MainWindow : Window
         try
         {
             AppWindow.Show();
+            MotionGate.NoteWindow(WinRT.Interop.WindowNative.GetWindowHandle(this));
         }
         catch (Exception ex)
         {
@@ -388,24 +385,10 @@ public sealed partial class MainWindow : Window
         try
         {
             var settings = SettingsStore.Load();
-            var width = Math.Clamp(settings.WindowWidth, 900, 6000);
-            var height = Math.Clamp(settings.WindowHeight, 600, 4000);
-
-            // Never wider than the screen this window opens on, so a size saved on a big
-            // monitor does not come back half off the edge of a laptop.
-            try
-            {
-                var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
-                var work = area.WorkArea;
-                width = Math.Min(width, Math.Max(900, work.Width - 80));
-                height = Math.Min(height, Math.Max(600, work.Height - 80));
-            }
-            catch (Exception ex)
-            {
-                Log.Warn($"Window: could not read the screen size ({ex.Message})");
-            }
-
-            AppWindow.Resize(new SizeInt32(width, height));
+            WindowPlacement.NoteWindow(WinRT.Interop.WindowNative.GetWindowHandle(this));
+            // The screen with the pointer, the size it was left at, scaled when the screen under
+            // it or the scaling has changed. See Services/WindowPlacement.cs.
+            WindowPlacement.Place(AppWindow, settings);
 
             if (settings.WindowMaximized && AppWindow.Presenter is OverlappedPresenter presenter)
             {
@@ -499,6 +482,11 @@ public sealed partial class MainWindow : Window
         {
             if (_startIntroDone) return;
             _startIntroDone = true;
+
+            // He does not want a logo screen before the Hub: the intro is the content's own
+            // motion. This XAML intro is the fallback UI's copy of it, and it stays out of the way.
+            Log.Info("Window: the XAML start intro is off, the content is the intro");
+            return;
 
             if (CaptureMode.FolderFrom(Environment.GetCommandLineArgs()) is not null) return;
 

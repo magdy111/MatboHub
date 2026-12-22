@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 /// Installing an update, and undoing it.
@@ -62,6 +63,12 @@ final class Installer {
 
         progress(0.6, "Replacing the old version", "replace")
         let target = destinationFolder().appendingPathComponent(appName + ".app")
+
+        // An app that is running is asked to quit and then waited for, rather than having its
+        // bundle moved out from under it. One request is not a promise: an app that is saving is
+        // still there a moment later, and replacing files under a running app is how an update
+        // ends up half applied. When it will not go, the page says which app is open.
+        try quitRunningApp(at: target, name: appName)
         let incoming = identifier(of: bundle)
         var backup: URL?
         if fm.fileExists(atPath: target.path) {
@@ -94,6 +101,30 @@ final class Installer {
         progress(1.0, "Installed", "done")
         return Installed(appName: appName, version: newVersion, backup: backup,
                          folder: target.deletingLastPathComponent())
+    }
+
+    /// Asks the app being replaced to quit and waits for it, up to twenty seconds.
+    private func quitRunningApp(at bundle: URL, name: String) throws {
+        guard let identifier = Bundle(url: bundle)?.bundleIdentifier else { return }
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: identifier)
+        guard !running.isEmpty else { return }
+
+        Log.info("install: \(name) is open, asking it to quit before its files are replaced")
+        for app in running { app.terminate() }
+
+        let deadline = Date().addingTimeInterval(20)
+        while Date() < deadline {
+            if running.allSatisfy({ $0.isTerminated }) {
+                Log.info("install: \(name) closed")
+                return
+            }
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+
+        if running.contains(where: { !$0.isTerminated }) {
+            Log.warn("install: \(name) is still open, nothing was replaced")
+            throw HubError.appRunning
+        }
     }
 
     /// Puts the most recent replaced bundle back. The version being replaced is kept, so a
@@ -263,7 +294,7 @@ final class Installer {
 }
 
 enum HubError: LocalizedError {
-    case unpackFailed, noAppInArchive, copyFailed, nothingToRollBackTo, noMacAsset, badRelease, notInstalled
+    case unpackFailed, noAppInArchive, copyFailed, nothingToRollBackTo, noMacAsset, badRelease, notInstalled, appRunning, hashMismatch
 
     /// The page owns the words, in both languages, so a failure travels as a code and the
     /// sentence is only a fallback for the log.
@@ -276,6 +307,8 @@ enum HubError: LocalizedError {
         case .noMacAsset: return "no_mac_asset"
         case .badRelease: return "bad_release"
         case .notInstalled: return "not_installed"
+        case .appRunning: return "app_running"
+        case .hashMismatch: return "hash_mismatch"
         }
     }
 
@@ -288,6 +321,8 @@ enum HubError: LocalizedError {
         case .noMacAsset: return "That release has no Mac download yet."
         case .badRelease: return "That release is not shaped the way the Hub expects."
         case .notInstalled: return "That app is not in Applications, so there is nothing to remove."
+        case .appRunning: return "That app is still open, so nothing was replaced."
+        case .hashMismatch: return "The download does not match its checksum, so it was not installed."
         }
     }
 }

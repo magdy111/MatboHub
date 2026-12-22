@@ -68,13 +68,20 @@ public static partial class SharedUi
             // pictures of an empty shell were taken while the app reported it had drawn every
             // page: the shell was the first frame, and nothing after it was ever drawn. In
             // capture mode the engine is told to keep drawing whether or not it is visible.
-            if (CaptureMode.FolderFrom(Environment.GetCommandLineArgs()) is not null)
+            // A start that follows one which never reached its first frame draws this run without
+            // the GPU. It is the one thing that brings a Hub back on a machine whose graphics
+            // driver refuses the hardware path, and it changes nothing about the person's
+            // settings: the run after this one is back on the GPU as usual.
+            var software = SafeStart.SoftwareThisRun;
+            if (software || CaptureMode.FolderFrom(Environment.GetCommandLineArgs()) is not null)
             {
-                var options = new CoreWebView2EnvironmentOptions
-                {
-                    AdditionalBrowserArguments =
-                        "--disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows"
-                };
+                var arguments = software
+                    ? "--disable-gpu --disable-gpu-compositing --disable-features=CalculateNativeWinOcclusion"
+                    : "--disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows";
+
+                if (software) Log.Warn("Safe start: the web view is being created without the GPU for this run");
+
+                var options = new CoreWebView2EnvironmentOptions { AdditionalBrowserArguments = arguments };
                 var environment = await CoreWebView2Environment.CreateWithOptionsAsync(null, null, options);
                 await web.EnsureCoreWebView2Async(environment);
             }
@@ -116,6 +123,10 @@ public static partial class SharedUi
                         ["version"] = typeof(App).Assembly.GetName().Version?.ToString() ?? ""
                     }
                 });
+
+                // The page starts with motion on; if the Hub is already in a state that stops it
+                // - on battery, behind a fullscreen app - it hears so before it draws a frame.
+                SetMotion(MotionGate.Reason, force: true);
             };
 
             TransferService.Changed += OnTransferChanged;
@@ -311,6 +322,24 @@ public static partial class SharedUi
         catch (Exception ex) { Log.Error("bridge: the page could not take an answer", ex); }
     }
 
+    /// <summary>
+    /// Tells the page whether the Hub's motion runs, and why not. The page stops every animation
+    /// and transition it owns; nothing about the layout changes, so nothing moves when it comes
+    /// back. Sent again whenever the shell's own answer changes.
+    /// </summary>
+    public static void SetMotion(MotionReason reason, bool force = false)
+    {
+        if (!_ready && !force) return;
+
+        var data = new JsonObject
+        {
+            ["paused"] = MotionRules.Paused(reason),
+            ["reason"] = MotionRules.Key(reason)
+        };
+
+        Post(new JsonObject { ["event"] = "motion.state", ["data"] = data });
+    }
+
     private static void OnTransferChanged()
     {
         if (!_ready) return;
@@ -395,6 +424,9 @@ public static partial class SharedUi
         if (message["event"]?.GetValue<string>() == "ui:painted")
         {
             _painted?.TrySetResult(true);
+            // The first frame is on screen, so this start is not a failed one: the safe-start
+            // marker goes, and the next start opens normally.
+            SafeStart.Clear();
             return;
         }
 

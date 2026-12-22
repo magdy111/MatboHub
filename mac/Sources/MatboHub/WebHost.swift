@@ -30,11 +30,21 @@ final class WebHost: NSObject {
         config.preferences.setValue(true, forKey: "developerExtrasEnabled")
         config.mediaTypesRequiringUserActionForPlayback = []
 
+        // A start that follows one which never reached its first frame draws this run without the
+        // GPU layer and without motion: WebKit has no public switch that moves its drawing onto
+        // the processor, so this is the one path in this app's hands that does not go through the
+        // graphics driver that failed. Nothing is saved; the next start is normal.
+        if SafeStart.softwareThisRun {
+            let noMotion = WKUserScript(source: "document.documentElement.classList.add('no-motion');",
+                                        injectionTime: .atDocumentStart, forMainFrameOnly: true)
+            config.userContentController.addUserScript(noMotion)
+        }
+
         web = WKWebView(frame: .zero, configuration: config)
         web.setValue(false, forKey: "drawsBackground")
         // Layer-backed so the page is composited by the GPU, the same path the Windows shell
-        // uses, rather than redrawn by the CPU.
-        web.wantsLayer = true
+        // uses, rather than redrawn by the CPU. A safe start skips the layer.
+        web.wantsLayer = !SafeStart.softwareThisRun
         web.allowsBackForwardNavigationGestures = false
         web.allowsMagnification = false
         if #available(macOS 12.0, *) { web.underPageBackgroundColor = .clear }

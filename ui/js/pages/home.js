@@ -1,6 +1,7 @@
 import { t, both } from '../i18n.js';
 import { icon } from '../icons.js';
 import { grid } from '../components/card.js';
+import { matches } from '../data.js';
 
 /* The billboard shows one app at a time and both its arrows and its dots move between them.
    The apps that have an update come first, because that is the one thing the billboard is for;
@@ -34,6 +35,17 @@ function nothing() {
 export function render(state) {
   const rows = state.rows;
   if (!rows.length) return nothing();
+
+  // A search shows its results where the person is looking, in the same cards, instead of
+  // sending them to another page first. Both languages are searched, see data.js.
+  if (state.query) {
+    const found = rows.filter(r => matches(r, state.query));
+    return `
+  <div class="page-title">${t('search_results')}</div>
+  <div class="page-sub">${found.length} ${t('apps_word')}</div>
+  ${found.length ? grid(found, state) : `<div class="eline">${t('search_nothing')}</div>`}`;
+  }
+
   const list = heroList(state);
   const index = list.length ? ((state.hero ?? 0) % list.length) : 0;
   const hero = list[index] ?? rows[0];

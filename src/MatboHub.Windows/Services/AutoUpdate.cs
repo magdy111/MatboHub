@@ -107,6 +107,15 @@ public static class AutoUpdate
             return;
         }
 
+        // A connection he pays for by the byte: no update starts on its own. It waits, and the
+        // page already shows the size next to the button, so one press is all it takes.
+        if (Metered.IsMetered())
+        {
+            Status = string.Format(Localization.T("auto.metered"), row.Title, release.Version, ReleaseSize(asset.Size));
+            Log.Info($"Auto: {row.Id} {release.Version} ({ReleaseSize(asset.Size)}) waits, the connection is metered");
+            return;
+        }
+
         // The helper decides whether this can be silent. Without it the install would raise a
         // permission prompt, which is the one thing an automatic update must never do.
         var helper = await Task.Run(() => HelperTask.Query());
@@ -157,8 +166,10 @@ public static class AutoUpdate
             var running = InstallService.RunningVersion("matbo-hub");
             if (string.IsNullOrEmpty(running)) running = previous;
 
-            if (App.StartUpdateHandoff("matbo-hub", install.ExePath, release.Version, running))
+            // Quiet: the new copy goes to the tray, and the notification is what offers it.
+            if (App.StartUpdateHandoff("matbo-hub", install.ExePath, release.Version, running, quiet: true))
             {
+                Notify.UpdateReady(release.Version);
                 Log.Info("Auto: the new build is taking over, closing this copy");
                 var queue = App.Main?.DispatcherQueue;
                 if (queue is not null)
@@ -202,6 +213,17 @@ public static class AutoUpdate
         }
 
         Status = "";
+    }
+
+    /// <summary>A size the person can read, for the line that asks before a download.</summary>
+    private static string ReleaseSize(long bytes)
+    {
+        if (bytes <= 0) return "";
+        string[] units = { "B", "KB", "MB", "GB" };
+        double value = bytes;
+        var unit = 0;
+        while (value >= 1024 && unit < units.Length - 1) { value /= 1024; unit++; }
+        return unit == 0 ? $"{value:0} {units[unit]}" : $"{value:0.#} {units[unit]}";
     }
 
     private static string CurrentFolder(string id)

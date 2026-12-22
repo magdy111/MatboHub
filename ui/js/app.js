@@ -239,7 +239,9 @@ function paint() {
 
   const view = PAGES[state.route] ?? home;
   syncMotion();
-  const noMotion = document.documentElement.classList.contains('no-motion');
+  // A page that arrives while the motion is stopped lands straight away: an animation started
+  // and then paused sits on its first frame, which is a page with nothing on it.
+  const noMotion = document.documentElement.classList.contains('no-motion') || paused();
   // The content is wrapped so the arrival animation has something of its own to move: the
   // scroll box stays where it is and only what is inside it comes in.
   page.innerHTML = `<div class="page-inner">${view.render(state)}</div>`;
@@ -252,7 +254,9 @@ function paint() {
   // baked into each block's own delay here, once. It used to be a --boot-delay variable set a
   // moment later and then removed, and changing a delay restarts the animation: the page
   // arrived, vanished and arrived again, which is a stutter with no cause on screen.
-  const wait = !launchDecided && !noMotion ? 1500 : 0;
+  // The content is the intro: the billboard first, then the rows and the cards behind it. There
+  // is no logo screen and no held beat before it - the page arrives and the content moves in.
+  const wait = 0;
   revealed = noMotion ? 0 : reveal(page.firstElementChild, wait);
   launchDecided = true;
 
@@ -307,6 +311,11 @@ function reveal(root, wait = 0) {
    from the URL, which is what a picture needs. */
 let motionForced = false;
 let launchDecided = false;
+
+/* Whether the shell has stopped the Hub's motion, and why. Read from the system by the shell. */
+function paused() {
+  return state.motionPaused === true;
+}
 
 function syncMotion() {
   document.documentElement.classList.toggle('no-motion', motionForced || state.settings.animation === false);
@@ -572,6 +581,17 @@ function note(text) {
 // A menu closes on Escape and on a click anywhere that is not the menu or its own control.
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') closeMenu();
+
+  // Ctrl+F (Cmd+F on the Mac) puts the caret in the search box, which is what the key means in
+  // every other app. The Hub has no page-level find, so the box is the find.
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+    event.preventDefault();
+    const box = document.getElementById('q');
+    if (box) {
+      box.focus();
+      box.select();
+    }
+  }
 });
 document.addEventListener('click', (event) => {
   if (!openMenuEl) return;
@@ -579,10 +599,12 @@ document.addEventListener('click', (event) => {
   closeMenu();
 });
 
+/* Typing searches at once, on the page the person is on: Home shows the results in place of
+   the billboard, Apps narrows its own lists. Nothing navigates, so the caret stays in the box. */
 document.getElementById('q').addEventListener('input', (event) => {
-  state.query = event.target.value.trim().toLowerCase();
-  if (state.route !== 'apps') go('apps');
-  else paint();
+  state.query = event.target.value.trim();
+  if (state.route !== 'home' && state.route !== 'apps') state.route = 'home';
+  paint();
 });
 
 on('transfer:progress', (transfer) => paintTransfer(transfer.id, transfer));
@@ -599,6 +621,17 @@ on('catalog:rows', (data) => {
 /* Where an install landed. The Mac installs into ~/Applications when /Applications is not
    writable, and a person who then looks in Launchpad finds nothing. The shell says the folder
    it used; the page says it back, and says nothing when it is the usual one. */
+/* The shell reads the system - the session locked, the window in the tray, another app
+   fullscreen in front, the machine on its battery - and says when the Hub's motion should stop.
+   Nothing here decides any of that, and nothing about the page's layout changes: the class stops
+   what is running and keeps anything new from starting, and taking it off brings the motion back
+   the moment the state changes. */
+on('motion.state', (data) => {
+  state.motionPaused = !!data?.paused;
+  state.motionReason = typeof data?.reason === 'string' ? data.reason : '';
+  document.documentElement.classList.toggle('motion-paused', state.motionPaused);
+});
+
 on('install.done', (data) => {
   const raw = [data?.path, data?.folder, data?.installedInto, data?.location]
     .find((value) => typeof value === 'string' && value.trim());
@@ -729,21 +762,8 @@ on('update:result', (data) => {
 
   // The launch: the window arrives the way the approved walkthrough opens, and is handed over
   // to the page once it has settled so nothing stays held back behind a later repaint.
-  const win = document.getElementById('win');
-  if (win && !document.documentElement.classList.contains('no-motion') && state.settings.animation !== false) {
-    win.classList.add('boot');
-    // The content waits for the window to land, the way the approved clip does: it is still
-    // an empty shell at 1.5s, and only then does the billboard come in.
-    const css = getComputedStyle(document.documentElement);
-    const stagger = parseFloat(css.getPropertyValue('--motion-stagger')) || 110;
-    const hero = parseFloat(css.getPropertyValue('--motion-hero')) || 400;
-    const dur = parseFloat(css.getPropertyValue('--motion-reveal')) || 500;
-    // Only the window's own arrival is timed here. The content's wait is already inside each
-    // block's delay, so nothing has to be rewritten when the window lands.
-    setTimeout(() => {
-      win.classList.remove('boot');
-    }, 1500 + (revealed > 1 ? hero + (revealed - 2) * stagger : 0) + dur + 80);
-  }
+  // The window itself does not arrive: no scale, no fade of the whole shell, and no logo screen
+  // before the content. The intro is the content's own motion, in paint().
 
   for (const transfer of await transfers()) paintTransfer(transfer.id, transfer);
 })();

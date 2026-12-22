@@ -73,6 +73,15 @@ public sealed class HubSettings
     public int WindowWidth { get; set; } = 1120;
     public int WindowHeight { get; set; } = 740;
     public bool WindowMaximized { get; set; }
+
+    /// <summary>Where it was, in physical pixels, and the work area it was on.</summary>
+    public int WindowX { get; set; }
+    public int WindowY { get; set; }
+    public string WindowScreen { get; set; } = "";
+
+    /// <summary>The scaling the size was taken at, so it can come back the same apparent size on a
+    /// screen that draws differently.</summary>
+    public int WindowDpi { get; set; } = 96;
 }
 
 public static class SettingsStore

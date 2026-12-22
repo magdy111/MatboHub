@@ -38,6 +38,16 @@
   transition-delay: 0ms !important;
 }
 
+/* Stopped by the system, not by the switch: the session is locked, the window is in the tray,
+   another app is fullscreen in front, or the machine is on its battery. Everything that is
+   already moving freezes where it is and everything new starts instantly, so nothing is being
+   drawn that nobody can see. Taking the class off brings it all back. */
+.motion-paused *, .motion-paused *::before, .motion-paused *::after {
+  animation-play-state: paused !important;
+  transition-duration: 1ms !important;
+  transition-delay: 0ms !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-hover: 1ms;

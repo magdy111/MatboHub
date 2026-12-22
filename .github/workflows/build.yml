@@ -54,6 +54,9 @@ jobs:
       - name: Accessibility check
         shell: bash
         run: node tests/hub-accessibility/run.js
+      - name: Motion, safe start, hang watch and log checks
+        shell: bash
+        run: node tests/hub-motion-gate/run.js
 
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v4

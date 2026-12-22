@@ -35,6 +35,10 @@
     <Compile Include="..\..\src\MatboHub.Windows\Services\VersionUtil.cs" Link="Hub\VersionUtil.cs" />
     <Compile Include="..\..\src\MatboHub.Windows\Services\LibraryText.cs" Link="Hub\LibraryText.cs" />
     <Compile Include="..\..\src\MatboHub.Windows\Services\IdleRead.cs" Link="Hub\IdleRead.cs" />
+    <Compile Include="..\..\src\MatboHub.Windows\Services\MotionRules.cs" Link="Hub\MotionRules.cs" />
+    <Compile Include="..\..\src\MatboHub.Windows\Services\SafeStart.cs" Link="Hub\SafeStart.cs" />
+    <Compile Include="..\..\src\MatboHub.Windows\Services\Stage.cs" Link="Hub\Stage.cs" />
+    <Compile Include="..\..\src\MatboHub.Windows\Services\ProcessWait.cs" Link="Hub\ProcessWait.cs" />
     <Compile Include="..\..\src\MatboHub.Windows\Services\DownloadEngine.cs" Link="Hub\DownloadEngine.cs" />
     <Compile Include="..\..\src\MatboHub.Windows\Services\PaletteMath.cs" Link="Hub\PaletteMath.cs" />
   </ItemGroup>
