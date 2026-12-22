@@ -3,6 +3,7 @@
 //! the colours and the words. Nothing here draws, downloads or asks the OS for anything, so it
 //! is the part that can be tested on any machine in a second.
 
+pub mod builder;
 pub mod catalog;
 pub mod i18n;
 pub mod image;
