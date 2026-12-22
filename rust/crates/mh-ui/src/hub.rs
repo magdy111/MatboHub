@@ -1213,26 +1213,15 @@ impl Hub {
                 );
                 continue;
             }
+            // One block per line, full width, with the bullet in the text: a line that is its own
+            // paragraph wraps inside the column, where a row of two boxes would rather clip.
             let bullet = line.strip_prefix("- ").unwrap_or(line);
             notes = notes.child(
                 div()
-                    .flex()
-                    .gap(px(8.0))
-                    .child(
-                        div()
-                            .mt(px(7.0))
-                            .w(px(4.0))
-                            .h(px(4.0))
-                            .rounded(px(2.0))
-                            .bg(to_gpui(tokens.accent)),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .text_size(px(12.5))
-                            .text_color(to_gpui(tokens.text))
-                            .child(bullet.to_string()),
-                    ),
+                    .w_full()
+                    .text_size(px(12.5))
+                    .text_color(to_gpui(tokens.text))
+                    .child(format!("•  {bullet}")),
             );
         }
 
