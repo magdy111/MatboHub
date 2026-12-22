@@ -169,6 +169,9 @@ pub struct Hub {
     search_focus: gpui::FocusHandle,
     /// Which app the billboard is showing.
     hero: usize,
+    /// True while the pointer is over the billboard, which stops it turning: reading a slide
+    /// should never be a race against the next one.
+    hero_hover: bool,
     /// The Builder's projects, as the engine last reported them.
     builder_projects: Vec<mh_core::builder::Project>,
     /// The build running right now, if one is. The page draws its strip and its log from this.
@@ -209,6 +212,7 @@ impl Hub {
             query: String::new(),
             search_focus: cx.focus_handle(),
             hero: 0,
+            hero_hover: false,
             builder_projects: Vec::new(),
             builder_live: None,
             builder_source: None,
@@ -224,6 +228,7 @@ impl Hub {
             events: Vec::new(),
             handler: None,
         };
+        hub.start_billboard_clock(cx);
         hub.load_built_in_catalog();
         hub.prepare_images();
         hub
@@ -519,6 +524,30 @@ impl Hub {
 
     /// The billboard's list: apps with an update first, because that is the one thing the top of
     /// the page is for, then everything else.
+    /// Turns the billboard on its own, every few seconds, and stops while the pointer is on it.
+    ///
+    /// The clock is one task for the window's life rather than a timer per frame: it wakes, looks
+    /// at whether the billboard is on screen and at rest, and does nothing otherwise.
+    fn start_billboard_clock(&mut self, cx: &mut Context<Self>) {
+        cx.spawn(async move |this, cx| loop {
+            cx.background_executor()
+                .timer(std::time::Duration::from_secs(6))
+                .await;
+            let _ = this.update(cx, |hub, cx| {
+                if !hub.motion || hub.hero_hover || !matches!(hub.route, Route::Home) {
+                    return;
+                }
+                let apps = hub.catalog.visible(hub.platform);
+                let count = hub.hero_list(&apps).len();
+                if count > 1 {
+                    hub.hero = (hub.hero + 1) % count;
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
     fn hero_list(&self, apps: &[AppEntry]) -> Vec<AppEntry> {
         let mut ordered: Vec<AppEntry> = apps.iter().filter(|a| self.has_update(a)).cloned().collect();
         if ordered.is_empty() {
@@ -1482,6 +1511,13 @@ impl Hub {
             .rounded(px(metrics.radius_hero))
             .overflow_hidden()
             .bg(gpui::rgba(0x0B0B0CFF))
+            // The pointer resting on the billboard stops it turning.
+            .on_hover(cx.listener(|this, hovered: &bool, _window, cx| {
+                if this.hero_hover != *hovered {
+                    this.hero_hover = *hovered;
+                    cx.notify();
+                }
+            }))
             .child(art)
             .child(scrim)
             .child(body)
