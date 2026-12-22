@@ -1,0 +1,66 @@
+# MatboHub 0.2.18 -> the Rust build: what is still missing
+
+Written 22 December 2026, against the WebView build at `ui/` and `src/MatboHub.Windows`.
+Every row is something the old Hub does that the Rust one does not do yet, or does partly.
+Status is what the code on `rust/gpui-home` actually does today, not what is planned.
+
+## The window
+
+| # | Old Hub (0.2.18) | Rust build | Where the old one lives |
+| --- | --- | --- | --- |
+| 1 | Home: billboard with arrows and dots, sections, cards | done | `ui/js/pages/home.js` |
+| 2 | App page: icon, facts, notes, screenshots, version history, rollback | partial - icon, facts, notes, install; no screenshots, no version bar, no rollback button | `ui/js/pages/detail.js` |
+| 3 | Apps page: every app in one list | missing | `ui/js/pages/apps.js` |
+| 4 | Search box that filters | missing - the box is drawn, typing does nothing | `ui/js/app.js` |
+| 5 | Themes page: six palettes with previews | partial - the palettes exist in `mh-core::theme`, no page and no switch | `ui/js/pages/themes.js` |
+| 6 | Settings: accent colour, UI size 80-125%, animation toggle, follow the system appearance | missing | `ui/js/pages/settings.js` |
+| 7 | Settings: update interval, channel, check now | missing | `ui/js/pages/settings.js` |
+| 8 | Settings: report switch and the send-report button | missing | `ui/js/pages/settings.js` |
+| 9 | What's new inside the Hub, above Settings | missing - the notes are on the app page only | `ui/js/pages/updates.js` |
+| 10 | Language switch, live, Arabic and English | done for the rail and every string the page uses; Arabic mirrors the rail | `ui/js/i18n.js` |
+| 11 | Page transitions and the card-to-page morph | partial - cards and billboard animate in; no morph between pages | `ui/css/motion.css` |
+| 12 | Card hover magnify | partial - the card brightens; it does not grow | `ui/css/motion.css` |
+| 13 | Billboard auto-slides about every 2 seconds | missing - arrows and dots only | `ui/js/pages/home.js` |
+
+## The engine
+
+| # | Old Hub | Rust build | Where the old one lives |
+| --- | --- | --- | --- |
+| 14 | Download with resume, SHA-256, unpack, swap, roll back | done (`mh-engine`, 22 tests) | `src/MatboHub.Windows/Services/DownloadEngine.cs` |
+| 15 | Download split across several connections | missing - one connection | `src/MatboHub.Windows/Services/DownloadService.cs` |
+| 16 | Size shown before a big download starts | missing | `ui/js/components/card.js` |
+| 17 | Install into Program Files through the helper service | partial - installs into Program Files when writable, the Hub's own folder otherwise; no helper, so no elevation | `src/MatboHub.Windows/Services/HelperClient.cs` |
+| 18 | Start menu shortcut, entry in Installed apps | missing | `src/MatboHub.Windows/Services/InstallService.cs` |
+| 19 | Reads the apps already installed by the old Hub | done - reads its `installed.json` | `src/MatboHub.Windows/Services/InstalledStore.cs` |
+| 20 | Self-update: download, close, relaunch on the new version | missing | `src/MatboHub.Windows/Services/AutoUpdate.cs` |
+| 21 | Rollback to the previous version | partial - the engine can, the window has no button | `mh-engine::installer::roll_back` |
+| 22 | Automatic error reports to the private logs repository | missing - the log is written and flushed, nothing sends it | `src/MatboHub.Windows/Services/AutoReport.cs` |
+| 23 | Hardware facts in the report (CPU, RAM, GPU, disk) | missing | `src/MatboHub.Windows/Services/Hardware.cs` |
+| 24 | An explanation of an error in Arabic before the report is sent | missing | `src/MatboHub.Windows/Services/ErrorExplainer.cs` |
+| 25 | Crash recorded before the process ends | done - panic hook writes and syncs a crash file, plus a start marker for runs that die without a panic | - |
+| 26 | Catalog read from the repository, with a signature check | done - RSA PKCS#1 v1.5 over SHA-256, the same scheme as `sign.mjs`; refuses an unsigned fetched catalog | `src/MatboHub.Windows/Services/CatalogKey.cs` |
+| 27 | New apps appear without a Hub update | partial - background refresh and cache are there, but nothing publishes `catalog.json.sig` yet, so a fetched catalog is refused | `src/MatboHub.Windows/Services/CatalogClient.cs` |
+
+## The system
+
+| # | Old Hub | Rust build | Where the old one lives |
+| --- | --- | --- | --- |
+| 28 | Tray icon that lights up on an update, keeps running when the window closes | missing - `mh-platform` has the shape, no icon | `src/MatboHub.Windows/Tray.cs` |
+| 29 | Native notification when something installs or an update is ready | missing - GPUI can post one, nothing does | - |
+| 30 | Progress on the taskbar button / dock icon | missing - progress is on the card only | - |
+| 31 | Window position remembered, checked against the screens | done | `src/MatboHub.Windows/Services/WindowState.cs` |
+| 32 | Page and scroll position restored | done | - |
+| 33 | The Builder, five steps with a live log | missing | `ui/js/pages/builder.js` |
+| 34 | Owner-only features unlocked on his machine only | missing | `src/MatboHub.Windows/Services/BuilderGate.cs` |
+| 35 | First run on the Mac removes the old scattered apps, keeps their data | missing | `mac/Sources/MatboHub/AppDelegate.swift` |
+| 36 | Only apps that fit this machine are shown | partial - filtered by the catalog's platform key, no hardware check | `src/MatboHub.Windows/Models/Registry.cs` |
+| 37 | Offline: the last catalog and the installed apps still work | partial - the built-in and cached catalog work offline; nothing says the list is old | - |
+| 38 | A frame log for measuring smoothness | missing | `perf.txt` |
+| 39 | Updates check every few minutes and on coming back online | missing | `src/MatboHub.Windows/Services/AutoUpdateGate.cs` |
+
+## What the Rust build adds
+
+- One codebase for Windows and both Mac architectures, built by CI.
+- The engine, the data and the motion are testable without a window (26 + 22 tests).
+- A real crash file with a backtrace, and a start marker that notices a run which never opened.
+- The window is fitted to the screens that exist instead of to a remembered size.
