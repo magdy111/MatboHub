@@ -128,6 +128,15 @@ pub type CatalogSource = Arc<dyn Fn() -> Option<Catalog> + Send + Sync>;
 /// Where the window asks what the person should be told when it is not in front of them.
 pub type NoticeSource = Arc<dyn Fn() -> Vec<mh_platform::notify::Notice> + Send + Sync>;
 
+/// How many frames this window has drawn. A window that draws nothing at all and a window that
+/// draws an empty page look the same to a person, and this is the number that tells them apart.
+pub static FRAMES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Frames drawn so far, for the log.
+pub fn frames_drawn() -> u64 {
+    FRAMES.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// The Hub's one window.
 pub struct Hub {
     /// Installs in flight, by app id.
@@ -592,6 +601,7 @@ fn catalog_stamp(catalog: &Catalog) -> String {
 
 impl Render for Hub {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        FRAMES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         self.prepare_screenshots();
         // The registry is the truth about what is installed, and it changes while the page is
         // open: an install that just finished turns its card into Open on the next frame.

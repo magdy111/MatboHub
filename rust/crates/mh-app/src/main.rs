@@ -817,6 +817,19 @@ fn main() {
         })
             .detach_and_log_err(cx);
         logging::trace_to_tmp("7 window opened");
+        logging::info(format!(
+            "metal: {}",
+            mh_platform::hardware::metal_device().unwrap_or_else(|| "no device".to_string())
+        ));
+        // Three seconds later: how many frames were drawn, and how big the window thinks it is.
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_secs(3));
+            logging::info(format!(
+                "draw: {} frames so far",
+                mh_ui::frames_drawn()
+            ));
+            logging::trace_to_tmp(&format!("8 frames {}", mh_ui::frames_drawn()));
+        });
         if let Some(page) = open_page {
             logging::info(format!("window: opening on the {page} page"));
             handle.update(cx, |hub, cx| {
