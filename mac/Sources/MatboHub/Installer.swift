@@ -110,7 +110,7 @@ final class Installer {
         guard !running.isEmpty else { return }
 
         Log.info("install: \(name) is open, asking it to quit before its files are replaced")
-        for app in running { app.terminate() }
+        for app in running { _ = app.terminate() }
 
         let deadline = Date().addingTimeInterval(20)
         while Date() < deadline {

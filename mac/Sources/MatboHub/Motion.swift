@@ -125,9 +125,8 @@ final class MotionGate {
 
     private func onBattery() -> Bool {
         guard let blob = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
-              let type = IOPSGetProvidingPowerSourceType(blob)?.takeUnretainedValue() as String? else {
-            return false
-        }
+              let raw = IOPSGetProvidingPowerSourceType(blob) else { return false }
+        let type = raw.takeUnretainedValue() as String
         return type == (kIOPSBatteryPowerValue as String)
     }
 }
