@@ -42,6 +42,19 @@ pub fn build(
     on_line: &mut dyn FnMut(&str),
     on_step: &mut dyn FnMut(&Live),
 ) -> (Built, Live) {
+    let cancel = std::sync::atomic::AtomicBool::new(false);
+    build_until_cancelled(folder, manifest, &cancel, on_line, on_step)
+}
+
+/// The same build, but it stops when `cancel` is set: the program it started is killed and the
+/// build ends as a failure that says it was stopped, so nothing half-built is ever called good.
+pub fn build_until_cancelled(
+    folder: &Path,
+    manifest: &Manifest,
+    cancel: &std::sync::atomic::AtomicBool,
+    on_line: &mut dyn FnMut(&str),
+    on_step: &mut dyn FnMut(&Live),
+) -> (Built, Live) {
     let mut live = Live::start(&manifest.id);
     let work = work_dir(folder);
     let mut built = Built::default();
@@ -116,7 +129,14 @@ pub fn build(
     // 3. Build.
     live.begin(Step::Build);
     on_step(&live);
-    let status = run_streamed(&manifest.build, &dir, &mut |line| say(&mut live, line));
+    let status = run_streamed(&manifest.build, &dir, cancel, &mut |line| say(&mut live, line));
+    if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+        say(&mut live, "the build was stopped");
+        live.end(Step::Build, false);
+        built.message = Some("builder_cancelled".into());
+        on_step(&live);
+        return (built, live);
+    }
     let code = status.ok();
     if !code {
         say(&mut live, &format!("the build stopped with {}", status.describe()));
@@ -363,7 +383,12 @@ impl Ended {
 /// Runs one shell command in `dir`, handing every line of its output to `on_line` as it comes.
 /// Both the output and the error streams are read: a compiler writes its errors to one and its
 /// progress to the other, and a log with only half of them is a log that cannot be read.
-fn run_streamed(command: &str, dir: &Path, on_line: &mut dyn FnMut(&str)) -> Ended {
+fn run_streamed(
+    command: &str,
+    dir: &Path,
+    cancel: &std::sync::atomic::AtomicBool,
+    on_line: &mut dyn FnMut(&str),
+) -> Ended {
     let mut builder = if cfg!(windows) {
         let mut c = Command::new("cmd");
         c.arg("/C").arg(command);
@@ -405,6 +430,12 @@ fn run_streamed(command: &str, dir: &Path, on_line: &mut dyn FnMut(&str)) -> End
     if let Some(stream) = child.stdout.take() {
         for line in BufReader::new(stream).lines().map_while(Result::ok) {
             on_line(&line);
+            if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                // Stopping means stopping: the program and anything it started are killed, so a
+                // cancelled build leaves no compiler running in the background.
+                let _ = child.kill();
+                break;
+            }
         }
     }
     let _ = reader.join();
@@ -571,6 +602,31 @@ mod tests {
         let bare = scratch("bare2");
         assert!(add_project(&root, &bare).is_err(), "a folder with no manifest must be refused");
         assert_eq!(added_roots(&root).len(), 1, "a refused folder must not be remembered");
+    }
+
+    #[test]
+    fn a_cancelled_build_stops_and_says_it_was_stopped() {
+        let dir = scratch("cancel");
+        let cancel = std::sync::atomic::AtomicBool::new(false);
+        let mut lines: Vec<String> = Vec::new();
+        let mut live_seen: Option<mh_core::builder::Live> = None;
+        let (built, _live) = build_until_cancelled(
+            &dir,
+            &manifest("sh -c 'echo one; sleep 30; echo two'"),
+            &cancel,
+            &mut |line| {
+                lines.push(line.to_string());
+                if line.contains("one") {
+                    cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+                }
+            },
+            &mut |live| live_seen = Some(live.clone()),
+        );
+        assert!(!built.ok);
+        assert_eq!(built.message.as_deref(), Some("builder_cancelled"));
+        assert!(lines.iter().any(|l| l.contains("one")));
+        assert!(!lines.iter().any(|l| l.contains("two")), "the build kept going after a stop");
+        assert!(live_seen.is_some());
     }
 
     #[test]

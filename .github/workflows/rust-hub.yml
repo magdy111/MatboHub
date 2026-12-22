@@ -126,5 +126,6 @@ jobs:
             hub-themes-page.png
             hub-apps-page.png
             hub-updates-page.png
+            hub-builder-page.png
             hub-logs
           if-no-files-found: warn

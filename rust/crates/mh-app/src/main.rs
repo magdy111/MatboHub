@@ -226,7 +226,9 @@ fn main() {
             Arc::new(move || cell.lock().map(|held| held.clone()).unwrap_or_default())
         };
 
+        let builder_cancel = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let builder_for_handler = builder_cell.clone();
+        let cancel_for_handler = builder_cancel.clone();
         let handler = {
             let shared = shared_settings.clone();
             let path = settings_path.clone();
@@ -377,8 +379,14 @@ fn main() {
                         }
                     }
                 }
+                if let HubEvent::CancelBuild = &event {
+                    cancel_for_handler.store(true, std::sync::atomic::Ordering::Relaxed);
+                    logging::info("builder: the running build was asked to stop");
+                }
                 if let HubEvent::BuildProject(id) = &event {
                     let id = id.clone();
+                    let cancel = cancel_for_handler.clone();
+                    cancel.store(false, std::sync::atomic::Ordering::Relaxed);
                     let cell = builder_for_handler.clone();
                     std::thread::spawn(move || {
                         // The project's folder comes from the list the page is showing, so the
@@ -409,9 +417,10 @@ fn main() {
                             }
                         };
                         logging::info(format!("builder: building {} from {}", manifest.name, folder.display()));
-                        let (built, live) = mh_engine::builder::build(
+                        let (built, live) = mh_engine::builder::build_until_cancelled(
                             &folder,
                             &manifest,
+                            &cancel,
                             &mut |line| {
                                 if let Ok(mut held) = cell.lock() {
                                     if let Some(running) = held.1.as_mut() {

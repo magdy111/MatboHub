@@ -71,6 +71,8 @@ pub enum HubEvent {
     AddProject(std::path::PathBuf),
     /// Open a file the Hub wrote, in whatever program this machine uses for it.
     OpenPath(std::path::PathBuf),
+    /// Stop the build that is running.
+    CancelBuild,
 }
 
 /// Which page the window is showing.
@@ -2671,6 +2673,10 @@ impl Hub {
             let mut list = div().mt(px(18.0)).flex().flex_col().gap(px(8.0));
             for project in &projects {
                 let id = project.id.clone();
+                let running = live_now
+                    .as_ref()
+                    .map(|live| live.is_running() && live.project == project.id)
+                    .unwrap_or(false);
                 let status = match project.status {
                     mh_core::builder::Status::Never => self.strings.get("builder_status_never").to_string(),
                     mh_core::builder::Status::Built => self.strings.get("builder_status_built").to_string(),
@@ -2734,22 +2740,34 @@ impl Hub {
                                 })
                                 .child(
                             div()
-                                .id(ElementId::Name(format!("build-{}", project.id).into()))
+                                .id(ElementId::Name(format!(
+                                    "{}-{}",
+                                    if running { "cancel" } else { "build" },
+                                    project.id
+                                ).into()))
                                 .h(px(28.0))
                                 .px(px(12.0))
                                 .rounded(px(7.0))
                                 .flex()
                                 .items_center()
-                                .bg(to_gpui(tokens.accent))
-                                .text_color(to_gpui(tokens.accent_ink))
+                                .bg(to_gpui(if running { tokens.fill } else { tokens.accent }))
+                                .text_color(to_gpui(if running { tokens.text } else { tokens.accent_ink }))
                                 .text_size(px(12.0))
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .cursor_pointer()
                                 .on_click(cx.listener(move |this, _event, _window, cx| {
-                                    this.emit(HubEvent::BuildProject(id.clone()));
+                                    if running {
+                                        this.emit(HubEvent::CancelBuild);
+                                    } else {
+                                        this.emit(HubEvent::BuildProject(id.clone()));
+                                    }
                                     cx.notify();
                                 }))
-                                .child(self.strings.get("builder_build").to_string()),
+                                .child(if running {
+                                    self.strings.get("builder_cancel").to_string()
+                                } else {
+                                    self.strings.get("builder_build").to_string()
+                                }),
                                 ),
                         ),
                 );
