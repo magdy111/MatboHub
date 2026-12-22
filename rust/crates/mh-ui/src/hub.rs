@@ -73,6 +73,8 @@ pub enum HubEvent {
     OpenPath(std::path::PathBuf),
     /// Stop the build that is running.
     CancelBuild,
+    /// Download the newer Hub and put it in place of this one.
+    UpdateHub,
 }
 
 /// Which page the window is showing.
@@ -1503,6 +1505,12 @@ impl Hub {
                 .into_any_element()
         };
 
+        // A newer Hub, when the catalog carries one.
+        let hub_update = self
+            .catalog
+            .hub_update(self.platform, mh_core::APP_VERSION)
+            .map(|entry| format!("{} {}", self.strings.get("update"), entry.version));
+
         let check_now = div()
             .id("settings-check-now")
             .h(px(28.0))
@@ -1556,6 +1564,33 @@ impl Hub {
                 String::new(),
                 meta(self.strings.get("stable").to_string()),
             ))
+            .when_some(hub_update, |card, version| {
+                // The Hub updates itself the same way it updates an app: the catalog says what
+                // the newest version is, so the button only appears when there is one.
+                let button = div()
+                    .id("update-hub")
+                    .h(px(28.0))
+                    .px(px(12.0))
+                    .rounded(px(8.0))
+                    .flex()
+                    .items_center()
+                    .text_size(px(12.5))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .bg(to_gpui(tokens.accent))
+                    .text_color(to_gpui(tokens.accent_ink))
+                    .cursor_pointer()
+                    .hover(|style| style.opacity(0.9))
+                    .on_click(cx.listener(|this, _event, _window, cx| {
+                        this.emit(HubEvent::UpdateHub);
+                        cx.notify();
+                    }))
+                    .child(self.strings.get("update").to_string());
+                card.child(row(
+                    self.strings.get("nav_updates").to_string(),
+                    version,
+                    button.into_any_element(),
+                ))
+            })
             .into_any_element()
     }
 
