@@ -1,0 +1,219 @@
+//! Installs, on their own thread, with the window only ever asking how they are doing.
+//!
+//! The engine does the work and the window never waits for it: a thread downloads and installs,
+//! the table below holds the last thing it said, and the window reads that table while it draws.
+//! A slow connection therefore cannot freeze the page, and a failed install is a line on a card.
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+
+use mh_core::catalog::AppEntry;
+use mh_core::platform::Platform;
+use mh_engine::http::HttpFetcher;
+use mh_engine::installer::{self, InstallPlan, Locations, Stage};
+use mh_engine::state::{InstalledApp, Registry};
+use mh_ui::InstallView;
+
+/// Where the Hub's releases live: the same repository the WebView build reads.
+const REPO: &str = "magdy111/MatboHub";
+
+struct Entry {
+    view: InstallView,
+    cancel: Arc<AtomicBool>,
+    running: bool,
+}
+
+struct Inner {
+    entries: Mutex<BTreeMap<String, Entry>>,
+    locations: Locations,
+    registry_path: PathBuf,
+    registry: Mutex<Registry>,
+}
+
+/// Everything the window needs to know about installs, and the registry they write to. Cloning it
+/// shares the same table, which is how a thread and the window see the same install.
+#[derive(Clone)]
+pub struct Installs {
+    inner: Arc<Inner>,
+}
+
+impl Installs {
+    pub fn new(locations: Locations, registry_path: PathBuf, registry: Registry) -> Installs {
+        Installs {
+            inner: Arc::new(Inner {
+                entries: Mutex::new(BTreeMap::new()),
+                locations,
+                registry_path,
+                registry: Mutex::new(registry),
+            }),
+        }
+    }
+
+    /// What to draw on this app's card, or nothing when it is not being installed.
+    pub fn view(&self, app_id: &str) -> Option<InstallView> {
+        self.inner.entries.lock().ok()?.get(app_id).map(|entry| entry.view.clone())
+    }
+
+    /// Asks the install that is running to stop. Bytes already downloaded are kept for next time.
+    pub fn cancel(&self, app_id: &str) {
+        if let Ok(entries) = self.inner.entries.lock() {
+            if let Some(entry) = entries.get(app_id) {
+                entry.cancel.store(true, Ordering::Relaxed);
+            }
+        }
+    }
+
+    /// The versions on this machine, for the window's cards.
+    pub fn installed(&self) -> BTreeMap<String, String> {
+        match self.inner.registry.lock() {
+            Ok(registry) => registry
+                .apps
+                .iter()
+                .map(|(id, app)| (id.clone(), app.version.clone()))
+                .collect(),
+            Err(_) => BTreeMap::new(),
+        }
+    }
+
+    /// Builds the plan for one app from the catalog and starts it on its own thread.
+    pub fn start(&self, app: &AppEntry, platform: Option<Platform>) -> Result<(), String> {
+        let Some(platform) = platform else {
+            return Err("this build does not know which platform it is for".to_string());
+        };
+        let Some(download) = app.download_for(platform) else {
+            return Err(format!("{} has no files for {}", app.id, platform.key()));
+        };
+        let tag = if download.tag.is_empty() { app.tag.clone() } else { download.tag.clone() };
+        if tag.is_empty() || download.asset.is_empty() {
+            return Err(format!("{} has no release to download", app.id));
+        }
+        let plan = InstallPlan {
+            app_id: app.id.clone(),
+            version: if download.version.is_empty() {
+                app.version.clone()
+            } else {
+                download.version.clone()
+            },
+            url: format!("https://github.com/{REPO}/releases/download/{tag}/{}", download.asset),
+            sha256: download.sha256.clone(),
+            asset_name: download.asset.clone(),
+        };
+
+        {
+            let entries = self.inner.entries.lock().map_err(|_| "the install table is locked".to_string())?;
+            if entries.get(&plan.app_id).map(|entry| entry.running).unwrap_or(false) {
+                return Err(format!("{} is already being installed", plan.app_id));
+            }
+        }
+
+        let cancel = Arc::new(AtomicBool::new(false));
+        if let Ok(mut entries) = self.inner.entries.lock() {
+            entries.insert(
+                plan.app_id.clone(),
+                Entry {
+                    view: InstallView {
+                        percent: 0,
+                        line: "Starting".to_string(),
+                        cancellable: true,
+                        failed: false,
+                    },
+                    cancel: cancel.clone(),
+                    running: true,
+                },
+            );
+        }
+
+        crate::logging::info(format!(
+            "install: {} {} from {}",
+            plan.app_id, plan.version, plan.url
+        ));
+
+        let inner = Arc::clone(&self.inner);
+        std::thread::spawn(move || {
+            let fetcher = HttpFetcher::new();
+            let mut last = String::new();
+            let outcome = installer::install(&plan, &inner.locations, &fetcher, &cancel, &mut |stage| {
+                let (line, percent, cancellable) = describe(&stage);
+                if line != last {
+                    crate::logging::info(format!("install: {} {line}", plan.app_id));
+                    last = line.clone();
+                }
+                if let Ok(mut entries) = inner.entries.lock() {
+                    if let Some(entry) = entries.get_mut(&plan.app_id) {
+                        entry.view = InstallView {
+                            percent,
+                            line,
+                            cancellable,
+                            failed: matches!(stage, Stage::Failed(_)),
+                        };
+                        if stage.is_finished() {
+                            entry.running = false;
+                        }
+                    }
+                }
+            });
+
+            match outcome {
+                Ok(installed) => {
+                    crate::logging::info(format!(
+                        "install: {} landed in {}",
+                        plan.app_id,
+                        installed.target.display()
+                    ));
+                    if let Ok(mut registry) = inner.registry.lock() {
+                        registry.record(InstalledApp {
+                            id: plan.app_id.clone(),
+                            version: plan.version.clone(),
+                            path: installed.target.clone(),
+                            previous: installed.previous.as_ref().map(|_| plan.version.clone()),
+                            installed_at: crate::logging::stamp(),
+                        });
+                        if let Err(error) = registry.save(&inner.registry_path) {
+                            crate::logging::warn(format!("install: the registry was not saved ({error})"));
+                        }
+                    }
+                }
+                Err(error) => {
+                    crate::logging::error(format!("install: {} failed: {error}", plan.app_id));
+                }
+            }
+
+            // The line stays on the card for a moment, then the card goes back to normal.
+            std::thread::sleep(std::time::Duration::from_millis(2500));
+            if let Ok(mut entries) = inner.entries.lock() {
+                if let Some(entry) = entries.get(&plan.app_id) {
+                    if !entry.running {
+                        entries.remove(&plan.app_id);
+                    }
+                }
+            }
+        });
+
+        Ok(())
+    }
+}
+
+fn describe(stage: &Stage) -> (String, u8, bool) {
+    match stage {
+        Stage::Downloading(progress) => (
+            format!(
+                "Downloading · {} of {}",
+                mh_engine::human_size(progress.downloaded),
+                progress
+                    .total
+                    .map(mh_engine::human_size)
+                    .unwrap_or_else(|| "?".to_string())
+            ),
+            progress.percent(),
+            true,
+        ),
+        Stage::Checking => ("Checking the file".to_string(), 100, false),
+        Stage::Unpacking => ("Unpacking".to_string(), 100, false),
+        Stage::Swapping => ("Putting it in place".to_string(), 100, false),
+        Stage::Done => ("Installed".to_string(), 100, false),
+        Stage::Cancelled => ("Stopped".to_string(), 0, false),
+        Stage::Failed(why) => (why.clone(), 0, false),
+    }
+}

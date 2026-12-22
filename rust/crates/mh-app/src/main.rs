@@ -9,6 +9,7 @@
 
 mod catalog_sync;
 mod crash;
+mod installs;
 mod logging;
 mod settings;
 
@@ -21,7 +22,8 @@ use gpui::{point, px, size, App, Bounds, TitlebarOptions, WindowBounds, WindowOp
 
 use mh_core::i18n::Lang;
 use mh_platform::{paths, WindowState};
-use mh_ui::{Hub, HubEvent};
+use mh_engine::installer::Locations;
+use mh_ui::{Hub, HubEvent, InstallSource, InstalledSource};
 
 /// What the command line can change. Everything here is for testing and for CI; a person starting
 /// the Hub from the Start menu or the Dock passes nothing.
@@ -93,10 +95,36 @@ fn main() {
         window_state.width, window_state.height, window_state.x, window_state.y
     ));
 
+    // Where apps live, and the table the window reads while an install runs.
+    let (install_root, official_root) = paths::install_root();
+    if official_root {
+        logging::info(format!(
+            "install root: {} (the same one the current build uses)",
+            install_root.display()
+        ));
+    } else {
+        logging::warn(format!(
+            "install root: {} (the shared one is not writable without the helper, so apps go in the Hub's own folder)",
+            install_root.display()
+        ));
+    }
+    let locations = Locations {
+        root: install_root.clone(),
+        downloads: data.join("downloads"),
+        // Beside the apps on purpose: the swap is a rename, and a rename cannot cross a volume.
+        staging: install_root.join(".staging"),
+    };
+    let installs = installs::Installs::new(locations, data.join("installed.json"), registry);
+    logging::info(format!("installed: {} apps", installs.installed().len()));
+
     let lang = settings.lang();
     let palette = settings.palette();
     let settings_path = paths::settings_file();
     let shared_settings = Arc::new(Mutex::new(settings));
+    let installs_for_view = installs.clone();
+    let installs_for_handler = installs.clone();
+    let catalog_for_handler = catalog.clone();
+    let platform_for_handler = mh_core::platform::Platform::current();
     let smoke_ms = options.smoke_ms;
     let open_app = options.open_app.clone();
     let data_for_thread = data.clone();
@@ -113,6 +141,30 @@ fn main() {
             let path = settings_path.clone();
             Arc::new(move |event: HubEvent| {
                 logging::info(format!("event: {event:?}"));
+                match &event {
+                    HubEvent::Install(id) => {
+                        let found = catalog_for_handler
+                            .apps
+                            .iter()
+                            .find(|app| &app.id == id)
+                            .cloned();
+                        match found {
+                            Some(app) => {
+                                if let Err(error) =
+                                    installs_for_handler.start(&app, platform_for_handler)
+                                {
+                                    logging::error(format!("install: {error}"));
+                                }
+                            }
+                            None => logging::error(format!("install: no app called {id}")),
+                        }
+                    }
+                    HubEvent::CancelInstall(id) => {
+                        logging::info(format!("install: stopping {id}"));
+                        installs_for_handler.cancel(id);
+                    }
+                    _ => {}
+                }
                 if let HubEvent::Language(lang) = &event {
                     if let Ok(mut settings) = shared.lock() {
                         settings.set_lang(*lang);
@@ -126,10 +178,20 @@ fn main() {
 
         let catalog_for_view = catalog.clone();
         let installed_for_view = installed.clone();
+        let install_source: InstallSource = {
+            let table = installs_for_view.clone();
+            Arc::new(move |id: &str| table.view(id))
+        };
+        let installed_source: InstalledSource = {
+            let table = installs_for_view.clone();
+            Arc::new(move || table.installed())
+        };
         let hub = cx.new(move |cx| {
             let mut hub = Hub::new(cx);
             hub.set_catalog(catalog_for_view);
             hub.set_installed(installed_for_view);
+            hub = hub.with_installs(install_source);
+            hub = hub.with_installed_source(installed_source);
             hub.set_language(lang);
             hub.set_palette(palette);
             hub.with_handler(handler)

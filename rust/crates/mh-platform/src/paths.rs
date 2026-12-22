@@ -1,7 +1,7 @@
 //! Where the Hub keeps its own files. One answer per platform, and the same one the WebView build
 //! already uses, so an upgrade finds the settings that are already there.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// The folder for the Hub's own data: settings, the cached catalog, logs.
 pub fn data_dir() -> PathBuf {
@@ -47,6 +47,56 @@ pub fn catalog_signature_cache() -> PathBuf {
 /// Where the window's own state is remembered.
 pub fn window_state_file() -> PathBuf {
     data_dir().join("window.json")
+}
+
+/// Where apps are installed, and whether that is the place the WebView build uses.
+///
+/// Windows: `C:\Program Files\MatboHub`, the root the existing build installs into, so an app
+/// installed by one build is visible to the other. That folder needs administrator rights and the
+/// Hub has no helper service yet, so when it is not writable the Hub installs under
+/// `%LOCALAPPDATA%\MatboHub` and says so in the log. macOS: `/Applications`, falling back to
+/// `~/Applications`, which is what the Swift installer does.
+pub fn install_root() -> (PathBuf, bool) {
+    #[cfg(target_os = "windows")]
+    {
+        if let Some(program_files) = std::env::var_os("ProgramFiles") {
+            let root = PathBuf::from(program_files).join("MatboHub");
+            if is_writable(&root) {
+                return (root, true);
+            }
+        }
+        return (data_dir(), false);
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let applications = PathBuf::from("/Applications");
+        if is_writable(&applications) {
+            return (applications, true);
+        }
+        if let Some(home) = std::env::var_os("HOME") {
+            return (PathBuf::from(home).join("Applications"), false);
+        }
+    }
+    (data_dir().join("apps"), false)
+}
+
+/// True when this process can create files in `folder`, which is the only question that matters
+/// before an install starts.
+pub fn is_writable(folder: &Path) -> bool {
+    if !folder.exists() {
+        return folder
+            .parent()
+            .map(|parent| parent.exists() && is_writable(parent))
+            .unwrap_or(false);
+    }
+    let probe = folder.join(".matbohub-write-check");
+    match std::fs::write(&probe, b"") {
+        Ok(()) => {
+            let _ = std::fs::remove_file(&probe);
+            true
+        }
+        Err(_) => false,
+    }
 }
 
 /// Where the app's own settings live.

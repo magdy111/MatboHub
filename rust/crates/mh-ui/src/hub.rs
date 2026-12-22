@@ -41,6 +41,8 @@ pub enum Action {
 pub enum HubEvent {
     /// One app's page was asked for.
     OpenApp(String),
+    /// Stop the install that is running for this app.
+    CancelInstall(String),
     /// Back to the home page.
     Back,
     Install(String),
@@ -59,8 +61,32 @@ pub enum Route {
     App(String),
 }
 
+/// What the window shows while an app is being installed or updated.
+#[derive(Debug, Clone, PartialEq)]
+pub struct InstallView {
+    /// 0 to 100.
+    pub percent: u8,
+    /// One line under the bar, already in the page's language.
+    pub line: String,
+    /// Whether stopping it right now would work.
+    pub cancellable: bool,
+    /// True when the last attempt failed and the line says why.
+    pub failed: bool,
+}
+
+/// Where the window asks how an install is doing. The engine answers; the window never runs one.
+pub type InstallSource = Arc<dyn Fn(&str) -> Option<InstallView> + Send + Sync>;
+
+/// Where the window asks which versions are on this machine now. An install that just finished
+/// changes the cards without the window having to be told.
+pub type InstalledSource = Arc<dyn Fn() -> BTreeMap<String, String> + Send + Sync>;
+
 /// The Hub's one window.
 pub struct Hub {
+    /// Installs in flight, by app id.
+    installs: Option<InstallSource>,
+    /// What is on the machine right now, asked once per frame.
+    installed_source: Option<InstalledSource>,
     route: Route,
     catalog: Catalog,
     platform: Option<Platform>,
@@ -91,6 +117,8 @@ impl Hub {
             strings: Strings::load(Lang::default()),
             palette: Palette::default(),
             hero: 0,
+            installs: None,
+            installed_source: None,
             route: Route::Home,
             images: HashMap::new(),
             loading: true,
@@ -137,6 +165,22 @@ impl Hub {
 
     pub fn set_palette(&mut self, palette: Palette) {
         self.palette = palette;
+    }
+
+    /// Hands the view a way to ask what is installed now.
+    pub fn with_installed_source(mut self, source: InstalledSource) -> Hub {
+        self.installed_source = Some(source);
+        self
+    }
+
+    /// Hands the view a way to ask how an install is doing.
+    pub fn with_installs(mut self, source: InstallSource) -> Hub {
+        self.installs = Some(source);
+        self
+    }
+
+    fn install_view(&self, app_id: &str) -> Option<InstallView> {
+        self.installs.as_ref().and_then(|source| source(app_id))
     }
 
     /// Hands the view somewhere to send what it was asked to do. The view never acts on it.
@@ -244,6 +288,11 @@ impl Hub {
 
 impl Render for Hub {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // The registry is the truth about what is installed, and it changes while the page is
+        // open: an install that just finished turns its card into Open on the next frame.
+        if let Some(source) = &self.installed_source {
+            self.installed = source();
+        }
         let tokens = Tokens::of(self.palette);
         let metrics = Metrics::default();
         let width = f32::from(window.viewport_size().width);
@@ -715,6 +764,69 @@ impl Hub {
             }))
             .child(label);
 
+        // While an install is running the strip says what it is doing instead of offering the
+        // button again, and a repeating animation keeps the window drawing so the percentage
+        // actually moves.
+        let action_element: AnyElement = match self.install_view(&app.id) {
+            Some(view) => {
+                let cancel_id = app.id.clone();
+                let mut column = div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(4.0))
+                    .child(
+                        div()
+                            .text_size(px(10.5))
+                            .text_color(gpui::rgba(0xFFFFFFD9))
+                            .child(view.line.clone()),
+                    )
+                    .child(
+                        div()
+                            .w(px(110.0))
+                            .h(px(4.0))
+                            .rounded(px(2.0))
+                            .bg(gpui::rgba(0xFFFFFF4D))
+                            .child(
+                                div()
+                                    .w(px(110.0 * (view.percent.min(100) as f32) / 100.0))
+                                    .h(px(4.0))
+                                    .rounded(px(2.0))
+                                    .bg(gpui::rgba(0xFFFFFFFF)),
+                            ),
+                    );
+                if view.cancellable {
+                    column = column.child(
+                        div()
+                            .id(ElementId::Name(format!("cancel-{}", app.id).into()))
+                            .h(px(20.0))
+                            .px(px(8.0))
+                            .rounded(px(6.0))
+                            .flex()
+                            .items_center()
+                            .text_size(px(10.5))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .bg(gpui::rgba(0xFFFFFF24))
+                            .text_color(gpui::rgba(0xFFFFFFFF))
+                            .cursor_pointer()
+                            .on_click(cx.listener(move |this, _event, _window, cx| {
+                                cx.stop_propagation();
+                                this.emit(HubEvent::CancelInstall(cancel_id.clone()));
+                                cx.notify();
+                            }))
+                            .child(self.strings.get("cancel").to_string()),
+                    );
+                }
+                column
+                    .with_animation(
+                        ElementId::Name(format!("tick-{}", app.id).into()),
+                        Animation::new(Duration::from_millis(120)).repeat(),
+                        move |element, _| element,
+                    )
+                    .into_any_element()
+            }
+            None => pill.into_any_element(),
+        };
+
         let strip = div()
             .w_full()
             .h(px(metrics.card_strip_h))
@@ -744,7 +856,7 @@ impl Hub {
                             .child(line),
                     ),
             )
-            .child(pill);
+            .child(action_element);
 
         let open_id = app.id.clone();
         // The reveal: 200ms on the approved curve, each card 20ms after the one before it.
