@@ -72,6 +72,140 @@ pub fn render(material: &Material<'_>) -> String {
     out
 }
 
+/// What leaves the machine when a report is sent. The same shape the WebView build posts, so the
+/// same Worker accepts it.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Payload {
+    pub app: String,
+    #[serde(rename = "appVersion")]
+    pub app_version: String,
+    #[serde(rename = "hubVersion")]
+    pub hub_version: String,
+    pub os: String,
+    pub kind: String,
+    pub summary: String,
+    pub log: String,
+}
+
+impl Payload {
+    /// Everything that leaves goes through the cleaner, whichever caller built it, so one new log
+    /// line cannot carry a name out.
+    pub fn cleaned(mut self) -> Payload {
+        self.app = sanitise(&self.app);
+        self.app_version = sanitise(&self.app_version);
+        self.hub_version = sanitise(&self.hub_version);
+        self.os = sanitise(&self.os);
+        self.kind = sanitise(&self.kind);
+        self.summary = sanitise(&self.summary);
+        self.log = sanitise(&self.log);
+        self
+    }
+
+    pub fn to_json(&self) -> String {
+        serde_json::to_string(self).unwrap_or_else(|_| "{}".to_string())
+    }
+}
+
+/// The places a report must never name: the person's home folder, the machine, the account, an
+/// address, a token. This follows the WebView build's cleaner rule for rule, because the promise
+/// made to the owner was about what leaves the machine, not about which build sent it.
+pub fn sanitise(text: &str) -> String {
+    if text.is_empty() {
+        return String::new();
+    }
+    let mut out = text.to_string();
+    if let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")) {
+        let home = home.to_string_lossy().to_string();
+        if home.len() > 3 {
+            out = out.replace(&home, "%USERPROFILE%");
+        }
+    }
+    for machine in [host_name(), std::env::var("COMPUTERNAME").unwrap_or_default()] {
+        if machine.len() > 2 {
+            out = out.replace(&machine, "<pc>");
+        }
+    }
+    for user in [std::env::var("USER").unwrap_or_default(), std::env::var("USERNAME").unwrap_or_default()] {
+        if user.len() > 1 {
+            out = replace_whole_word(&out, &user, "<user>");
+        }
+    }
+    out = out.replace(&crate::paths::data_dir().display().to_string(), "%LOCALAPPDATA%\\MatboHub");
+    out = redact_tokens(&out);
+    redact_addresses(&out)
+}
+
+/// The machine's name, for the cleaner. Empty when the system will not say.
+pub fn host_name() -> String {
+    sysinfo::System::host_name().unwrap_or_default()
+}
+
+fn replace_whole_word(text: &str, word: &str, with: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let bytes: Vec<char> = text.chars().collect();
+    let target: Vec<char> = word.chars().collect();
+    let mut at = 0usize;
+    while at < bytes.len() {
+        let fits = at + target.len() <= bytes.len()
+            && bytes[at..at + target.len()].iter().zip(&target).all(|(a, b)| a.eq_ignore_ascii_case(b));
+        let before_ok = at == 0 || !bytes[at - 1].is_alphanumeric();
+        let after = at + target.len();
+        let after_ok = after >= bytes.len() || !bytes[after].is_alphanumeric();
+        if fits && before_ok && after_ok {
+            out.push_str(with);
+            at = after;
+        } else {
+            out.push(bytes[at]);
+            at += 1;
+        }
+    }
+    out
+}
+
+/// GitHub tokens, wherever a log line printed one.
+fn redact_tokens(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let chars: Vec<char> = text.chars().collect();
+    let mut at = 0usize;
+    while at < chars.len() {
+        let rest: String = chars[at..].iter().take(12).collect();
+        let starts = ["ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_"];
+        if let Some(prefix) = starts.iter().find(|prefix| rest.starts_with(**prefix)) {
+            let mut end = at + prefix.len();
+            while end < chars.len() && (chars[end].is_ascii_alphanumeric() || chars[end] == '_') {
+                end += 1;
+            }
+            if end - at >= prefix.len() + 20 {
+                out.push_str("[redacted]");
+                at = end;
+                continue;
+            }
+        }
+        out.push(chars[at]);
+        at += 1;
+    }
+    out
+}
+
+/// An address, wherever it turns up.
+fn redact_addresses(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for (index, piece) in text.split_inclusive(char::is_whitespace).enumerate() {
+        let trimmed = piece.trim_end();
+        let tail = &piece[trimmed.len()..];
+        let looks_like_address = trimmed.contains('@')
+            && trimmed.split('@').nth(1).map(|domain| domain.contains('.')).unwrap_or(false)
+            && !trimmed.contains('/');
+        if looks_like_address && index < usize::MAX {
+            out.push_str("<email>");
+            out.push_str(tail);
+        } else {
+            out.push_str(piece);
+        }
+    }
+    out
+}
+
 /// Writes a report beside the Hub's own files and answers where it went.
 pub fn write(data_dir: &Path, text: &str) -> Result<PathBuf, String> {
     let folder = data_dir.join("reports");
@@ -146,6 +280,32 @@ mod tests {
         assert_eq!(tail.lines().count(), 5);
         assert!(tail.contains("line 499"));
         assert!(!tail.contains("line 100"));
+    }
+
+    #[test]
+    fn nothing_that_names_the_person_leaves() {
+        let text = "saved to /home/someone/Desktop/x and mail someone@example.com token ghp_abcdefghijklmnopqrstuvwx";
+        let clean = sanitise(text);
+        assert!(!clean.contains("someone@example.com"), "{clean}");
+        assert!(clean.contains("<email>"), "{clean}");
+        assert!(!clean.contains("ghp_abcdefghijklmnopqrstuvwx"), "{clean}");
+        assert!(clean.contains("[redacted]"), "{clean}");
+    }
+
+    #[test]
+    fn a_payload_is_cleaned_all_the_way_through() {
+        let payload = Payload {
+            app: "matbo-hub".to_string(),
+            app_version: "0.3.0".to_string(),
+            hub_version: "0.3.0".to_string(),
+            os: "windows x86_64".to_string(),
+            kind: "full".to_string(),
+            summary: "wrote to C:/Users/name/AppData".to_string(),
+            log: "contact someone@example.com".to_string(),
+        }
+        .cleaned();
+        assert!(!payload.log.contains("someone@example.com"));
+        assert!(payload.to_json().contains("\"hubVersion\":\"0.3.0\""));
     }
 
     #[test]

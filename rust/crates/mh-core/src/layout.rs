@@ -42,7 +42,7 @@ impl Default for Metrics {
             min_card_w: 232.0,
             card_art_h: 130.0,
             card_strip_h: 60.0,
-            hero_h: 214.0,
+            hero_h: 186.0,
             radius_window: 12.0,
             radius_card: 13.0,
             radius_hero: 16.0,

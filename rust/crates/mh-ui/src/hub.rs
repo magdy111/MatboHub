@@ -692,6 +692,9 @@ impl Hub {
 
     fn toolbar(&self, tokens: &Tokens, family: &str, cx: &mut Context<Self>) -> AnyElement {
         let metrics = Metrics::default().scaled(self.ui_scale);
+        // The search box lives on the home page and the apps page, where there is a list to
+        // narrow. Settings and the themes have nothing to search, so it stays away.
+        let search_here = matches!(self.route, Route::Home | Route::Apps);
         let typed = !self.query.is_empty();
         let mut search = div()
             .id("search-box")
@@ -786,7 +789,11 @@ impl Hub {
                     .font_family(family)
                     .child(mh_core::APP_NAME),
             )
-            .child(search)
+            .child(if search_here {
+                search.into_any_element()
+            } else {
+                div().w(px(300.0)).into_any_element()
+            })
             .child(check)
             .into_any_element()
     }
@@ -1153,10 +1160,9 @@ impl Hub {
             .child(action_element);
 
         let open_id = app.id.clone();
-        // The reveal: 200ms on the approved curve, each card 20ms after the one before it.
-        let total = motion::REVEAL_MS + motion::STAGGER_MS * index as u64;
-        let delay = motion::stagger(index);
-        let length = Duration::from_millis(motion::REVEAL_MS);
+        // The cards do not arrive one after another any more: that held the content back. Two
+        // motions only, as asked: the page transition, and the small grow on hover.
+        let _ = index;
 
         let card = div()
             .id(ElementId::Name(format!("card-{}", app.id).into()))
@@ -1180,20 +1186,7 @@ impl Hub {
             }))
             .child(art)
             .child(strip);
-        // With the animation switch off the card is simply there: same card, no reveal.
-        if !self.motion {
-            return card.into_any_element();
-        }
-        card.with_animation(
-            ElementId::Name(format!("card-in-{}", app.id).into()),
-            Animation::new(Duration::from_millis(total)),
-            move |element, t| {
-                let elapsed = Duration::from_secs_f32(t * (total as f32 / 1000.0));
-                let progress = motion::progress(elapsed, delay, length);
-                element.opacity(progress).mt(px(14.0 * (1.0 - progress)))
-            },
-        )
-        .into_any_element()
+        card.into_any_element()
     }
 
     // ---- the billboard ---------------------------------------------------------------------
@@ -2430,9 +2423,7 @@ impl Hub {
     fn skeleton_grid(&self, tokens: &Tokens, metrics: &Metrics, card_width: f32) -> AnyElement {
         let mut cards: Vec<AnyElement> = Vec::new();
         for i in 0..8usize {
-            let total = motion::REVEAL_MS + motion::STAGGER_MS * i as u64;
-            let delay = motion::stagger(i);
-            let length = Duration::from_millis(motion::REVEAL_MS);
+            let _ = i;
             cards.push(
                 div()
                     .w(px(card_width))
@@ -2452,14 +2443,6 @@ impl Hub {
                             .w_full()
                             .h(px(metrics.card_strip_h))
                             .bg(to_gpui(tokens.strip)),
-                    )
-                    .with_animation(
-                        ElementId::Name(format!("skeleton-{i}").into()),
-                        Animation::new(Duration::from_millis(total)),
-                        move |element, t| {
-                            let elapsed = Duration::from_secs_f32(t * (total as f32 / 1000.0));
-                            element.opacity(motion::progress(elapsed, delay, length))
-                        },
                     )
                     .into_any_element(),
             );

@@ -118,7 +118,15 @@ fn main() {
         .collect();
     logging::info(format!("registry: {} apps installed", installed.len()));
 
-    let window_state = WindowState::load(&paths::window_state_file());
+    // A machine that has never opened the Hub gets the window in the middle of the screen, not in
+    // the corner: the default rectangle is at (0,0), which every screen counts as on screen.
+    let window_state_file = paths::window_state_file();
+    let first_run = !window_state_file.exists();
+    let window_state = if window_state_file.exists() {
+        WindowState::load(&window_state_file)
+    } else {
+        WindowState::default()
+    };
     logging::info(format!(
         "window: {}x{} at {},{}",
         window_state.width, window_state.height, window_state.x, window_state.y
@@ -408,7 +416,14 @@ fn main() {
                 }
             })
             .collect();
-        let fitted = window_state.resolved(&displays);
+        // A first run has nothing remembered, and the default rectangle sits at (0,0), which every
+        // screen counts as on screen. So a first run is placed in the middle instead.
+        let fitted = if first_run {
+            let first = mh_platform::displays::first_window(&displays);
+            first.resolved(&displays)
+        } else {
+            window_state.resolved(&displays)
+        };
         logging::info(format!(
             "window: opening at {}x{} with {} screen(s)",
             fitted.w,

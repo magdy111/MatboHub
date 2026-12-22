@@ -89,6 +89,28 @@ pub fn fit_to_displays(wanted: Rect, displays: &[DisplayInfo]) -> Rect {
     }
 }
 
+/// The window a first run should open: the design's own size, in the middle of the main screen.
+///
+/// The default rectangle sits at (0,0), which every screen counts as "on screen", so a Hub that
+/// has never been placed would open in the corner and stay there. This is the answer for a
+/// machine with nothing remembered: middle, not corner.
+pub fn first_window(displays: &[DisplayInfo]) -> crate::WindowState {
+    let design = crate::WindowState::default();
+    if displays.is_empty() {
+        return design;
+    }
+    let main = displays[0].visible;
+    let w = design.width.min(main.w * 0.9).max(480.0);
+    let h = design.height.min(main.h * 0.9).max(360.0);
+    crate::WindowState {
+        x: main.x + (main.w - w) / 2.0,
+        y: main.y + (main.h - h) / 2.0,
+        width: w,
+        height: h,
+        maximized: false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
