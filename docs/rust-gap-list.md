@@ -16,7 +16,7 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 | 6 | Settings: accent colour, UI size 80-125%, animation toggle, follow the system appearance | partial - the settings page has the Interface size and the animation switch, and the accent lives on the Themes page where the old build kept it; still missing: the updates and reports sections, and follow-the-system appearance | `ui/js/pages/settings.js` |
 | 7 | Settings: update interval, channel, check now | missing | `ui/js/pages/settings.js` |
 | 8 | Settings: report switch and the send-report button | missing | `ui/js/pages/settings.js` |
-| 9 | What's new inside the Hub, above Settings | missing - the notes are on the app page only | `ui/js/pages/updates.js` |
+| 9 | What's new inside the Hub, above Settings | done - the updates page, opened by the billboard's second button, listing what is waiting with the check and update-all tools | `ui/js/pages/updates.js` |
 | 10 | Language switch, live, Arabic and English | done for the rail and every string the page uses; Arabic mirrors the rail | `ui/js/i18n.js` |
 | 11 | Page transitions and the card-to-page morph | partial - cards and billboard animate in; no morph between pages | `ui/css/motion.css` |
 | 12 | Card hover magnify | partial - the card brightens; it does not grow | `ui/css/motion.css` |

@@ -75,6 +75,8 @@ pub enum Route {
     Themes,
     /// Every app in one list, without the billboard.
     Apps,
+    /// What is waiting to be installed, which is what the billboard's second button opens.
+    Updates,
 }
 
 /// What the window shows while an app is being installed or updated.
@@ -451,6 +453,7 @@ impl Render for Hub {
             Route::Settings => self.settings_page(&tokens, family, &metrics, cx),
             Route::Themes => self.themes_page(&tokens, family, &metrics, cx),
             Route::Apps => self.apps_page(&apps, &tokens, family, &metrics, card_width, cx),
+            Route::Updates => self.updates_page(&apps, &tokens, family, &metrics, card_width, cx),
         };
         let rail = self.rail(&tokens, family, cx);
 
@@ -493,7 +496,7 @@ impl Hub {
 
         let on_settings = matches!(self.route, Route::Settings);
         let on_themes = matches!(self.route, Route::Themes);
-        let on_apps = matches!(self.route, Route::Apps);
+        let on_apps = matches!(self.route, Route::Apps || Route::Updates);
         let mut nav = div().flex().flex_col().gap(px(1.0));
         for (key, active, badge) in [
             ("home", !on_settings && !on_themes && !on_apps, None),
@@ -1134,7 +1137,6 @@ impl Hub {
             Action::Open => self.strings.get("open").to_string(),
         };
         let version = app.version_for(self.platform).to_string();
-        let more_id = app.id.clone();
         let cta_id = app.id.clone();
 
         let art = match self.image(&app.id, "hero") {
@@ -1277,7 +1279,10 @@ impl Hub {
                             .cursor_pointer()
                             .hover(|style| style.opacity(0.9))
                             .on_click(cx.listener(move |this, _event, _window, cx| {
-                                this.emit(HubEvent::Open(more_id.clone()));
+                                // "What's new" is the updates page: what this build can install or
+                                // replace, in one place.
+                                this.route = Route::Updates;
+                                this.emit(HubEvent::Navigate("nav-updates"));
                                 cx.notify();
                             }))
                             .child(self.strings.get("hero_cta2").to_string()),
@@ -1403,6 +1408,72 @@ impl Hub {
                     ),
             )
             .child(switch)
+            .into_any_element()
+    }
+
+    // ---- the updates page -----------------------------------------------------------------
+
+    /// What is waiting to be installed, which is the page the billboard's second button opens.
+    fn updates_page(
+        &self,
+        apps: &[AppEntry],
+        tokens: &Tokens,
+        family: &str,
+        metrics: &Metrics,
+        card_width: f32,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let updates: Vec<AppEntry> = apps.iter().filter(|app| self.has_update(app)).cloned().collect();
+        let words = self.strings.get("apps_word").to_string();
+        let mut index = 0usize;
+        let mut blocks: Vec<AnyElement> = vec![
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(4.0))
+                .child(
+                    div()
+                        .text_size(px(24.0))
+                        .font_weight(FontWeight::BOLD)
+                        .font_family(family)
+                        .text_color(to_gpui(tokens.text))
+                        .child(self.strings.get("nav_updates").to_string()),
+                )
+                .child(
+                    div()
+                        .text_size(px(12.0))
+                        .font_family(family)
+                        .text_color(to_gpui(tokens.text3))
+                        .child(format!("{} {} {}", updates.len(), words, self.strings.get("with_updates"))),
+                )
+                .into_any_element(),
+        ];
+        blocks.push(self.section_head("sec_updates", updates.len(), tokens, family, cx));
+        if updates.is_empty() {
+            blocks.push(
+                div()
+                    .py(px(8.0))
+                    .text_size(px(12.0))
+                    .font_family(family)
+                    .text_color(to_gpui(tokens.text3))
+                    .child(self.strings.get("empty_no_updates").to_string())
+                    .into_any_element(),
+            );
+        } else {
+            blocks.push(self.grid(&updates, &mut index, tokens, family, metrics, card_width, cx));
+        }
+
+        div()
+            .id("updates-page")
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h(px(0.0))
+            .overflow_y_scroll()
+            .px(px(metrics.page_pad_x))
+            .pt(px(10.0))
+            .pb(px(22.0))
+            .children(blocks)
             .into_any_element()
     }
 
