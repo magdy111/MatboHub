@@ -48,6 +48,8 @@ pub enum HubEvent {
     Install(String),
     Open(String),
     Navigate(&'static str),
+    /// The Interface size setting moved, as a percentage.
+    UiScale(u16),
     CheckForUpdates,
     UpdateAll,
     Language(Lang),
@@ -59,6 +61,8 @@ pub enum Route {
     Home,
     /// One app's own page, by catalog id.
     App(String),
+    /// The settings page.
+    Settings,
 }
 
 /// What the window shows while an app is being installed or updated.
@@ -368,6 +372,7 @@ impl Render for Hub {
                 None => self.page(&apps, &tokens, family, &metrics, card_width, cx),
             },
             Route::Home => self.page(&apps, &tokens, family, &metrics, card_width, cx),
+            Route::Settings => self.settings_page(&tokens, family, &metrics, cx),
         };
         let rail = self.rail(&tokens, family, cx);
 
@@ -408,12 +413,13 @@ impl Hub {
             .filter(|app| self.has_update(app))
             .count();
 
+        let on_settings = matches!(self.route, Route::Settings);
         let mut nav = div().flex().flex_col().gap(px(1.0));
         for (key, active, badge) in [
-            ("home", true, None),
+            ("home", !on_settings, None),
             ("apps", false, if updates > 0 { Some(updates) } else { None }),
             ("themes", false, None),
-            ("settings", false, None),
+            ("settings", on_settings, None),
         ] {
             let label = match key {
                 "home" => self.strings.get("nav_home").to_string(),
@@ -440,6 +446,13 @@ impl Hub {
                 .text_color(to_gpui(if active { tokens.text } else { tokens.text2 }))
                 .hover(|style| style.bg(to_gpui(tokens.fill)))
                 .on_click(cx.listener(move |this, _event, _window, cx| {
+                    // The pages that exist move; the ones that do not yet stay where they are,
+                    // so a click never lands the person on an empty screen.
+                    match id {
+                        "nav-home" => this.route = Route::Home,
+                        "nav-settings" => this.route = Route::Settings,
+                        _ => {}
+                    }
                     this.emit(HubEvent::Navigate(id));
                     cx.notify();
                 }))
@@ -1192,6 +1205,100 @@ impl Hub {
     }
 
     // ---- one app's page ---------------------------------------------------------------------
+
+    // ---- the settings page ---------------------------------------------------------------
+
+    fn settings_page(
+        &self,
+        tokens: &Tokens,
+        family: &str,
+        metrics: &Metrics,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let word = |key: &'static str| mh_core::words::word(self.lang, key);
+        let current = (self.ui_scale * 100.0).round() as u16;
+
+        let mut sizes = div().flex().items_center().gap(px(8.0));
+        for percent in [80u16, 90, 100, 110, 125] {
+            let chosen = current == percent;
+            sizes = sizes.child(
+                div()
+                    .id(ElementId::Name(format!("ui-size-{percent}").into()))
+                    .h(px(30.0))
+                    .px(px(14.0))
+                    .rounded(px(8.0))
+                    .flex()
+                    .items_center()
+                    .text_size(px(12.5))
+                    .font_weight(if chosen { FontWeight::SEMIBOLD } else { FontWeight::NORMAL })
+                    .cursor_pointer()
+                    .bg(to_gpui(if chosen { tokens.accent } else { tokens.fill }))
+                    .text_color(to_gpui(if chosen { tokens.accent_ink } else { tokens.text }))
+                    .hover(|style| style.opacity(0.9))
+                    .on_click(cx.listener(move |this, _event, _window, cx| {
+                        this.set_ui_scale(percent as f32 / 100.0);
+                        this.emit(HubEvent::UiScale(percent));
+                        cx.notify();
+                    }))
+                    .child(format!("{percent}%")),
+            );
+        }
+
+        let card = div()
+            .flex()
+            .flex_col()
+            .gap(px(10.0))
+            .p(px(18.0))
+            .rounded(px(metrics.radius_card))
+            .bg(to_gpui(tokens.card))
+            .border_1()
+            .border_color(to_gpui(tokens.line))
+            .child(
+                div()
+                    .text_size(px(14.0))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_family(family)
+                    .text_color(to_gpui(tokens.text))
+                    .child(word("interface_size")),
+            )
+            .child(
+                div()
+                    .text_size(px(12.0))
+                    .font_family(family)
+                    .text_color(to_gpui(tokens.text3))
+                    .child(word("interface_size_note")),
+            )
+            .child(sizes);
+
+        div()
+            .id("settings-page")
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h(px(0.0))
+            .overflow_y_scroll()
+            .px(px(metrics.page_pad_x))
+            .pt(px(10.0))
+            .pb(px(22.0))
+            .gap(px(16.0))
+            .child(
+                div()
+                    .text_size(px(24.0))
+                    .font_weight(FontWeight::BOLD)
+                    .font_family(family)
+                    .text_color(to_gpui(tokens.text))
+                    .child(word("settings_title")),
+            )
+            .child(card)
+            .child(
+                div()
+                    .text_size(px(12.0))
+                    .font_family(family)
+                    .text_color(to_gpui(tokens.text3))
+                    .child(word("coming_next")),
+            )
+            .into_any_element()
+    }
 
     fn app_page(
         &self,

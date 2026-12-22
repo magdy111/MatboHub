@@ -183,6 +183,14 @@ fn main() {
                     }
                     _ => {}
                 }
+                if let HubEvent::UiScale(percent) = &event {
+                    if let Ok(mut settings) = shared.lock() {
+                        settings.set_ui_scale(*percent);
+                        if let Err(error) = settings.save(&path) {
+                            logging::warn(format!("settings: the interface size was not saved ({error})"));
+                        }
+                    }
+                }
                 if let HubEvent::Language(lang) = &event {
                     if let Ok(mut settings) = shared.lock() {
                         settings.set_lang(*lang);

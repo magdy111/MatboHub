@@ -12,6 +12,7 @@ pub mod platform;
 pub mod signature;
 pub mod theme;
 pub mod version;
+pub mod words;
 
 /// The name that goes in the title bar, the install folder and the Start menu.
 pub const APP_NAME: &str = "MatboHub";
