@@ -182,12 +182,66 @@ pub fn build(
     (built, live)
 }
 
+/// The folders the person added with "Add project", kept beside the Builder's own root.
+///
+/// A project folder is used where it lives rather than copied: a project can be hundreds of
+/// megabytes, and copying it would double that for no reason. What is kept here is the list of
+/// places to look, so the list survives a restart.
+pub fn added_roots(root: &Path) -> Vec<PathBuf> {
+    let file = root.join("roots.json");
+    let text = match std::fs::read_to_string(&file) {
+        Ok(text) => text,
+        Err(_) => return Vec::new(),
+    };
+    serde_json::from_str::<Vec<String>>(&text)
+        .map(|list| list.into_iter().map(PathBuf::from).collect())
+        .unwrap_or_default()
+}
+
+/// Adds one project folder to the Builder. The folder has to carry a `hubbuild.json`: adding a
+/// folder that cannot be built would put a row on the page that can never work.
+pub fn add_project(root: &Path, folder: &Path) -> Result<(), String> {
+    if !folder.join("hubbuild.json").is_file() {
+        return Err("builder_fault_manifest".to_string());
+    }
+    let _ = std::fs::create_dir_all(root);
+    let mut list = added_roots(root);
+    if !list.iter().any(|known| known == folder) {
+        list.push(folder.to_path_buf());
+    }
+    let text: Vec<String> = list
+        .iter()
+        .map(|path| path.display().to_string())
+        .collect();
+    std::fs::write(root.join("roots.json"), serde_json::to_string(&text).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())
+}
+
 /// The projects under a root folder: every folder that carries a `hubbuild.json`.
 ///
 /// A folder without one is skipped rather than shown as broken, because the root is a folder the
 /// person pointed at and it will hold other things too. A manifest that does not parse is kept,
 /// with the reason on the row, so a project with a typo can be seen and fixed instead of vanishing.
 pub fn projects_from(root: &Path) -> Vec<mh_core::builder::Project> {
+    let mut found = Vec::new();
+    for extra in added_roots(root) {
+        // An added folder is the project itself, not a folder of projects, so it is read as one
+        // row rather than scanned for children.
+        if let Some(parent) = extra.parent() {
+            let mut rows: Vec<mh_core::builder::Project> = scan(parent)
+                .into_iter()
+                .filter(|row| row.folder == extra)
+                .collect();
+            found.append(&mut rows);
+        }
+    }
+    let mut scanned = scan(root);
+    found.append(&mut scanned);
+    found
+}
+
+/// The projects directly under one folder.
+fn scan(root: &Path) -> Vec<mh_core::builder::Project> {
     let mut found = Vec::new();
     let entries = match std::fs::read_dir(root) {
         Ok(entries) => entries,
@@ -498,6 +552,25 @@ mod tests {
         let broken = projects.iter().find(|p| p.name == "broken").expect("the broken project");
         assert_eq!(broken.status, mh_core::builder::Status::Failed);
         assert!(broken.message.is_some());
+    }
+
+    #[test]
+    fn an_added_project_is_remembered_and_shown() {
+        let root = scratch("addroot");
+        let outside = scratch("outside");
+        std::fs::write(
+            outside.join("hubbuild.json"),
+            r#"{"id":"outside","name":"Outside","build":"sh -c true","output":"out","exe":"O.exe"}"#,
+        )
+        .unwrap();
+        add_project(&root, &outside).expect("a folder with a manifest is added");
+        assert_eq!(added_roots(&root).len(), 1);
+        let projects = projects_from(&root);
+        assert!(projects.iter().any(|p| p.name == "Outside"), "the added project is missing");
+
+        let bare = scratch("bare2");
+        assert!(add_project(&root, &bare).is_err(), "a folder with no manifest must be refused");
+        assert_eq!(added_roots(&root).len(), 1, "a refused folder must not be remembered");
     }
 
     #[test]

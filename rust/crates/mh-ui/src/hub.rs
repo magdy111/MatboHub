@@ -67,6 +67,8 @@ pub enum HubEvent {
     Language(Lang),
     /// Build one project, by id.
     BuildProject(String),
+    /// A folder the person picked for the Builder.
+    AddProject(std::path::PathBuf),
 }
 
 /// Which page the window is showing.

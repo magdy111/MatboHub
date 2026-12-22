@@ -342,6 +342,21 @@ fn main() {
                         }
                     }
                 }
+                if let HubEvent::AddProject(folder) = &event {
+                    let root = paths::data_dir().join("builder");
+                    match mh_engine::builder::add_project(&root, folder) {
+                        Ok(()) => {
+                            logging::info(format!("builder: added {}", folder.display()));
+                            let projects = mh_engine::builder::projects_from(&root);
+                            if let Ok(mut held) = builder_for_handler.lock() {
+                                held.0 = projects;
+                            }
+                        }
+                        Err(fault) => {
+                            logging::warn(format!("builder: {} was not added ({fault})", folder.display()));
+                        }
+                    }
+                }
                 if let HubEvent::BuildProject(id) = &event {
                     let id = id.clone();
                     let cell = builder_for_handler.clone();
