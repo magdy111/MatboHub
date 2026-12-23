@@ -2760,23 +2760,26 @@ impl Hub {
         // The versions this machine knows about, newest first: the one the catalog names, the one
         // installed here, and the one it replaced that is still on disk. A date appears only where
         // the catalog gives one, instead of a date made up for the row.
+        // The facts card above took `installed` and `published` by value, so the history asks the
+        // same two questions again rather than reaching for what was moved.
         let here = self.installed_version(app).is_some();
-        let published_date = if published == "—" { String::new() } else { published.clone() };
-        let latest_chip = if here && installed == version { "installed_tag" } else { "downloaded" };
+        let installed_now = self.installed_version(app).unwrap_or("").to_string();
+        let published_date: String = app.published.chars().take(10).collect();
+        let latest_chip = if here && installed_now == version { "installed_tag" } else { "downloaded" };
         let mut known: Vec<(String, String, String)> = vec![(
             version.clone(),
             self.strings.get(latest_chip).to_string(),
             published_date,
         )];
-        if here && installed != version {
+        if here && installed_now != version {
             known.push((
-                installed.clone(),
+                installed_now.clone(),
                 self.strings.get("installed_tag").to_string(),
                 String::new(),
             ));
         }
         if let Some(previous) = self.previous.get(&app.id) {
-            if *previous != installed && *previous != version {
+            if *previous != installed_now && *previous != version {
                 known.push((previous.clone(), String::new(), String::new()));
             }
         }
