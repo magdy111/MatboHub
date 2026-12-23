@@ -185,6 +185,13 @@ fn main() {
     }
 
     let (catalog, source) = catalog_sync::best_available(&data);
+    // A list the Hub could not check is still shown, with one quiet line saying so: the apps are
+    // all there, they may simply be a few days behind.
+    let catalog_note: Option<&'static str> = match source {
+        "the copy inside the app" => Some("catalog_old_builtin"),
+        "the copy on disk, unsigned" => Some("catalog_old_unsigned"),
+        _ => None,
+    };
     // One copy of the catalog that the refresh thread can replace and the window can read.
     let live_catalog = std::sync::Arc::new(std::sync::Mutex::new(catalog.clone()));
     let last_report: std::sync::Arc<std::sync::Mutex<Option<String>>> =
@@ -823,6 +830,7 @@ fn main() {
             hub.set_accent_on(accent_on);
             hub.set_motion(motion_on);
             hub.set_auto_report(auto_report_on);
+            hub.set_catalog_note(catalog_note);
             hub = hub.with_restored_scroll(restore_scroll);
             if let Some(app_id) = restore_app.clone() {
                 if hub.has_app(&app_id) {

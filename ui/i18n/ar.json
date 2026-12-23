@@ -204,5 +204,7 @@
   "builder_stage_check": "فحص التطبيق",
   "builder_stage_replace": "استبدال النسخة القديمة",
   "builder_stage_copy": "النسخ إلى Applications",
-  "builder_stage_done": "تم التثبيت"
+  "builder_stage_done": "تم التثبيت",
+  "catalog_old_builtin": "القائمة دي جاية مع البرنامج نفسه: الهاب مقدرش يقرا قائمة أحدث، فممكن تكون قديمة.",
+  "catalog_old_unsigned": "دي آخر قائمة حفظها الهاب ولسه ما اتحققتش، فممكن تكون قديمة."
 }

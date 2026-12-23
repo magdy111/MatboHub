@@ -204,5 +204,7 @@
   "builder_stage_check": "Checking the app",
   "builder_stage_replace": "Replacing the old version",
   "builder_stage_copy": "Copying into Applications",
-  "builder_stage_done": "Installed"
+  "builder_stage_done": "Installed",
+  "catalog_old_builtin": "This list came with the build itself: the Hub could not read a newer one, so it may be out of date.",
+  "catalog_old_unsigned": "This is the last list the Hub saved, and it has not been checked yet, so it may be out of date."
 }

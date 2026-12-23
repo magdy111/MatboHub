@@ -140,6 +140,9 @@ pub const HOME_KEYS: &[&str] = &[
     "notes_label",
     "details_label",
     "category_label",
+    // The line that says the list may be old.
+    "catalog_old_builtin",
+    "catalog_old_unsigned",
     // The version history at the foot of the app's page.
     "version_history",
     "downloaded",

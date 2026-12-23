@@ -238,6 +238,9 @@ pub struct Hub {
     /// Whether a failure is reported by itself. Off means the Hub writes the report and stops
     /// there, and the person sends it if they want to.
     auto_report: bool,
+    /// A word about where the list came from, when it is one the Hub could not check. The key of
+    /// the sentence, so the page can say it in whichever language is on.
+    catalog_note: Option<&'static str>,
     /// The version each installed app would return to, when it has an earlier one on disk.
     previous: BTreeMap<String, String>,
     /// The app whose roll back has been asked for once and is waiting to be confirmed.
@@ -291,6 +294,7 @@ impl Hub {
             accent_on: true,
             motion: true,
             auto_report: true,
+            catalog_note: None,
             previous: BTreeMap::new(),
             confirm_rollback: None,
             previous_source: None,
@@ -343,6 +347,9 @@ impl Hub {
 
     /// A newer catalog, already checked by the app.
     pub fn set_catalog(&mut self, catalog: Catalog) {
+        // A catalog that arrived and was accepted is current, so the warning about an old list
+        // goes away by itself.
+        self.catalog_note = None;
         self.catalog = catalog;
         self.loading = false;
         self.prepare_images();
@@ -377,6 +384,12 @@ impl Hub {
 
     pub fn set_auto_report(&mut self, on: bool) {
         self.auto_report = on;
+    }
+
+    /// Says where the list came from, when it is a copy the Hub could not check. `None` takes the
+    /// line away: a catalog that was just accepted is current.
+    pub fn set_catalog_note(&mut self, note: Option<&'static str>) {
+        self.catalog_note = note;
     }
 
     /// Whether an app matches what was typed. Matches the name and the id, in either language's
@@ -752,6 +765,20 @@ impl Render for Hub {
         };
         let rail = self.rail(&tokens, family, cx);
 
+        // A list the Hub could not check is worth one quiet line, not a banner: the apps are all
+        // there, they may simply be a few days behind.
+        let note: Option<AnyElement> = self.catalog_note.map(|key| {
+            div()
+                .px(px(16.0))
+                .py(px(6.0))
+                .text_size(px(11.5))
+                .font_family(family)
+                .text_color(to_gpui(tokens.text2))
+                .bg(to_gpui(tokens.fill))
+                .child(self.strings.get(key).to_string())
+                .into_any_element()
+        });
+
         let content = div()
             .flex()
             .flex_col()
@@ -759,6 +786,7 @@ impl Render for Hub {
             .min_w(px(0.0))
             .overflow_hidden()
             .child(toolbar)
+            .children(note)
             .child(page);
 
         // Arabic reads right to left, so the rail changes sides and the page mirrors with it.
