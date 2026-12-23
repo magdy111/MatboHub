@@ -76,7 +76,10 @@ mod tests {
 
     #[test]
     fn each_language_asks_for_its_own_face() {
-        assert_eq!(family(Lang::En), "Inter");
+        // The name the file itself carries, not the one it is usually called: a family the system
+        // does not have draws nothing at all, and "Inter Variable" is what InterVariable.ttf
+        // calls itself.
+        assert_eq!(family(Lang::En), "Inter Variable");
         assert_eq!(family(Lang::Ar), "IBM Plex Sans Arabic");
     }
 }
