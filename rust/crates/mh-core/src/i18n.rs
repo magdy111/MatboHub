@@ -140,6 +140,11 @@ pub const HOME_KEYS: &[&str] = &[
     "notes_label",
     "details_label",
     "category_label",
+    // The version history at the foot of the app's page.
+    "version_history",
+    "downloaded",
+    "installed_tag",
+    "restore",
 ];
 
 #[cfg(test)]

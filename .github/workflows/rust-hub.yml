@@ -71,6 +71,13 @@ jobs:
           workspaces: rust
           key: ${{ matrix.target }}
 
+      # The window's own maths — how the frames are paced, what the version history says — is
+      # pure and testable without opening a window, but the window's crate only builds where
+      # GPUI's dependencies are all present, which is these runners and not the Linux one.
+      - name: Test the window
+        working-directory: rust
+        run: cargo test -p mh-ui --target ${{ matrix.target }}
+
       - name: Build the Hub
         working-directory: rust
         run: cargo build --release -p mh-app --target ${{ matrix.target }}

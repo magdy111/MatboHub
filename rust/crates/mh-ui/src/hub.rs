@@ -137,6 +137,75 @@ pub fn frames_drawn() -> u64 {
     FRAMES.load(std::sync::atomic::Ordering::Relaxed)
 }
 
+/// The gap between one drawn frame and the next, in milliseconds. The count alone cannot tell a
+/// smooth window from one that drew two frames and stopped; the gaps can.
+static FRAME_CLOCK: std::sync::Mutex<Option<FrameClock>> = std::sync::Mutex::new(None);
+
+/// How many gaps are kept: a few seconds at the speed the window aims for.
+const KEPT_INTERVALS: usize = 240;
+
+struct FrameClock {
+    last: std::time::Instant,
+    intervals: Vec<f32>,
+}
+
+/// Writes down when this frame was drawn, next to the one before it.
+fn note_frame() {
+    let now = std::time::Instant::now();
+    let Ok(mut clock) = FRAME_CLOCK.lock() else {
+        return;
+    };
+    match clock.as_mut() {
+        None => {
+            *clock = Some(FrameClock {
+                last: now,
+                intervals: Vec::new(),
+            })
+        }
+        Some(clock) => {
+            let gap = now.duration_since(clock.last).as_secs_f32() * 1000.0;
+            clock.last = now;
+            clock.intervals.push(gap);
+            if clock.intervals.len() > KEPT_INTERVALS {
+                clock.intervals.remove(0);
+            }
+        }
+    }
+}
+
+/// The gaps recorded so far, oldest first.
+pub fn frame_intervals() -> Vec<f32> {
+    match FRAME_CLOCK.lock() {
+        Ok(clock) => clock
+            .as_ref()
+            .map(|clock| clock.intervals.clone())
+            .unwrap_or_default(),
+        Err(_) => Vec::new(),
+    }
+}
+
+/// The gaps in one line: the middle one, the one nine frames in ten stay under, and the slowest.
+/// `None` until there are enough frames to say anything about them.
+pub fn frame_summary(intervals: &[f32]) -> Option<String> {
+    if intervals.len() < 10 {
+        return None;
+    }
+    let mut sorted: Vec<f32> = intervals.to_vec();
+    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let median = sorted[sorted.len() / 2];
+    let p95 = sorted[((sorted.len() * 95) / 100).min(sorted.len() - 1)];
+    let slowest = sorted[sorted.len() - 1];
+    Some(format!(
+        "median {median:.1} ms · p95 {p95:.1} ms · slowest {slowest:.1} ms"
+    ))
+}
+
+/// What the log writes about the frames: how many, and how evenly they came.
+pub fn frame_report() -> Option<String> {
+    let summary = frame_summary(&frame_intervals())?;
+    Some(format!("frames {} · {summary}", frames_drawn()))
+}
+
 /// The Hub's one window.
 pub struct Hub {
     /// Installs in flight, by app id.
@@ -602,6 +671,7 @@ fn catalog_stamp(catalog: &Catalog) -> String {
 impl Render for Hub {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         FRAMES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        note_frame();
         self.prepare_screenshots();
         // The registry is the truth about what is installed, and it changes while the page is
         // open: an install that just finished turns its card into Open on the next frame.
@@ -2621,6 +2691,146 @@ impl Hub {
             .child(div().flex_1().min_w(px(0.0)).flex().flex_col().child(shots_block).child(notes_block))
             .child(side);
 
+        // The versions this machine knows about, newest first: the one the catalog names, the one
+        // installed here, and the one it replaced that is still on disk. A date appears only where
+        // the catalog gives one, instead of a date made up for the row.
+        let here = self.installed_version(app).is_some();
+        let published_date = if published == "—" { String::new() } else { published.clone() };
+        let latest_chip = if here && installed == version { "installed_tag" } else { "downloaded" };
+        let mut known: Vec<(String, String, String)> = vec![(
+            version.clone(),
+            self.strings.get(latest_chip).to_string(),
+            published_date,
+        )];
+        if here && installed != version {
+            known.push((
+                installed.clone(),
+                self.strings.get("installed_tag").to_string(),
+                String::new(),
+            ));
+        }
+        if let Some(previous) = self.previous.get(&app.id) {
+            if *previous != installed && *previous != version {
+                known.push((previous.clone(), String::new(), String::new()));
+            }
+        }
+
+        let mut history_list = div().flex().flex_col();
+        for (index, (row_version, chip, date)) in known.into_iter().enumerate() {
+            if index > 0 {
+                history_list = history_list.child(div().h(px(1.0)).w_full().bg(to_gpui(tokens.line)));
+            }
+            let chip: Option<AnyElement> = if chip.is_empty() {
+                None
+            } else {
+                let ink = if index == 0 { tokens.text } else { tokens.text2 };
+                let back = if index == 0 {
+                    tokens.accent.with_alpha(0.18)
+                } else {
+                    tokens.fill
+                };
+                Some(
+                    div()
+                        .px(px(8.0))
+                        .h(px(20.0))
+                        .rounded(px(6.0))
+                        .flex()
+                        .items_center()
+                        .bg(to_gpui(back))
+                        .text_size(px(10.5))
+                        .text_color(to_gpui(ink))
+                        .child(chip)
+                        .into_any_element(),
+                )
+            };
+            let date: Option<AnyElement> = if date.is_empty() {
+                None
+            } else {
+                Some(
+                    div()
+                        .text_size(px(11.0))
+                        .text_color(to_gpui(tokens.text3))
+                        .child(date)
+                        .into_any_element(),
+                )
+            };
+            // A version that was replaced is still on disk, so it can be put back. The same second
+            // press as the button above guards it, so neither place restores on one stray click.
+            let restore: Option<AnyElement> = if index == 0 {
+                None
+            } else {
+                let id = app.id.clone();
+                let asking = self.confirm_rollback.as_deref() == Some(app.id.as_str());
+                let text = match (asking, self.lang) {
+                    (true, Lang::Ar) => "متأكد؟ اضغط تاني".to_string(),
+                    (true, Lang::En) => "Sure? Press again".to_string(),
+                    (false, _) => self.strings.get("restore").to_string(),
+                };
+                Some(
+                    div()
+                        .id(ElementId::Name(
+                            format!("restore-{}-{index}", app.id).into(),
+                        ))
+                        .h(px(26.0))
+                        .px(px(10.0))
+                        .rounded(px(7.0))
+                        .flex()
+                        .items_center()
+                        .text_size(px(11.5))
+                        .text_color(to_gpui(tokens.text2))
+                        .bg(to_gpui(tokens.fill))
+                        .cursor_pointer()
+                        .hover(|style| style.opacity(0.9))
+                        .on_click(cx.listener(move |this, _event, _window, cx| {
+                            if this.confirm_rollback.as_deref() == Some(id.as_str()) {
+                                this.confirm_rollback = None;
+                                this.emit(HubEvent::RollBack(id.clone()));
+                            } else {
+                                this.confirm_rollback = Some(id.clone());
+                            }
+                            cx.notify();
+                        }))
+                        .child(text)
+                        .into_any_element(),
+                )
+            };
+            history_list = history_list.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(10.0))
+                    .py(px(8.0))
+                    .child(
+                        div()
+                            .text_size(px(13.0))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(row_version),
+                    )
+                    .children(chip)
+                    .child(div().flex_1())
+                    .children(date)
+                    .children(restore),
+            );
+        }
+
+        let history_card = div()
+            .rounded(px(14.0))
+            .bg(to_gpui(tokens.card))
+            .p(px(14.0))
+            .mt(px(16.0))
+            .flex()
+            .flex_col()
+            .child(
+                div()
+                    .mb(px(2.0))
+                    .text_size(px(13.5))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_family(family)
+                    .text_color(to_gpui(tokens.text))
+                    .child(self.strings.get("version_history").to_string()),
+            )
+            .child(history_list);
+
         div()
             .id("app-page")
             .flex()
@@ -2635,6 +2845,7 @@ impl Hub {
             .child(div().mt(px(10.0)).child(header))
             .child(version_card)
             .child(body)
+            .child(history_card)
             .into_any_element()
     }
 
@@ -3076,5 +3287,33 @@ fn human_size(bytes: u64) -> String {
         format!("{bytes} {}", UNITS[0])
     } else {
         format!("{value:.1} {}", UNITS[unit])
+    }
+}
+
+#[cfg(test)]
+mod frame_tests {
+    use super::*;
+
+    #[test]
+    fn too_few_frames_say_nothing() {
+        assert!(frame_summary(&[16.0; 9]).is_none());
+    }
+
+    #[test]
+    fn the_summary_names_the_middle_the_ninety_fifth_and_the_slowest() {
+        let mut gaps: Vec<f32> = (0..100).map(|n| n as f32).collect();
+        gaps.reverse();
+        let line = frame_summary(&gaps).unwrap();
+        assert!(line.contains("median 50.0 ms"), "got {line}");
+        assert!(line.contains("p95 95.0 ms"), "got {line}");
+        assert!(line.contains("slowest 99.0 ms"), "got {line}");
+    }
+
+    #[test]
+    fn a_window_that_drew_two_frames_and_stopped_shows_one_enormous_gap() {
+        let mut gaps = vec![16.0; 20];
+        gaps.push(30_000.0);
+        let line = frame_summary(&gaps).unwrap();
+        assert!(line.contains("slowest 30000.0 ms"), "got {line}");
     }
 }

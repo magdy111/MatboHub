@@ -830,6 +830,10 @@ fn main() {
                 "draw: {} frames so far",
                 mh_ui::frames_drawn()
             ));
+            match mh_ui::frame_report() {
+                Some(report) => logging::info(format!("frames: {report}")),
+                None => logging::info("frames: too few to measure yet".to_string()),
+            }
             logging::trace_to_tmp(&format!("8 frames {}", mh_ui::frames_drawn()));
         });
         if let Some(page) = open_page {

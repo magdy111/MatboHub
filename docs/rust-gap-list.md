@@ -9,7 +9,7 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 | # | Old Hub (0.2.18) | Rust build | Where the old one lives |
 | --- | --- | --- | --- |
 | 1 | Home: billboard with arrows and dots, sections, cards | done | `ui/js/pages/home.js` |
-| 2 | App page: icon, facts, notes, screenshots, version history, rollback | done - icon, facts, notes, the app's own screenshots fetched once from the catalog, install and update, and the roll-back button with its second press; no separate version-history list | `ui/js/pages/detail.js` |
+| 2 | App page: icon, facts, notes, screenshots, version history, rollback | done - icon, facts, notes, the app's own screenshots fetched once from the catalog, install and update, the roll-back button with its second press, and a version history at the foot of the page: the newest version the catalog names with its date, the one on this machine, and the one it replaced which is still on disk, each older row carrying its own restore button behind the same second press | `ui/js/pages/detail.js` |
 | 3 | Apps page: every app in one list | done - the same three groups as the WebView build, without the billboard, with the update-all and check tools | `ui/js/pages/apps.js` |
 | 4 | Search box that filters | done - the box takes the keyboard, filters by name and id, Escape clears it, and both the home page and the apps page follow it | `ui/js/app.js` |
 | 5 | Themes page: six palettes with previews | done - six palettes, each previewing itself, plus the accent row with its switch; the pick is remembered | `ui/js/pages/themes.js` |
@@ -55,7 +55,7 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 | 35 | First run on the Mac removes the old scattered apps, keeps their data | done - `mh_platform::legacy` recognises an app by its bundle identifier, moves the `.app` to `Application Support/MatboHub/Replaced Apps`, touches no data or preferences, and moves nothing until the Hub's own copy of that app is installed and working | `mac/Sources/MatboHub/Retire.swift` |
 | 36 | Only apps that fit this machine are shown | partial - filtered by the catalog's platform key, no hardware check | `src/MatboHub.Windows/Models/Registry.cs` |
 | 37 | Offline: the last catalog and the installed apps still work | partial - the built-in and cached catalog work offline; nothing says the list is old | - |
-| 38 | A frame log for measuring smoothness | partial - the window counts the frames it draws and the count is written to the log three seconds after opening; nothing measures frame time | `perf.txt` |
+| 38 | A frame log for measuring smoothness | done - the window counts its frames and keeps the gap between each two of them (the last 240); three seconds after opening the log writes the count with the middle gap, the gap nine frames in ten stay under, and the slowest, so a window that drew two frames and stopped shows one enormous gap instead of a number that looks healthy | `perf.txt` |
 | 39 | Updates check every few minutes and on coming back online | done - at launch and every five minutes while open; a check that cannot reach the network is retried in thirty seconds, and a catalog that arrived but was refused waits the normal five minutes | `src/MatboHub.Windows/Services/AutoUpdateGate.cs` |
 
 ## What the Rust build adds
