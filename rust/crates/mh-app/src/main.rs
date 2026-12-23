@@ -69,7 +69,7 @@ fn newest_crash(logs: &std::path::Path) -> Option<String> {
 fn write_and_send(
     data: &std::path::Path,
     logs: &std::path::Path,
-    installs: &installs::Installs,
+    table: &installs::Installs,
     install_root: &std::path::Path,
     official_root: bool,
     catalog_source: &str,
@@ -77,7 +77,7 @@ fn write_and_send(
     kind: &str,
     problem: &str,
 ) {
-    let material_installed: Vec<(String, String)> = installs.installed().into_iter().collect();
+    let material_installed: Vec<(String, String)> = table.installed().into_iter().collect();
     let today = logs.join(format!("hub-{}.log", logging::today()));
     let tail = mh_platform::report::tail(&today, 400);
     let crash = newest_crash(logs);
