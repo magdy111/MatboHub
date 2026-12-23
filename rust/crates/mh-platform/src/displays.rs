@@ -71,6 +71,15 @@ pub fn fit_to_displays(wanted: Rect, displays: &[DisplayInfo]) -> Rect {
     if displays.is_empty() {
         return wanted;
     }
+    // A window remembered at exactly (0,0) was never really placed: that is what the default
+    // rectangle says, and on a Mac it puts the title bar under the menu bar. It is centred
+    // instead, which is where a window nobody has moved belongs.
+    if wanted.x == 0.0 && wanted.y == 0.0 {
+        let main = displays[0].visible;
+        let w = wanted.w.min(main.w * 0.9).max(480.0);
+        let h = wanted.h.min(main.h * 0.9).max(360.0);
+        return Rect::new(main.x + (main.w - w) / 2.0, main.y + (main.h - h) / 2.0, w, h);
+    }
     let best = displays
         .iter()
         .map(|display| (display, wanted.overlap_fraction(&display.visible)))
@@ -147,5 +156,14 @@ mod tests {
     fn with_no_screens_the_guess_is_kept() {
         let wanted = Rect::new(10.0, 20.0, 800.0, 600.0);
         assert_eq!(fit_to_displays(wanted, &[]), wanted);
+    }
+
+    #[test]
+    fn a_window_remembered_at_nothing_is_centred_instead_of_left_in_the_corner() {
+        let screens = vec![display(1, 0.0, 25.0, 1920.0, 1055.0)];
+        let wanted = Rect::new(0.0, 0.0, 1256.0, 856.0);
+        let fitted = fit_to_displays(wanted, &screens);
+        assert!(fitted.x > 0.0 && fitted.y > 25.0, "still in the corner: {fitted:?}");
+        assert!((fitted.x + fitted.w / 2.0 - 960.0).abs() < 1.0, "not centred: {fitted:?}");
     }
 }
