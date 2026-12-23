@@ -29,6 +29,10 @@ pub struct Material<'a> {
     pub log_tail: &'a str,
     /// A crash file, when the last run died rather than quit.
     pub crash: Option<&'a str>,
+    /// What failed, when the Hub is sending this by itself instead of the person asking.
+    pub problem: Option<&'a str>,
+    /// "install", "crash" or "startup" for a report the Hub sends by itself; empty otherwise.
+    pub kind: &'a str,
 }
 
 /// The key the log worker asks for, compiled into this build.
@@ -49,16 +53,29 @@ pub fn payload(material: &Material<'_>) -> serde_json::Value {
     if log.chars().count() > 24_000 {
         log = log.chars().take(24_000).collect();
     }
-    let summary = format!(
-        "{} {} on {} {}",
-        mh_core::APP_NAME, material.version, material.facts.os, material.facts.os_version
-    );
+    // A report the Hub sends by itself leads with what went wrong, because that is the line
+    // anyone reading the worker will see first.
+    let summary = match material.problem.map(str::trim).filter(|text| !text.is_empty()) {
+        Some(problem) => {
+            let kind = if material.kind.is_empty() { "report" } else { material.kind };
+            format!("{kind}: {problem}")
+        }
+        None => format!(
+            "{} {} on {} {}",
+            mh_core::APP_NAME, material.version, material.facts.os, material.facts.os_version
+        ),
+    };
+    let kind = if material.kind.is_empty() {
+        if material.crash.is_some() { "crash" } else { "report" }
+    } else {
+        material.kind
+    };
     serde_json::json!({
         "app": "matbo-hub",
         "appVersion": material.version,
         "hubVersion": material.version,
         "os": material.os,
-        "kind": if material.crash.is_some() { "crash" } else { "report" },
+        "kind": kind,
         "summary": summary,
         "log": log,
     })
@@ -74,6 +91,9 @@ pub fn render(material: &Material<'_>) -> String {
     let _ = writeln!(out, "version      {}", material.version);
     let _ = writeln!(out, "system       {}", material.os);
     let _ = writeln!(out, "catalog      {}", material.catalog_source);
+    if let Some(problem) = material.problem.map(str::trim).filter(|text| !text.is_empty()) {
+        let _ = writeln!(out, "problem      {problem}");
+    }
     let _ = writeln!(
         out,
         "install root {} ({})",
@@ -285,7 +305,29 @@ mod tests {
             installed,
             log_tail: log,
             crash: None,
+            problem: None,
+            kind: "",
         }
+    }
+
+    #[test]
+    fn a_report_the_hub_sends_by_itself_says_what_failed_first() {
+        let installed: Vec<(String, String)> = Vec::new();
+        let mut asked = material(&installed, "a line");
+        asked.problem = Some("transfer failed: the download did not finish");
+        asked.kind = "install";
+        let body = payload(&asked);
+        assert_eq!(body["kind"], "install");
+        assert!(
+            body["summary"]
+                .as_str()
+                .unwrap_or_default()
+                .starts_with("install: transfer failed"),
+            "got {}",
+            body["summary"]
+        );
+        let text = render(&asked);
+        assert!(text.contains("problem      transfer failed"), "the file says it too");
     }
 
     #[test]

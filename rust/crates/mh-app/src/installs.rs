@@ -27,11 +27,23 @@ struct Entry {
     running: bool,
 }
 
+/// A failure the install thread saw, kept for the report the Hub may send by itself. The window
+/// never shows this: the reporting thread takes it and the ledger decides whether it goes.
+#[derive(Debug, Clone)]
+pub struct Problem {
+    /// "install" today; "crash" and "startup" come from elsewhere.
+    pub kind: &'static str,
+    pub app_id: String,
+    pub detail: String,
+}
+
 struct Inner {
     entries: Mutex<BTreeMap<String, Entry>>,
     /// What the person should be told when the window is not in front of them. The window drains
     /// this and posts each one once.
     notices: Mutex<Vec<Notice>>,
+    /// Failures waiting to be reported by themselves, if the person left that switched on.
+    problems: Mutex<Vec<Problem>>,
     locations: Locations,
     registry_path: PathBuf,
     registry: Mutex<Registry>,
@@ -50,6 +62,7 @@ impl Installs {
             inner: Arc::new(Inner {
                 entries: Mutex::new(BTreeMap::new()),
                 notices: Mutex::new(Vec::new()),
+                problems: Mutex::new(Vec::new()),
                 locations,
                 registry_path,
                 registry: Mutex::new(registry),
@@ -87,6 +100,15 @@ impl Installs {
     /// posted twice.
     pub fn take_notices(&self) -> Vec<Notice> {
         match self.inner.notices.lock() {
+            Ok(mut waiting) => std::mem::take(&mut *waiting),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    /// Takes the failures that have not been reported yet. Taking them is what stops one being
+    /// sent twice.
+    pub fn take_problems(&self) -> Vec<Problem> {
+        match self.inner.problems.lock() {
             Ok(mut waiting) => std::mem::take(&mut *waiting),
             Err(_) => Vec::new(),
         }
@@ -266,9 +288,17 @@ impl Installs {
                 }
                 Err(error) => {
                     crate::logging::error(format!("install: {} failed: {error}", plan.app_id));
+                    // Stopping it on purpose is not a fault, so it is not reported as one.
                     if !matches!(error, mh_engine::EngineError::Cancelled) {
                         if let Ok(mut waiting) = inner.notices.lock() {
                             waiting.push(Notice::failed(&shown_name, &error.to_string()));
+                        }
+                        if let Ok(mut waiting) = inner.problems.lock() {
+                            waiting.push(Problem {
+                                kind: "install",
+                                app_id: plan.app_id.clone(),
+                                detail: format!("{shown_name} {} would not install: {error}", plan.version),
+                            });
                         }
                     }
                 }

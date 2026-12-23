@@ -58,6 +58,8 @@ pub enum HubEvent {
     AccentOn(bool),
     /// The animation switch was turned on or off.
     Motion(bool),
+    /// The switch that lets a failure be reported by itself.
+    AutoReport(bool),
     /// Put the version this one replaced back.
     RollBack(String),
     /// Write the report the person asked for.
@@ -233,6 +235,9 @@ pub struct Hub {
     accent_on: bool,
     /// Whether things move. Off draws the same pages without the reveal and the hover.
     motion: bool,
+    /// Whether a failure is reported by itself. Off means the Hub writes the report and stops
+    /// there, and the person sends it if they want to.
+    auto_report: bool,
     /// The version each installed app would return to, when it has an earlier one on disk.
     previous: BTreeMap<String, String>,
     /// The app whose roll back has been asked for once and is waiting to be confirmed.
@@ -285,6 +290,7 @@ impl Hub {
             accent: None,
             accent_on: true,
             motion: true,
+            auto_report: true,
             previous: BTreeMap::new(),
             confirm_rollback: None,
             previous_source: None,
@@ -367,6 +373,10 @@ impl Hub {
     /// Whether the page is allowed to move.
     pub fn set_motion(&mut self, on: bool) {
         self.motion = on;
+    }
+
+    pub fn set_auto_report(&mut self, on: bool) {
+        self.auto_report = on;
     }
 
     /// Whether an app matches what was typed. Matches the name and the id, in either language's
@@ -1834,6 +1844,62 @@ impl Hub {
                     )
                     .child(button),
             );
+        // The switch that lets a failure go by itself. Off is the person saying: write it down
+        // and let me send it. On is the default, the way the WebView build had it.
+        let auto_on = self.auto_report;
+        let auto_switch = div()
+            .id("auto-report-switch")
+            .w(px(38.0))
+            .h(px(22.0))
+            .rounded(px(11.0))
+            .flex()
+            .items_center()
+            .px(px(2.0))
+            .cursor_pointer()
+            .bg(to_gpui(if auto_on { tokens.accent } else { tokens.fill2 }))
+            .on_click(cx.listener(move |this, _event, _window, cx| {
+                this.set_auto_report(!auto_on);
+                this.emit(HubEvent::AutoReport(!auto_on));
+                cx.notify();
+            }))
+            .child(
+                div()
+                    .w(px(18.0))
+                    .h(px(18.0))
+                    .rounded(px(9.0))
+                    .bg(to_gpui(if auto_on { tokens.accent_ink } else { tokens.text3 }))
+                    .ml(if auto_on { px(16.0) } else { px(0.0) }),
+            );
+        card = card.child(
+            div()
+                .flex()
+                .items_center()
+                .gap(px(14.0))
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(4.0))
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .child(
+                            div()
+                                .text_size(px(13.0))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .font_family(family)
+                                .text_color(to_gpui(tokens.text))
+                                .child(self.strings.get("auto_report").to_string()),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(11.5))
+                                .font_family(family)
+                                .text_color(to_gpui(tokens.text3))
+                                .child(self.strings.get("auto_report_hint").to_string()),
+                        ),
+                )
+                .child(auto_switch),
+        );
         if let Some(path) = last {
             card = card.child(
                 div()

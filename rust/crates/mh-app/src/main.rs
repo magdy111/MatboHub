@@ -7,6 +7,7 @@
 // A window, not a terminal: without this Windows opens a console behind the Hub.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod autoreport;
 mod catalog_sync;
 mod crash;
 mod installs;
@@ -62,8 +63,65 @@ fn newest_crash(logs: &std::path::Path) -> Option<String> {
     std::fs::read_to_string(path).ok()
 }
 
-fn parse_options() -> Options {
-    let mut options = Options::default();
+/// Writes the report where the person can find it and, when this build carries the key, sends the
+/// same thing the button sends to the log worker. Returns the path it wrote, when it wrote one.
+#[allow(clippy::too_many_arguments)]
+fn write_and_send(
+    data: &std::path::Path,
+    logs: &std::path::Path,
+    installs: &installs::Installs,
+    install_root: &std::path::Path,
+    official_root: bool,
+    catalog_source: &str,
+    last_report: &Arc<Mutex<Option<String>>>,
+    kind: &str,
+    problem: &str,
+) {
+    let material_installed: Vec<(String, String)> = installs.installed().into_iter().collect();
+    let today = logs.join(format!("hub-{}.log", logging::today()));
+    let tail = mh_platform::report::tail(&today, 400);
+    let crash = newest_crash(logs);
+    let facts = mh_platform::hardware::facts();
+    let material = mh_platform::report::Material {
+        version: mh_core::APP_VERSION,
+        facts,
+        os: mh_platform::os_name(),
+        install_root,
+        official_root,
+        catalog_source,
+        installed: &material_installed,
+        log_tail: &tail,
+        crash: crash.as_deref(),
+        problem: if problem.is_empty() { None } else { Some(problem) },
+        kind,
+    };
+    let text = mh_platform::report::render(&material);
+    match mh_platform::report::write(data, &text) {
+        Ok(path) => {
+            logging::info(format!("report: written to {}", path.display()));
+            if let Ok(mut slot) = last_report.lock() {
+                *slot = Some(path.display().to_string());
+            }
+        }
+        Err(error) => logging::error(format!("report: could not be written ({error})")),
+    }
+    // The same destination the WebView build used: the log worker, which files the report as an
+    // issue. A build made without the key does not send, so a developer build posts nothing.
+    match mh_platform::report::report_key() {
+        Some(key) => {
+            let body = mh_platform::report::payload(&material).to_string();
+            let url = "https://matbo-hub-logs.magdy-matbouly.workers.dev";
+            match mh_engine::http::post_json(url, &[("x-report-key", key)], &body) {
+                Ok(202 | 200) => logging::info("report: sent to the log worker"),
+                Ok(code) => logging::warn(format!("report: the worker answered {code}")),
+                Err(error) => logging::warn(format!("report: the send failed ({error})")),
+            }
+        }
+        None => logging::info("report: this build carries no report key, so it stays on this machine"),
+    }
+}
+
+fn parse_options() -> Options {    let mut options = Options::default();
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -220,6 +278,7 @@ fn main() {
     let accent = settings.accent();
     let accent_on = settings.accent_on;
     let motion_on = settings.motion;
+    let auto_report_on = settings.auto_report;
     // Whether the palette is the system's to choose, or the person's.
     let follow_system = settings.follow_system;
     let restore_app = settings.last_app.clone();
@@ -288,6 +347,80 @@ fn main() {
         let builder_cancel = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let builder_for_handler = builder_cell.clone();
         let cancel_for_handler = builder_cancel.clone();
+
+        // The report: written where the person can find it and sent to the log worker when this
+        // build carries the key. The button always sends. A report the Hub sends by itself asks
+        // the ledger first, so a broken release cannot turn into a flood.
+        let report_now: Arc<dyn Fn(&str, &str, bool) + Send + Sync> = {
+            let data = data_for_handler.clone();
+            let logs = logs_for_handler.clone();
+            let installs = installs_for_handler.clone();
+            let install_root = install_root_for_handler.clone();
+            let official_root = official_root_for_handler;
+            let catalog_source = catalog_source_for_handler;
+            let last_report = last_report_for_handler.clone();
+            let shared = shared_settings.clone();
+            let ledger_path = autoreport::ledger_path(&data);
+            Arc::new(move |kind: &str, problem: &str, by_itself: bool| {
+                let send = |kind: &str, problem: &str| {
+                    write_and_send(
+                        &data,
+                        &logs,
+                        &installs,
+                        &install_root,
+                        official_root,
+                        catalog_source,
+                        &last_report,
+                        kind,
+                        problem,
+                    );
+                };
+                if !by_itself {
+                    send(kind, problem);
+                    return;
+                }
+                let allowed = shared.lock().map(|settings| settings.auto_report).unwrap_or(false);
+                if !allowed {
+                    logging::info("report: switched off in the settings, so nothing goes by itself");
+                    return;
+                }
+                let today = logging::today();
+                let mut ledger = autoreport::load(&ledger_path);
+                if problem.is_empty() {
+                    // A later start: what could not go last time gets its turn now, once.
+                    let waiting = ledger.take_pending();
+                    autoreport::save(&ledger_path, &ledger);
+                    for item in waiting {
+                        let key = autoreport::key(&item.kind, mh_core::HUB_ID, &item.summary);
+                        if ledger.consider(&today, &key, &item.kind, &item.summary)
+                            == mh_core::autoreport::Verdict::SendNow
+                        {
+                            send(&item.kind, &item.summary);
+                            ledger.sent(&today, &key);
+                        }
+                        autoreport::save(&ledger_path, &ledger);
+                    }
+                    return;
+                }
+                let key = autoreport::key(kind, mh_core::HUB_ID, problem);
+                match ledger.consider(&today, &key, kind, problem) {
+                    mh_core::autoreport::Verdict::SendNow => {}
+                    mh_core::autoreport::Verdict::Keep => {
+                        logging::info(format!("report: kept for a later start ({problem})"));
+                        autoreport::save(&ledger_path, &ledger);
+                        return;
+                    }
+                    mh_core::autoreport::Verdict::AlreadySent => {
+                        logging::info(format!("report: this one was reported already ({problem})"));
+                        return;
+                    }
+                }
+                send(kind, problem);
+                ledger.sent(&today, &key);
+                autoreport::save(&ledger_path, &ledger);
+            })
+        };
+        let report_for_handler = report_now.clone();
         let handler = {
             let shared = shared_settings.clone();
             let path = settings_path.clone();
@@ -325,55 +458,7 @@ fn main() {
                         }
                     }
                     HubEvent::Report => {
-                        let material_installed: Vec<(String, String)> = installs_for_handler
-                            .installed()
-                            .into_iter()
-                            .collect();
-                        let today = logs_for_handler.join(format!("hub-{}.log", logging::today()));
-                        let tail = mh_platform::report::tail(&today, 400);
-                        let crash = newest_crash(&logs_for_handler);
-                        let facts = mh_platform::hardware::facts();
-                        let material = mh_platform::report::Material {
-                            version: mh_core::APP_VERSION,
-                            facts,
-                            os: mh_platform::os_name(),
-                            install_root: &install_root_for_handler,
-                            official_root: official_root_for_handler,
-                            catalog_source: catalog_source_for_handler,
-                            installed: &material_installed,
-                            log_tail: &tail,
-                            crash: crash.as_deref(),
-                        };
-                        let text = mh_platform::report::render(&material);
-                        match mh_platform::report::write(&data_for_handler, &text) {
-                            Ok(path) => {
-                                logging::info(format!("report: written to {}", path.display()));
-                                if let Ok(mut slot) = last_report_for_handler.lock() {
-                                    *slot = Some(path.display().to_string());
-                                }
-                            }
-                            Err(error) => logging::error(format!("report: could not be written ({error})")),
-                        }
-                        // The same destination the WebView build used: the log worker, which files
-                        // the report as an issue. A build made without the key does not send, so a
-                        // developer build never posts anything.
-                        match mh_platform::report::report_key() {
-                            Some(key) => {
-                                let body = mh_platform::report::payload(&material).to_string();
-                                let url = "https://matbo-hub-logs.magdy-matbouly.workers.dev";
-                                let sent = mh_engine::http::post_json(
-                                    url,
-                                    &[("x-report-key", key)],
-                                    &body,
-                                );
-                                match sent {
-                                    Ok(202 | 200) => logging::info("report: sent to the log worker"),
-                                    Ok(code) => logging::warn(format!("report: the worker answered {code}")),
-                                    Err(error) => logging::warn(format!("report: the send failed ({error})")),
-                                }
-                            }
-                            None => logging::info("report: this build carries no report key, so it stays on this machine"),
-                        }
+                        report_for_handler("", "", false);
                     }
                     HubEvent::CheckForUpdates => {
                         logging::info("catalog: checking now, because the person asked");
@@ -406,6 +491,14 @@ fn main() {
                     if let Ok(mut settings) = shared.lock() {
                         settings.set_motion(*on);
                         let _ = settings.save(&path);
+                    }
+                }
+                if let HubEvent::AutoReport(on) = &event {
+                    if let Ok(mut settings) = shared.lock() {
+                        settings.set_auto_report(*on);
+                        if let Err(error) = settings.save(&path) {
+                            logging::warn(format!("settings: the report switch was not saved ({error})"));
+                        }
                     }
                 }
                 if let HubEvent::Palette(id) = &event {
@@ -729,6 +822,7 @@ fn main() {
             hub.set_accent(accent_for_view);
             hub.set_accent_on(accent_on);
             hub.set_motion(motion_on);
+            hub.set_auto_report(auto_report_on);
             hub = hub.with_restored_scroll(restore_scroll);
             if let Some(app_id) = restore_app.clone() {
                 if hub.has_app(&app_id) {
@@ -894,6 +988,42 @@ fn main() {
         cx.activate(true);
         crash::note_running(&logs_for_ui);
         logging::info("window: open");
+
+        // What failed while there was no window to say it in: a run that died, a run that never
+        // opened, and anything that was kept because that day's allowance was used up. The ledger
+        // decides, so this cannot become a flood, and the switch in the settings can stop it.
+        {
+            let report = report_now.clone();
+            let logs = logs_for_ui.clone();
+            std::thread::spawn(move || {
+                if let Some(crash) = newest_crash(&logs) {
+                    let first = crash
+                        .lines()
+                        .map(str::trim)
+                        .find(|line| !line.is_empty() && !line.starts_with("MatboHub "))
+                        .unwrap_or("the last run did not quit");
+                    report("crash", first, true);
+                }
+                if unfinished {
+                    report("startup", "the last run never opened its window", true);
+                }
+                // An empty problem means: give what was kept for a later start its turn.
+                report("", "", true);
+            });
+        }
+
+        // A failed install is reported as it happens, while the window is up: the card says the
+        // line, and the ledger decides whether the same line also goes to the worker.
+        {
+            let table = installs_for_view.clone();
+            let report = report_now.clone();
+            std::thread::spawn(move || loop {
+                std::thread::sleep(Duration::from_secs(5));
+                for problem in table.take_problems() {
+                    report(problem.kind, &problem.detail, true);
+                }
+            });
+        }
 
         catalog_sync::refresh_in_background(data_for_thread, live_catalog.clone());
 

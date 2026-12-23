@@ -31,6 +31,9 @@ pub struct Settings {
     /// Whether the palette follows the system's light or dark setting. The person's own pick in
     /// the themes page turns this off, so a choice they made is never overridden on the next start.
     pub follow_system: bool,
+    /// Whether a failure is reported by itself. On by default, the way the WebView build had it:
+    /// the person can switch it off, and then nothing leaves the machine without being asked.
+    pub auto_report: bool,
 }
 
 impl Default for Settings {
@@ -45,6 +48,7 @@ impl Default for Settings {
             accent_on: true,
             motion: true,
             follow_system: true,
+            auto_report: true,
         }
     }
 }
@@ -99,6 +103,10 @@ impl Settings {
 
     pub fn set_motion(&mut self, on: bool) {
         self.motion = on;
+    }
+
+    pub fn set_auto_report(&mut self, on: bool) {
+        self.auto_report = on;
     }
 
     /// The Interface size setting as a factor the window can multiply its measurements by.
