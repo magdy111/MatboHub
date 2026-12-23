@@ -9,18 +9,18 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 | # | Old Hub (0.2.18) | Rust build | Where the old one lives |
 | --- | --- | --- | --- |
 | 1 | Home: billboard with arrows and dots, sections, cards | done | `ui/js/pages/home.js` |
-| 2 | App page: icon, facts, notes, screenshots, version history, rollback | partial - icon, facts, notes, install; no screenshots, no version bar, no rollback button | `ui/js/pages/detail.js` |
+| 2 | App page: icon, facts, notes, screenshots, version history, rollback | done - icon, facts, notes, the app's own screenshots fetched once from the catalog, install and update, and the roll-back button with its second press; no separate version-history list | `ui/js/pages/detail.js` |
 | 3 | Apps page: every app in one list | done - the same three groups as the WebView build, without the billboard, with the update-all and check tools | `ui/js/pages/apps.js` |
 | 4 | Search box that filters | done - the box takes the keyboard, filters by name and id, Escape clears it, and both the home page and the apps page follow it | `ui/js/app.js` |
 | 5 | Themes page: six palettes with previews | done - six palettes, each previewing itself, plus the accent row with its switch; the pick is remembered | `ui/js/pages/themes.js` |
-| 6 | Settings: accent colour, UI size 80-125%, animation toggle, follow the system appearance | partial - the settings page has the Interface size and the animation switch, and the accent lives on the Themes page where the old build kept it; still missing: the updates and reports sections, and follow-the-system appearance | `ui/js/pages/settings.js` |
+| 6 | Settings: accent colour, UI size 80-125%, animation toggle, follow the system appearance | done - interface size, the animation switch, the accent (on the Themes page, where the old build kept it), the updates and reports sections, and the palette following the system until the person picks one | `ui/js/pages/settings.js` |
 | 7 | Settings: update interval, channel, check now | partial - the page shows the interval the refresh thread really uses, read from the same constant (five minutes) and a Check now button; the channel is shown, not switchable | `ui/js/pages/settings.js` |
-| 8 | Settings: report switch and the send-report button | partial - the button writes a readable report (version, machine facts, install root, installed apps, the log tail, and the crash file when the last run died) and shows where it went; nothing sends it anywhere yet, and there is no automatic-report switch | `ui/js/pages/settings.js` |
+| 8 | Settings: report switch and the send-report button | partial - the button writes the report and sends it to the log worker when the build carries the report key (the same worker and the same shape the WebView build uses); no automatic-report switch yet | `ui/js/pages/settings.js` |
 | 9 | What's new inside the Hub, above Settings | done - the updates page, opened by the billboard's second button, listing what is waiting with the check and update-all tools | `ui/js/pages/updates.js` |
 | 10 | Language switch, live, Arabic and English | done for the rail and every string the page uses; Arabic mirrors the rail | `ui/js/i18n.js` |
-| 11 | Page transitions and the card-to-page morph | partial - cards and billboard animate in; no morph between pages | `ui/css/motion.css` |
-| 12 | Card hover magnify | partial - the card brightens; it does not grow | `ui/css/motion.css` |
-| 13 | Billboard auto-slides about every 2 seconds | missing - arrows and dots only | `ui/js/pages/home.js` |
+| 11 | Page transitions and the card-to-page morph | changed by the owner's decision - two motions only: the page transition and the small grow on hover; the staggered card entrance was removed on purpose | `ui/css/motion.css` |
+| 12 | Card hover magnify | partial - the card brightens; the approved small grow is not drawn yet | `ui/css/motion.css` |
+| 13 | Billboard auto-slides about every 2 seconds | done - it turns every six seconds and stops while the pointer is on it | `ui/js/pages/home.js` |
 
 ## The engine
 
@@ -32,10 +32,10 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 | 17 | Install into Program Files through the helper service | partial - installs into Program Files when writable, the Hub's own folder otherwise; no helper, so no elevation | `src/MatboHub.Windows/Services/HelperClient.cs` |
 | 18 | Start menu shortcut, entry in Installed apps | missing | `src/MatboHub.Windows/Services/InstallService.cs` |
 | 19 | Reads the apps already installed by the old Hub | done - reads its `installed.json` | `src/MatboHub.Windows/Services/InstalledStore.cs` |
-| 20 | Self-update: download, close, relaunch on the new version | missing | `src/MatboHub.Windows/Services/AutoUpdate.cs` |
+| 20 | Self-update: download, close, relaunch on the new version | done - the catalog's own Hub entry, a download with the same check, a staged copy, and a swap script that outlives the process, replaces the old build, restarts it and deletes itself | `src/MatboHub.Windows/Services/AutoUpdate.cs` |
 | 21 | Rollback to the previous version | done - the app page offers `Roll back to <version>` when that version is still on disk, and asks for a second press before it does it; one step back | `mh-engine::installer::roll_back` |
-| 22 | Automatic error reports to the private logs repository | partial - the report file is written on request, with the machine's facts and the log tail; nothing uploads it and nothing sends one by itself | `src/MatboHub.Windows/Services/AutoReport.cs` |
-| 23 | Hardware facts in the report (CPU, RAM, GPU, disk) | partial - processor, cores, memory, system version and build architecture come from `mh_platform::hardware` (sysinfo, in-process); no GPU and no disk | `src/MatboHub.Windows/Services/Hardware.cs` |
+| 22 | Automatic error reports to the private logs repository | partial - the report is written on request and sent to the log worker when the build carries the report key; nothing sends one by itself yet | `src/MatboHub.Windows/Services/AutoReport.cs` |
+| 23 | Hardware facts in the report (CPU, RAM, GPU, disk) | partial - processor, cores, memory, system version, build architecture, the disk the Hub is on with its free space, and the graphics card on Windows (read from the driver's own record); a Mac will not give up the card without an external tool, so that row says it could not be read | `src/MatboHub.Windows/Services/Hardware.cs` |
 | 24 | An explanation of an error in Arabic before the report is sent | missing | `src/MatboHub.Windows/Services/ErrorExplainer.cs` |
 | 25 | Crash recorded before the process ends | done - panic hook writes and syncs a crash file, plus a start marker for runs that die without a panic | - |
 | 26 | Catalog read from the repository, with a signature check | done - RSA PKCS#1 v1.5 over SHA-256, the same scheme as `sign.mjs`; refuses an unsigned fetched catalog | `src/MatboHub.Windows/Services/CatalogKey.cs` |
@@ -46,17 +46,17 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 | # | Old Hub | Rust build | Where the old one lives |
 | --- | --- | --- | --- |
 | 28 | Tray icon that lights up on an update, keeps running when the window closes | partial - the icon is up beside the clock and its tooltip counts the updates waiting; no menu and no click yet, and closing the window still quits | `src/MatboHub.Windows/Tray.cs` |
-| 29 | Native notification when something installs or an update is ready | missing - GPUI can post one, nothing does | - |
-| 30 | Progress on the taskbar button / dock icon | missing - progress is on the card only | - |
+| 29 | Native notification when something installs or an update is ready | done - posted through the system's own notification centre with the app's identity | - |
+| 30 | Progress on the taskbar button / dock icon | partial - progress is on the card and in the window; GPUI exposes no window handle, so the taskbar button is not driven yet | - |
 | 31 | Window position remembered, checked against the screens | done | `src/MatboHub.Windows/Services/WindowState.cs` |
 | 32 | Page and scroll position restored | done | - |
-| 33 | The Builder, five steps with a live log | missing | `ui/js/pages/builder.js` |
+| 33 | The Builder, five steps with a live log | done - read, resolve, build, package, register, with the log streamed line by line, a project folder picked with the system's own dialog, cancel that kills the build, open-the-log, and a record that survives a restart; a project's git branch is not read yet | `ui/js/pages/builder.js` |
 | 34 | Owner-only features unlocked on his machine only | missing | `src/MatboHub.Windows/Services/BuilderGate.cs` |
 | 35 | First run on the Mac removes the old scattered apps, keeps their data | done - `mh_platform::legacy` recognises an app by its bundle identifier, moves the `.app` to `Application Support/MatboHub/Replaced Apps`, touches no data or preferences, and moves nothing until the Hub's own copy of that app is installed and working | `mac/Sources/MatboHub/Retire.swift` |
 | 36 | Only apps that fit this machine are shown | partial - filtered by the catalog's platform key, no hardware check | `src/MatboHub.Windows/Models/Registry.cs` |
 | 37 | Offline: the last catalog and the installed apps still work | partial - the built-in and cached catalog work offline; nothing says the list is old | - |
-| 38 | A frame log for measuring smoothness | missing | `perf.txt` |
-| 39 | Updates check every few minutes and on coming back online | done - the Hub checks at launch, every five minutes while it is open, and every thirty seconds after a check that could not reach the network, which is how it notices the connection coming back | `src/MatboHub.Windows/Services/AutoUpdateGate.cs` |
+| 38 | A frame log for measuring smoothness | partial - the window counts the frames it draws and the count is written to the log three seconds after opening; nothing measures frame time | `perf.txt` |
+| 39 | Updates check every few minutes and on coming back online | done - at launch and every five minutes while open; a check that cannot reach the network is retried in thirty seconds, and a catalog that arrived but was refused waits the normal five minutes | `src/MatboHub.Windows/Services/AutoUpdateGate.cs` |
 
 ## What the Rust build adds
 
