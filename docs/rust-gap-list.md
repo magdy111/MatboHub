@@ -19,7 +19,7 @@ Status is what the code on `rust/gpui-home` actually does today, not what is pla
 | 9 | What's new inside the Hub, above Settings | done - the updates page, opened by the billboard's second button, listing what is waiting with the check and update-all tools | `ui/js/pages/updates.js` |
 | 10 | Language switch, live, Arabic and English | done for the rail and every string the page uses; Arabic mirrors the rail | `ui/js/i18n.js` |
 | 11 | Page transitions and the card-to-page morph | changed by the owner's decision - two motions only: the page transition and the small grow on hover; the staggered card entrance was removed on purpose | `ui/css/motion.css` |
-| 12 | Card hover magnify | partial - the card brightens; the approved small grow is not drawn yet | `ui/css/motion.css` |
+| 12 | Card hover magnify | partial - the card brightens; GPUI 0.3 has no transform on a plain element (only SVG), so a true grow cannot be drawn yet; the alternatives are a lift (shadow) or a border that grows inward | `ui/css/motion.css` |
 | 13 | Billboard auto-slides about every 2 seconds | done - it turns every six seconds and stops while the pointer is on it | `ui/js/pages/home.js` |
 
 ## The engine
