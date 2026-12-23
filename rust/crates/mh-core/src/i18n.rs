@@ -140,6 +140,11 @@ pub const HOME_KEYS: &[&str] = &[
     "notes_label",
     "details_label",
     "category_label",
+    // The channel row.
+    "channel",
+    "channel_hint",
+    "stable",
+    "beta",
     // The line that says the list may be old.
     "catalog_old_builtin",
     "catalog_old_unsigned",

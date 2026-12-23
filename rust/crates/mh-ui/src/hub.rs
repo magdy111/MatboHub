@@ -60,6 +60,8 @@ pub enum HubEvent {
     Motion(bool),
     /// The switch that lets a failure be reported by itself.
     AutoReport(bool),
+    /// The channel: true shows the prerelease apps as well as the stable ones.
+    Channel(bool),
     /// Put the version this one replaced back.
     RollBack(String),
     /// Write the report the person asked for.
@@ -241,6 +243,8 @@ pub struct Hub {
     /// A word about where the list came from, when it is one the Hub could not check. The key of
     /// the sentence, so the page can say it in whichever language is on.
     catalog_note: Option<&'static str>,
+    /// Whether the apps marked as prerelease are shown beside the stable ones.
+    show_prerelease: bool,
     /// The version each installed app would return to, when it has an earlier one on disk.
     previous: BTreeMap<String, String>,
     /// The app whose roll back has been asked for once and is waiting to be confirmed.
@@ -295,6 +299,7 @@ impl Hub {
             motion: true,
             auto_report: true,
             catalog_note: None,
+            show_prerelease: false,
             previous: BTreeMap::new(),
             confirm_rollback: None,
             previous_source: None,
@@ -384,6 +389,12 @@ impl Hub {
 
     pub fn set_auto_report(&mut self, on: bool) {
         self.auto_report = on;
+    }
+
+    /// Whether the prerelease apps are shown. Stable is the default, the way the WebView build
+    /// started: a channel is a choice, not something the page decides for the person.
+    pub fn set_show_prerelease(&mut self, on: bool) {
+        self.show_prerelease = on;
     }
 
     /// Says where the list came from, when it is a copy the Hub could not check. `None` takes the
@@ -746,6 +757,9 @@ impl Render for Hub {
             .catalog
             .visible(self.platform)
             .into_iter()
+            // The stable channel is the default, so a version marked experimental only appears
+            // when the person asked for it.
+            .filter(|app| self.show_prerelease || !app.prerelease)
             .filter(|app| self.matches_query(app))
             .cloned()
             .collect();
@@ -1777,8 +1791,45 @@ impl Hub {
             ))
             .child(row(
                 self.strings.get("channel").to_string(),
-                String::new(),
-                meta(self.strings.get("stable").to_string()),
+                self.strings.get("channel_hint").to_string(),
+                {
+                    let mut pills = div().flex().items_center().gap(px(4.0));
+                    for (on, key) in [(false, "stable"), (true, "beta")] {
+                        let selected = self.show_prerelease == on;
+                        pills = pills.child(
+                            div()
+                                .id(ElementId::Name(
+                                    format!("channel-{}", if on { "beta" } else { "stable" }).into(),
+                                ))
+                                .h(px(26.0))
+                                .px(px(11.0))
+                                .rounded(px(7.0))
+                                .flex()
+                                .items_center()
+                                .text_size(px(12.0))
+                                .font_weight(if selected {
+                                    FontWeight::SEMIBOLD
+                                } else {
+                                    FontWeight::NORMAL
+                                })
+                                .bg(to_gpui(if selected { tokens.accent } else { tokens.fill }))
+                                .text_color(to_gpui(if selected {
+                                    tokens.accent_ink
+                                } else {
+                                    tokens.text2
+                                }))
+                                .cursor_pointer()
+                                .hover(|style| style.opacity(0.9))
+                                .on_click(cx.listener(move |this, _event, _window, cx| {
+                                    this.set_show_prerelease(on);
+                                    this.emit(HubEvent::Channel(on));
+                                    cx.notify();
+                                }))
+                                .child(self.strings.get(key).to_string()),
+                        );
+                    }
+                    pills.into_any_element()
+                },
             ))
             .when_some(hub_update, |card, version| {
                 // The Hub updates itself the same way it updates an app: the catalog says what

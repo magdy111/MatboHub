@@ -31,6 +31,8 @@ pub struct Settings {
     /// Whether the palette follows the system's light or dark setting. The person's own pick in
     /// the themes page turns this off, so a choice they made is never overridden on the next start.
     pub follow_system: bool,
+    /// `stable` or `beta`: whether the prerelease apps are shown beside the stable ones.
+    pub channel: String,
     /// Whether a failure is reported by itself. On by default, the way the WebView build had it:
     /// the person can switch it off, and then nothing leaves the machine without being asked.
     pub auto_report: bool,
@@ -48,6 +50,7 @@ impl Default for Settings {
             accent_on: true,
             motion: true,
             follow_system: true,
+            channel: "stable".to_string(),
             auto_report: true,
         }
     }
@@ -103,6 +106,15 @@ impl Settings {
 
     pub fn set_motion(&mut self, on: bool) {
         self.motion = on;
+    }
+
+    /// True when the channel is the one that shows prerelease versions.
+    pub fn beta(&self) -> bool {
+        self.channel == "beta"
+    }
+
+    pub fn set_beta(&mut self, on: bool) {
+        self.channel = if on { "beta".to_string() } else { "stable".to_string() };
     }
 
     pub fn set_auto_report(&mut self, on: bool) {

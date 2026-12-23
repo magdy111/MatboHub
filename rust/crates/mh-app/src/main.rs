@@ -286,6 +286,7 @@ fn main() {
     let accent_on = settings.accent_on;
     let motion_on = settings.motion;
     let auto_report_on = settings.auto_report;
+    let beta_on = settings.beta();
     // Whether the palette is the system's to choose, or the person's.
     let follow_system = settings.follow_system;
     let restore_app = settings.last_app.clone();
@@ -498,6 +499,14 @@ fn main() {
                     if let Ok(mut settings) = shared.lock() {
                         settings.set_motion(*on);
                         let _ = settings.save(&path);
+                    }
+                }
+                if let HubEvent::Channel(on) = &event {
+                    if let Ok(mut settings) = shared.lock() {
+                        settings.set_beta(*on);
+                        if let Err(error) = settings.save(&path) {
+                            logging::warn(format!("settings: the channel was not saved ({error})"));
+                        }
                     }
                 }
                 if let HubEvent::AutoReport(on) = &event {
@@ -830,6 +839,7 @@ fn main() {
             hub.set_accent_on(accent_on);
             hub.set_motion(motion_on);
             hub.set_auto_report(auto_report_on);
+            hub.set_show_prerelease(beta_on);
             hub.set_catalog_note(catalog_note);
             hub = hub.with_restored_scroll(restore_scroll);
             if let Some(app_id) = restore_app.clone() {
