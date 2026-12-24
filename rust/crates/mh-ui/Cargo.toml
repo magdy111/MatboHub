@@ -8,7 +8,7 @@ license.workspace = true
 
 [dependencies]
 gpui = "0.3.0"
-gpui_platform = "0.3.0"
+gpui_platform = { version = "0.3.0", features = ["font-kit"] }
 mh-core = { path = "../mh-core" }
 mh-platform = { path = "../mh-platform" }
 serde_json.workspace = true

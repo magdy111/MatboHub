@@ -12,7 +12,10 @@ path = "src/main.rs"
 
 [dependencies]
 gpui = "0.3.0"
-gpui_platform = "0.3.0"
+# The window's platform layer. `font-kit` is not in its default features, and without it GPUI
+# installs a text system that measures and reports success but draws no glyph at all: a Mac opens
+# a window of shapes with no words in it, and nothing in the log says anything is wrong.
+gpui_platform = { version = "0.3.0", features = ["font-kit"] }
 mh-core = { path = "../mh-core" }
 mh-engine = { path = "../mh-engine" }
 mh-platform = { path = "../mh-platform" }
