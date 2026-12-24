@@ -187,6 +187,47 @@ jobs:
             Copy-Item -Recurse "$env:LOCALAPPDATA\MatboHub\logs" "$PWD\hub-logs"
           }
 
+      # A Mac runner has no desktop session to photograph, so the proof here is the log's own
+      # answer: the text system lists the families it really has after the Hub hands it Inter and
+      # IBM Plex Sans Arabic. An empty list means the no-op text system is in the build, which
+      # measures text happily and draws no glyph at all.
+      - name: The Mac has a real text system
+        if: matrix.os != 'windows-latest'
+        run: |
+          set -euo pipefail
+          exe="rust/target/${{ matrix.target }}/release/matbohub"
+          "$exe" --smoke 20000 &
+          pid=$!
+          sleep 8
+          screencapture -x hub-mac-window.png || true
+          kill "$pid" 2>/dev/null || true
+          wait "$pid" 2>/dev/null || true
+          log=""
+          for candidate in "$HOME/Documents/Instinct Logs" "$HOME/Library/Logs/MatboHub"; do
+            if [ -d "$candidate" ]; then
+              newest=$(ls -t "$candidate"/hub-*.log 2>/dev/null | head -1 || true)
+              if [ -n "$newest" ]; then log="$newest"; fi
+            fi
+          done
+          if [ -z "$log" ]; then
+            echo "::error::no log was written, so the text system cannot be checked"
+            exit 1
+          fi
+          echo "--- $log"
+          grep -E "^fonts:|^draw:|^frames:" "$log" || true
+          if grep -q "ours: \[\]" "$log"; then
+            echo "::error::the text system has none of the Hub's own families: the Mac would draw shapes with no words"
+            exit 1
+          fi
+
+      - name: Keep the Mac screenshot
+        if: matrix.os != 'windows-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: matbohub-${{ matrix.name }}-screenshot
+          path: hub-mac-window.png
+          if-no-files-found: warn
+
       - name: Keep the screenshot and the log
         if: matrix.name == 'windows-x64'
         uses: actions/upload-artifact@v4
