@@ -215,42 +215,31 @@ mod tests {
     }
 }
 
-/// Whether this Mac can make a Metal device at all, and what it is called.
+/// Whether this Mac can make a Metal device at all.
 ///
 /// The window is drawn through Metal, so a machine where the device cannot be made shows an empty
 /// window and says nothing. This asks the system the one question that separates "the driver will
 /// not give us a device" from "we have a device and still draw nothing".
+///
+/// Only the plain C call is made here. Asking the device for its own name means sending it an
+/// Objective-C message by hand, and on a Mac that call re-entered the window's own event loop and
+/// brought the app down the moment it was made: the name is not worth a crash, and the system
+/// already says which card is in the machine.
 #[cfg(target_os = "macos")]
 pub fn metal_device() -> Option<String> {
-    use std::ffi::{c_char, c_void, CStr};
+    use std::ffi::c_void;
 
     #[link(name = "Metal", kind = "framework")]
     extern "C" {
         fn MTLCreateSystemDefaultDevice() -> *mut c_void;
     }
-    #[link(name = "objc", kind = "dylib")]
-    extern "C" {
-        fn objc_msgSend() -> *mut c_void;
-    }
 
     let device = unsafe { MTLCreateSystemDefaultDevice() };
     if device.is_null() {
-        return None;
+        None
+    } else {
+        Some("a Metal device is there".to_string())
     }
-    // `name` is the first selector every Metal device answers with a string.
-    type NameFn = unsafe extern "C" fn(*mut c_void, *const c_char) -> *mut c_void;
-    type Utf8Fn = unsafe extern "C" fn(*mut c_void) -> *const c_char;
-    let send: NameFn = unsafe { std::mem::transmute(objc_msgSend as *const ()) };
-    let text = unsafe { send(device, c"name".as_ptr()) };
-    if text.is_null() {
-        return Some("a Metal device with no name".to_string());
-    }
-    let utf8: Utf8Fn = unsafe { std::mem::transmute(objc_msgSend as *const ()) };
-    let bytes = unsafe { utf8(text) };
-    if bytes.is_null() {
-        return Some("a Metal device with no name".to_string());
-    }
-    Some(unsafe { CStr::from_ptr(bytes) }.to_string_lossy().to_string())
 }
 
 #[cfg(not(target_os = "macos"))]
